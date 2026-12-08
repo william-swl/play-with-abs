@@ -1,4 +1,4 @@
-"""Write the data the prototype loads: .specs/prototype/data.js and .specs/prototype/structure.js.
+"""Write the site's residue JSON and oriented mmCIF under web/.
 
 uv run python -m abs_pipeline.export
 """
@@ -13,7 +13,9 @@ from .chains import load
 from .features import all_chains
 from .subclasses import hinges_and_differences
 
-OUT_DIR = Path(__file__).resolve().parents[3] / ".specs" / "prototype"
+OUT_DIR = Path(__file__).resolve().parents[3] / "web"
+DATA_PATH = OUT_DIR / "src" / "data" / "igg.json"
+STRUCTURE_PATH = OUT_DIR / "public" / "igg1.cif"
 
 
 def _mean(positions: list[gemmi.Position]) -> gemmi.Vec3:
@@ -81,7 +83,7 @@ def render_data() -> str:
         "chains": out,
         "cl": {"kappa": refs.read_fasta("P01834"), "lambda": refs.read_fasta("P0DOY2")},
     }
-    return f"window.DATA = {json.dumps(data, separators=(',', ':'))};\n"
+    return json.dumps(data, separators=(",", ":")) + "\n"
 
 
 def render_structure() -> str:
@@ -105,10 +107,10 @@ def render_structure() -> str:
         "conn",
     ):
         setattr(groups, name, True)
-    cif = st.make_mmcif_document(groups).as_string()
-    return f"window.STRUCTURE = {json.dumps(cif)};\n"
+    return st.make_mmcif_document(groups).as_string()
 
 
 if __name__ == "__main__":
-    (OUT_DIR / "data.js").write_text(render_data())
-    (OUT_DIR / "structure.js").write_text(render_structure())
+    for path, render in ((DATA_PATH, render_data), (STRUCTURE_PATH, render_structure)):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(render(), encoding="utf-8")

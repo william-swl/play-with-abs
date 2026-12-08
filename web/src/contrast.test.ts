@@ -1,0 +1,44 @@
+import { readFileSync } from "node:fs";
+import { parse, wcagContrast } from "culori";
+import { expect, test } from "vitest";
+
+const css = readFileSync(
+  new URL("../../.specs/prototype/tokens.css", import.meta.url),
+  "utf8",
+);
+const pairs = ["ink", "ink-2", "muted"].flatMap((text) =>
+  ["paper", "paper-2", "paper-3"].map((background) => [text, background]),
+);
+pairs.push(["accent-ink", "accent"]);
+
+function colors(selector: string) {
+  const tokens = new Map<string, string>();
+  for (const [, rule, declarations] of css.matchAll(/([^{}]+)\{([^{}]+)\}/g)) {
+    if (rule.replace(/\/\*[\s\S]*?\*\//g, "").trim() !== selector) continue;
+    for (const [, name, value] of declarations.matchAll(
+      /--color-([\w-]+):\s*([^;]+);/g,
+    )) {
+      tokens.set(name, value.trim());
+    }
+  }
+  return tokens;
+}
+
+const dark = colors(":root");
+const light = new Map([...dark, ...colors(':root[data-mode="light"]')]);
+
+test.each([
+  { mode: "dark", tokens: dark },
+  { mode: "light", tokens: light },
+])("$mode text color tokens meet WCAG AA", ({ mode, tokens }) => {
+  for (const [text, background] of pairs) {
+    const foregroundColor = parse(tokens.get(text) ?? "");
+    const backgroundColor = parse(tokens.get(background) ?? "");
+    expect(foregroundColor, text).toBeDefined();
+    expect(backgroundColor, background).toBeDefined();
+    expect(
+      wcagContrast(foregroundColor!, backgroundColor!),
+      `${mode}: ${text} on ${background}`,
+    ).toBeGreaterThanOrEqual(4.5);
+  }
+});

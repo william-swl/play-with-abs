@@ -1,0 +1,14 @@
+{
+  "title": "IgG 亚型",
+  "dark": "深色",
+  "light": "浅色",
+  "language": "语言",
+  "reset": "重置视角",
+  "zoomIn": "放大",
+  "zoomOut": "缩小",
+  "canvas": "可旋转的 IgG1 结构。拖动旋转，也可用方向键。",
+  "viewLoading": "正在加载结构",
+  "viewError": "结构加载失败。",
+  "retry": "重新加载",
+  "narrow": "请在宽度不小于 1024 px 的窗口中打开。"
+}

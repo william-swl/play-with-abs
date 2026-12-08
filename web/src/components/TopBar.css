@@ -1,0 +1,20 @@
+.bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-lg);
+  height: 56px;
+  padding-inline: var(--space-lg);
+  border-bottom: var(--rule-hair) solid var(--color-rule);
+}
+
+.bar h1 {
+  font-size: var(--text-lg);
+  margin-right: auto;
+}
+
+@media (width < 1024px) {
+  .bar > .seg,
+  .bar > .btn {
+    display: none;
+  }
+}

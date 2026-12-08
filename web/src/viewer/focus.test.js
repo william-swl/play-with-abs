@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "vitest";
 import { domainSphere } from "./focus.js";
 
 const list = [
@@ -9,9 +9,15 @@ const list = [
 ];
 
 test("frames the residues of one domain", () => {
-  assert.deepEqual(domainSphere(list, "VH"), { center: [30, 0, 0], radius: 34 });
+  assert.deepEqual(domainSphere(list, "VH"), {
+    center: [30, 0, 0],
+    radius: 34,
+  });
 });
 
 test("a short segment keeps the minimum radius", () => {
-  assert.deepEqual(domainSphere(list, "hinge"), { center: [100, 2, 0], radius: 28 });
+  assert.deepEqual(domainSphere(list, "hinge"), {
+    center: [100, 2, 0],
+    radius: 28,
+  });
 });
