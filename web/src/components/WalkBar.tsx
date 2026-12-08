@@ -1,6 +1,12 @@
 import { memo } from "react";
 import { useTranslation } from "react-i18next";
-import { chains, domains, numberOf, type ActiveChain } from "../data/types";
+import {
+  chains,
+  domains,
+  numberOf,
+  selectedDifference,
+  type ActiveChain,
+} from "../data/types";
 import { kinds, lanes } from "../logic/hints";
 import { useWalk } from "../WalkProvider";
 import "./WalkBar.css";
@@ -43,6 +49,7 @@ export function WalkBar() {
   const current = residues[state.pos];
   const domainName = current.d === "hinge" ? t("hinge") : current.d;
   const total = residues[residues.length - 1].n;
+  const selected = selectedDifference(state.sel)?.d ?? state.sel;
 
   return (
     <div className="walk">
@@ -59,7 +66,7 @@ export function WalkBar() {
             <button
               key={domain}
               type="button"
-              aria-pressed={state.sel === domain}
+              aria-pressed={selected === domain}
               style={{ flex: residues.filter((r) => r.d === domain).length }}
               onClick={() => dispatch({ type: "select", domain })}
             >

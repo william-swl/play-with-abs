@@ -1,4 +1,6 @@
 import { useState, useSyncExternalStore } from "react";
+import { DifferenceAlignment } from "./components/DifferenceAlignment";
+import { FunctionTable } from "./components/FunctionTable";
 import { NarrowNotice } from "./components/NarrowNotice";
 import { TopBar } from "./components/TopBar";
 import { Stage } from "./components/Stage";
@@ -34,6 +36,10 @@ export function App({ initialMode }: { initialMode: Mode }) {
         <WalkProvider>
           <main className="app">
             <Stage mode={mode} />
+            <div className="below">
+              <DifferenceAlignment />
+              <FunctionTable />
+            </div>
           </main>
         </WalkProvider>
       )}

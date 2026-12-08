@@ -21,3 +21,10 @@ export const isoformSource = [
   "Wypych 2008",
   "https://doi.org/10.1074/jbc.M709987200",
 ] as const;
+
+export const subclassReferences = ["P01857", "P01859", "P01860", "P01861"].map(
+  (accession) => ({
+    accession,
+    url: `https://www.uniprot.org/uniprotkb/${accession}/entry`,
+  }),
+);

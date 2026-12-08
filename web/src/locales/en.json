@@ -158,5 +158,27 @@
       "body": "Heavy-chain C131 and the light-chain cysteine bond to upper hinge cysteines instead of to each other.",
       "more": "The drawing is schematic: it does not claim which cysteine pairs with which."
     }
+  },
+  "sites": "Where the sequences differ",
+  "sitesHint": "EU numbering, constant region without the hinge. Shaded residues differ from IgG1.",
+  "functions": "What changes in function",
+  "property": "Property",
+  "tableKey": "More plus signs mean stronger binding or activity; a minus means none or very weak.",
+  "differs": "Differs between subclasses",
+  "allotype": "IgG1 REM",
+  "tableNotes": "IgG3 hinge, bonds, FcRn binding and half-life vary by allotype. The IgG2 bond count is for A/A.",
+  "functionRows": {
+    "hinge": "Hinge residues",
+    "hhBonds": "H–H disulfide bonds",
+    "fcgri": "FcγRI",
+    "fcgriiaH131": "FcγRIIa H131",
+    "fcgriiaR131": "FcγRIIa R131",
+    "fcgriibc": "FcγRIIb/c",
+    "fcgriiiaF158": "FcγRIIIa F158",
+    "fcgriiiaV158": "FcγRIIIa V158",
+    "c1q": "C1q binding",
+    "fcrn": "FcRn, pH below 6.5",
+    "halfLife": "Half-life, days",
+    "serumShare": "Share of serum IgG"
   }
 }

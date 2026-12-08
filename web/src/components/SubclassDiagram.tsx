@@ -114,9 +114,13 @@ export const SubclassDiagram = memo(function SubclassDiagram({
         ))}
       </svg>
       <div className="facts">
-        {t("hingeAa")} <b>{hinge[sub].length}</b>
+        <span>
+          {t("hingeAa")} <b>{hinge[sub].length}</b>
+        </span>
         {t("separator")}
-        {t("bonds")} <b>{hhCount}</b>
+        <span>
+          {t("bonds")} <b>{hhCount}</b>
+        </span>
       </div>
     </>
   );

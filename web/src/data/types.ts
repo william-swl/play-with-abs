@@ -28,6 +28,34 @@ export const parts = [
 ] as const;
 export type Part = (typeof parts)[number];
 export type Card = Part | Subclass;
+export type DifferenceSelection = `eu${number}`;
+export type Selection = Card | DifferenceSelection;
+
+export interface Difference {
+  eu: number;
+  d: "CH1" | "CH2" | "CH3";
+  aa: (string | null)[];
+}
+
+type FunctionKey =
+  | "hinge"
+  | "hhBonds"
+  | "fcgri"
+  | "fcgriiaH131"
+  | "fcgriiaR131"
+  | "fcgriibc"
+  | "fcgriiiaF158"
+  | "fcgriiiaV158"
+  | "c1q"
+  | "fcrn"
+  | "halfLife"
+  | "serumShare";
+
+export interface FunctionRow {
+  key: FunctionKey;
+  values: (string | number)[];
+  source: { citation: string; url: string; table?: number };
+}
 
 export function isDomain(value: string | null): value is Domain {
   return (
@@ -52,12 +80,29 @@ export interface IggData {
   chains: Record<Chain, Residue[]>;
   hinge: Record<Subclass, string>;
   hhBonds: Record<Subclass, number>;
-  diff: { eu: number; aa: (string | null)[] }[];
+  diff: Difference[];
+  functions: FunctionRow[];
   cl: { kappa: string; lambda: string };
 }
 
 // The offline export is checked against the committed JSON by the pipeline tests.
-export const { chains, hinge, hhBonds, diff, cl } = igg as IggData;
+export const { chains, hinge, hhBonds, diff, functions, cl } = igg as IggData;
 
 export const numberOf = (r: Residue) =>
   r.eu === undefined ? `IMGT ${r.imgt}` : `EU ${r.eu}`;
+
+export function differenceId(eu: number): DifferenceSelection {
+  return `eu${eu}`;
+}
+
+export function isDifferenceSelection(
+  selection: Selection | null,
+): selection is DifferenceSelection {
+  return selection !== null && selection.startsWith("eu");
+}
+
+export function selectedDifference(
+  selection: string | null,
+): Difference | undefined {
+  return diff.find(({ eu }) => differenceId(eu) === selection);
+}

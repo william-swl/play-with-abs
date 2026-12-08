@@ -11,6 +11,7 @@ import gemmi
 from . import refs
 from .chains import load
 from .features import all_chains
+from .functions import function_rows
 from .subclasses import hinges_and_differences, inter_heavy_bonds
 
 OUT_DIR = Path(__file__).resolve().parents[3] / "web"
@@ -77,10 +78,12 @@ def render_data() -> str:
             }
             out[name].append({k: v for k, v in item.items() if v not in (None, [])})
     hinge, differences = hinges_and_differences()
+    hh_bonds = inter_heavy_bonds(hinge)
     data = {
         "hinge": hinge,
-        "hhBonds": inter_heavy_bonds(hinge),
+        "hhBonds": hh_bonds,
         "diff": differences,
+        "functions": function_rows(hinge, hh_bonds),
         "chains": out,
         "cl": {"kappa": refs.read_fasta("P01834"), "lambda": refs.read_fasta("P0DOY2")},
     }

@@ -40,3 +40,11 @@ test("subclass, selection and both variants round-trip independently", () => {
     arms: "own",
   });
 });
+
+test("shares only EU selections that exist in the difference alignment", () => {
+  const view = decodeView("?sub=IgG4&chain=H&pos=419&sel=eu409");
+  expect(view.sel).toBe("eu409");
+  expect(decodeView(encodeView(view).toString())).toEqual(view);
+  expect(decodeView("?sel=eu100").sel).toBeNull();
+  expect(decodeView("?sel=eu0409").sel).toBeNull();
+});

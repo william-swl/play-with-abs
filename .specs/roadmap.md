@@ -133,7 +133,7 @@ data/ref/fc_functions.json (新增)
 - **组件**：`TopBar`（标题、语言、深浅色）、`SubclassRail`（四个 `SubclassDiagram`、IgG2 异构体切换、IgG4 换臂三态与核心铰链放大图）、`Stage`（`Viewer3D`、显示模式与缩放/重置、`Callout` 行进提示）、`WalkBar`（播放、滑块、`DomainRuler`、`SiteLanes`、`Readout`、`LetterStrip`、镜头跟随开关）、`InfoCard`、`DifferenceAlignment`、`FunctionTable`、`NarrowNotice`。
 - **纯逻辑**（全部有单元测试）：`hints.ts`（某残基该弹出哪些提示，含 IgG2–4 差异）、`walk.ts`（停留时长、到达 C 端、按结构域跳转）、`diagram.ts`（铰链压缩、二硫键连线、异构体与换臂状态）、`url.ts`、`viewer/trace.ts`、`viewer/focus.ts`。
 - **联动**：所有选中都派发同一个 `select` action，reducer 统一更新 `sel / sub / chain / pos`；组件只读状态、不互相调用。规则沿用原型 `app.js` 的 `act()`，迁移时逐条写成 reducer 测试。
-- **URL**：参数为 `sub`、`chain`、`pos`、`rep`、`sel`、`iso`、`arms`。`pos` 存从 N 端起的残基序号（不是数组下标），数据更新后旧链接仍指向同一残基。非法值逐项回退默认值。默认亚型为 IgG1，无 `sel` 时说明卡为空。语言、深浅色、镜头跟随存 localStorage，不进 URL；所有 localStorage 读写都包 try/catch。
+- **URL**：参数为 `sub`、`chain`、`pos`、`rep`、`sel`、`iso`、`arms`。`pos` 存从 N 端起的残基序号（不是数组下标），数据更新后旧链接仍指向同一残基。非法值逐项回退默认值。默认亚型为 IgG1，无 `sel` 时说明卡为空。差异位点以 `sel=eu409` 等形式编码，只接受管线导出的 EU 列。语言、深浅色、镜头跟随存 localStorage，不进 URL；所有 localStorage 读写都包 try/catch。
 - **样式**：`web` 直接 `@import` `.specs/prototype/tokens.css`（Vite `server.fs.allow` 放行上级目录），不复制 tokens；组件样式从 `.specs/prototype/app.css` 拆分迁入，只用 tokens 取值。
 
 ## 4. 文档与测试
@@ -161,13 +161,13 @@ data/ref/fc_functions.json (新增)
 | 铰链长度 15/12/62/12 | `features.md`·亚型铰链 | `test_export.py::test_hinges` | 已有 |
 | 重链间二硫键数 2/4/11/2 | `features.md`·亚型铰链 | `test_export.py::test_inter_heavy_disulfide_counts`、`diagram.test.ts` | 已有 |
 | 结构域与铰链边界 | `features.md`·结构域与铰链边界 | `test_export.py::test_exported_domain_boundaries` | 已有 |
-| 亚型差异位点 | `features.md`·亚型铰链和差异位点 | `test_export.py::test_differences`、`hints.test.ts` | 已有；对齐区与定位在 M4 |
+| 亚型差异位点 | `features.md`·亚型铰链和差异位点 | `test_export.py::test_differences`、`test_difference_groups_use_eu_domain_boundaries`、`hints.test.ts`、`comparison.spec.ts` | 已有 |
 | IgG2 A/B 异构体 | `features.md`·IgG2 二硫键异构体 | `diagram.test.ts` | 已有 |
 | IgG4 换臂三态 | `features.md`·IgG4 换臂示意 | `diagram.test.ts`、`subclasses.spec.ts` | 已有 |
-| 功能对比表 | `functions.md`（M4 新增） | 管线测试（M4） | 待补 |
+| 功能对比表 | `functions.md` | `test_functions.py`、`comparison.spec.ts` | 已有 |
 | 页面数据与管线一致 | `features.md`·页面数据 | `test_export.py::test_committed_files_are_current` | 已有 |
 | 行进提示与停留 | `features.md`·行进提示 | `hints.test.ts`、`walk.test.ts`、`state.test.ts` | 已有 |
-| URL 状态编解码 | 本文件 §3.4 | `url.test.ts` | 已有；EU 位点选择在 M4 |
+| URL 状态编解码 | 本文件 §3.4 | `url.test.ts` | 已有 |
 | 中英文 key 一致 | 本文件 §3.1 | `i18n.test.ts` | 已有 |
 | 正文对比度 WCAG AA | 本文件 §3.1 | `contrast.test.ts` | 已有 |
 
@@ -244,16 +244,16 @@ GitHub Actions 在 push 和 PR 上运行 lint、类型检查、测试和构建�
 
 ### M4 首屏以下（规模：M）
 
-- [ ] 新增 `data/ref/fc_functions.json`：从 Vidarsson 2014 Table 1 转录功能对比表（Fcγ 受体、C1q、FcRn、半衰期、血清占比），每行带来源；铰链长度和 H–H 键数两行由管线计算，不手填。管线把它并入 `igg.json`。转录值不逐格人工复核，发现错误按 bug 修（先写复现用例）。
-- [ ] `DifferenceAlignment`：IGHG1–4 与 IgG1 REM 按 EU 编号对齐，按 CH1/CH2/CH3 分组，只列不同处；点选联动到卡片和 3D 游标。
-- [ ] `FunctionTable`：当前亚型列高亮，图例说明加减号含义，附来源。
-- [ ] **文档**：新增 `docs/functions.md`（表的来源、转录规则、哪些行是计算得出的、示例）。
-- [ ] **测试**：功能表计算行与管线结果一致；抽查已知值（半衰期 IgG1 = 21 天、IgG3 = 7–21 天；血清占比 60/32/4/4%）；差异位点已有测试（EU 131、409、435）保留。
-- [ ] **验收**：与原型下半屏一致；所有来源链接可打开。
+- [x] 新增 `data/ref/fc_functions.json`：从 Vidarsson 2014 Table 1 转录功能对比表（Fcγ 受体、C1q、FcRn、半衰期、血清占比），每行带来源；铰链长度和 H–H 键数两行由管线计算，不手填。管线把它并入 `igg.json`。转录值不逐格人工复核，发现错误按 bug 修（先写复现用例）。
+- [x] `DifferenceAlignment`：IGHG1–4 与 IgG1 REM 按 EU 编号对齐，按 CH1/CH2/CH3 分组，只列不同处；点选联动到卡片和 3D 游标。
+- [x] `FunctionTable`：当前亚型列高亮，图例说明加减号含义，附来源。
+- [x] **文档**：新增 `docs/functions.md`（表的来源、转录规则、哪些行是计算得出的、示例）。
+- [x] **测试**：功能表计算行与管线结果一致；抽查已知值（半衰期 IgG1 = 21 天、IgG3 = 7–21 天；血清占比 60/32/4/4%）；差异位点已有测试（EU 131、409、435）保留。
+- [x] **验收（2026-12-09）**：Chromium 中对照原型下半屏的中英 × 浅深四种组合，验证 EU 409 的实际 3D 游标、1024px 版面及下半屏新增的五个来源链接。
 
 ### M5 打磨与发布（规模：M）
 
-- [ ] 状态补齐：数据或结构加载失败时的“重新加载”；空选中状态。
+- [ ] 状态复查：验证结构加载失败后的“重新加载”和空选中状态。
 - [ ] 可访问性：键盘可达所有控件（示意图部件 Enter/Space 选中、方向键旋转 3D）、焦点可见、`aria-pressed` / `aria-live` 与原型一致；切换语言后排版不破（逐区检查中英文长度差）。
 - [ ] 页脚注明数据来源与许可：PDB 1HZH（CC0）、UniProt（CC BY 4.0）、Mol*（按其要求引用 Sehnal 2021）。
 - [ ] 来源核对：Shields 2001、Idusogie 2000 对照原文核对位点，结果写回 `docs/features.md` 的“核对状态”。

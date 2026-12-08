@@ -77,7 +77,7 @@
     "swapped": "换上了另一个 IgG4 的半分子。两条 H–H 键与换臂前相同。"
   },
   "hingeAa": "铰链",
-  "bonds": "重链间键",
+  "bonds": "H–H 键",
   "viewNote": "结构为人 IgG1（1HZH）。可变区用 IMGT 编号，恒定区用 EU 编号。卡通模式中粉色细棍是 N297 糖链。拖动旋转，也可用方向键。",
   "emptyCard": "点选一个结构域、一条键或一列位点查看说明。",
   "background": "背景",
@@ -158,5 +158,27 @@
       "body": "重链 C131 和轻链半胱氨酸改为与铰链上部的半胱氨酸成键，而不是彼此成键。",
       "more": "此图为示意，不代表具体哪两个半胱氨酸配对。"
     }
+  },
+  "sites": "序列哪里不同",
+  "sitesHint": "EU 编号，不含铰链的恒定区。底色标出与 IgG1 不同的残基。",
+  "functions": "功能上的区别",
+  "property": "性质",
+  "tableKey": "加号越多表示结合或活性越强；减号表示无或极弱。",
+  "differs": "亚型间有差异",
+  "allotype": "IgG1 REM",
+  "tableNotes": "IgG3 的铰链、重链间键、FcRn 结合和半衰期随同种异型而异。IgG2 键数对应 A/A 构型。",
+  "functionRows": {
+    "hinge": "铰链残基数",
+    "hhBonds": "H–H 二硫键数",
+    "fcgri": "FcγRI",
+    "fcgriiaH131": "FcγRIIa H131",
+    "fcgriiaR131": "FcγRIIa R131",
+    "fcgriibc": "FcγRIIb/c",
+    "fcgriiiaF158": "FcγRIIIa F158",
+    "fcgriiiaV158": "FcγRIIIa V158",
+    "c1q": "C1q 结合",
+    "fcrn": "FcRn（pH 低于 6.5）",
+    "halfLife": "半衰期（天）",
+    "serumShare": "占血清 IgG"
   }
 }
