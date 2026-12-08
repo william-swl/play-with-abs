@@ -198,7 +198,7 @@ GitHub Actions 在 push 和 PR 上运行 lint、类型检查、测试和构建�
 - [x] 3D 模块从 `design/viewer/` 迁到 `web/`（`package.json` 在 `web/`，源码在 `web/src/viewer/`）；重新构建的 `viewer.js` 与迁移前逐字节一致。
 - [x] 工作流改名为 `.github/workflows/ci.yml`，job 名为 `pipeline`、`web`。
 - [x] 按 AGENTS.md 迁入 `.specs/`：原型从 `design/` 移到 `.specs/prototype/`，`docs/scope.md` 与 `docs/plan.md` 合并为本文件；原型资源全部可加载，重新构建的 `viewer.js` 逐字节一致。
-- [ ] 加 `LICENSE`（见 §8）。
+- [x] 加 `LICENSE`（MIT）。
 - [ ] 建公开 GitHub 仓库 `play-with-abs` 并推送；main 分支保护：CI 不过不能合并；Pages 来源设为 GitHub Actions。
 - [ ] **验收**：远端 CI 跑通 `pipeline`、`web` 两个 job。
 
@@ -269,16 +269,15 @@ GitHub Actions 在 push 和 PR 上运行 lint、类型检查、测试和构建�
 | 拉近动画与 React 重渲染打架 | Mol* 相机只由 `Viewer3D` 内部的 effect 驱动，状态里只存“目标结构域”，不存相机参数 |
 | 科学内容有错 | 每条附来源；发现错误按“修 bug 先写复现用例”处理；M5 核对两篇未读原文的文献 |
 | GitHub Pages 子路径导致资源 404 | Vite `base` 设为 `/play-with-abs/`；e2e 用同一 `base` 跑 `vite preview` |
-| `.specs/` 是隐藏目录 | Finder 默认不显示；Hallmark 的 `refcheck` 扫描项目时跳过点开头的目录，对原型跑 Hallmark 检查时显式给出路径；Vite 默认的 `server.fs.deny` 不拦截隐藏目录，`web` 引用 `tokens.css` 不受影响 |
+| `.specs/` 是隐藏目录 | Finder 默认不显示；Hallmark 的 `sloplint` 从仓库根目录扫描时跳过点开头的目录，检查原型时直接给出 `.specs/prototype/`；Vite 默认的 `server.fs.deny` 不拦截隐藏目录，`web` 引用 `tokens.css` 不受影响 |
 
 ## 8. 待确认与已确认
 
-待确认：
-
-1. **代码许可证**：仓库公开，没有许可证时默认保留所有权利，别人不能合法复用代码。M0 首次推送前定下并加 `LICENSE`。入库数据的许可不受影响（PDB CC0、UniProt CC BY 4.0，按 M5 在页脚注明）。
+待确认：目前没有。
 
 已确认（2026-12-08）：
 
-- 仓库：公开，名为 `play-with-abs`；网站地址 `https://<owner>.github.io/play-with-abs/`，Vite `base` 为 `/play-with-abs/`。
+- 仓库：公开，[`william-swl/play-with-abs`](https://github.com/william-swl/play-with-abs)；网站地址 `https://william-swl.github.io/play-with-abs/`，Vite `base` 为 `/play-with-abs/`。
+- 代码许可证：MIT。入库数据各自的许可不变（PDB CC0、UniProt CC BY 4.0），按 M5 在页脚注明。
 - 核心铰链放大图只给 IgG4 画，IgG2 不画（§2.2）。
 - 功能对比表不逐格人工复核，发现错误再修（§4、M4）。
