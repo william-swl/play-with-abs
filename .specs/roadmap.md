@@ -199,8 +199,9 @@ GitHub Actions 在 push 和 PR 上运行 lint、类型检查、测试和构建�
 - [x] 工作流改名为 `.github/workflows/ci.yml`，job 名为 `pipeline`、`web`。
 - [x] 按 AGENTS.md 迁入 `.specs/`：原型从 `design/` 移到 `.specs/prototype/`，`docs/scope.md` 与 `docs/plan.md` 合并为本文件；原型资源全部可加载，重新构建的 `viewer.js` 逐字节一致。
 - [x] 加 `LICENSE`（MIT）。
-- [ ] 建公开 GitHub 仓库 `play-with-abs` 并推送；main 分支保护：CI 不过不能合并；Pages 来源设为 GitHub Actions。
-- [ ] **验收**：远端 CI 跑通 `pipeline`、`web` 两个 job。
+- [x] 建公开 GitHub 仓库 `play-with-abs` 并推送；main 分支保护：`pipeline`、`web` 不过不能合并，分支须与 main 同步，管理员也不例外，禁止强推和删除；Pages 来源设为 GitHub Actions。此后改动一律走分支 + PR。
+- [x] CI 用到的 action 升级到运行在 Node 24 上的版本（`checkout@v7`、`setup-node@v7`、`setup-uv@v10.4.2`；`setup-uv` 不再发布大版本标签，钉到具体版本），去掉 Node 20 弃用警告。
+- [x] **验收**：远端 CI 跑通 `pipeline`、`web` 两个 job。
 
 ### M1 最小端到端（规模：M）
 
