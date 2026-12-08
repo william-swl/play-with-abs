@@ -10,5 +10,55 @@
   "viewLoading": "Loading structure",
   "viewError": "The structure did not load.",
   "retry": "Load again",
-  "narrow": "Open this page in a window at least 1024 px wide."
+  "narrow": "Open this page in a window at least 1024 px wide.",
+  "heavy": "Heavy chain",
+  "lightChain": "Light chain",
+  "line": "Line",
+  "cartoon": "Cartoon",
+  "surface": "Surface",
+  "nEnd": "N terminus",
+  "cEnd": "C terminus",
+  "play": "Play",
+  "pause": "Pause",
+  "noLetter": "variable-region residue not shown",
+  "follow": "Follow camera",
+  "lanes": {
+    "cdr": "CDR",
+    "ss": "S–S",
+    "fcrn": "FcRn",
+    "fx": "Effector"
+  },
+  "hinge": "Hinge",
+  "chainChoice": "Chain",
+  "displayChoice": "Display mode",
+  "residue": "Residue",
+  "residueCount": "residue {{n}} of {{total}}",
+  "sourceName": "Source {{name}}",
+  "separator": ", ",
+  "hint": {
+    "cdr": "IMGT {{range}}, loop that contacts antigen.",
+    "ss": "Disulfide bond",
+    "bond": "{{from}} ↔ {{to}}, {{partner}}",
+    "unrecorded": "{{from}} ↔ {{to}}, {{partner}} (1HZH does not record this one.)",
+    "intra": "within this domain",
+    "toLight": "to the light chain",
+    "toHeavy": "to the other heavy chain",
+    "toPartnerHeavy": "to the heavy chain",
+    "fcrn": {
+      "title": "FcRn binding site",
+      "body": "Binds at pH 6 and releases at pH 7.4, which sets half-life."
+    },
+    "fcgr": {
+      "title": "Fcγ receptor site",
+      "body": "Affects ADCC and phagocytosis."
+    },
+    "c1q": {
+      "title": "C1q binding site",
+      "body": "Starts the classical complement pathway."
+    },
+    "glycan": {
+      "title": "N297 glycosylation",
+      "body": "The sugar here is needed for Fcγ receptor binding."
+    }
+  }
 }

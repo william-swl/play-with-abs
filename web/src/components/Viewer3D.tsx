@@ -1,23 +1,26 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import igg from "../data/igg.json";
-import type { IggData } from "../data/types";
+import { chains, type ActiveChain, type Display } from "../data/types";
 import type { Mode } from "../theme";
-import type { createViewer } from "../viewer/src.js";
+import type { createViewer } from "../viewer/viewer";
+import { useWalk } from "../WalkProvider";
+import { Callout } from "./Callout";
 import "./Viewer3D.css";
 
 type Viewer = Awaited<ReturnType<typeof createViewer>>;
 
-const { chains }: IggData = igg;
-const initialView = {
-  chain: "H",
-  pos: chains.H.length - 1,
-  domain: null,
-  rep: "line",
-};
+const chainControls: [ActiveChain, "heavy" | "lightChain"][] = [
+  ["H", "heavy"],
+  ["L", "lightChain"],
+];
+const displays: Display[] = ["line", "cartoon", "surface"];
 
 export function Viewer3D({ mode }: { mode: Mode }) {
   const { t } = useTranslation();
+  const { state, dispatch } = useWalk();
+  const { chain, pos, rep, sel, follow, zoomed } = state;
+  const domain = chains[chain].some((r) => r.d === sel) ? sel : null;
+  const focus = follow && zoomed ? chains[chain][pos].d : null;
   const host = useRef<HTMLDivElement>(null);
   const [viewer, setViewer] = useState<Viewer>();
   const [failed, setFailed] = useState(false);
@@ -30,7 +33,7 @@ export function Viewer3D({ mode }: { mode: Mode }) {
     async function load() {
       try {
         const [{ createViewer }, cif] = await Promise.all([
-          import("../viewer/src.js"),
+          import("../viewer/viewer"),
           fetch(import.meta.env.BASE_URL + "igg1.cif", {
             signal: controller.signal,
           }).then((response) => {
@@ -41,12 +44,13 @@ export function Viewer3D({ mode }: { mode: Mode }) {
         ]);
         if (controller.signal.aborted) return;
 
-        instance = await createViewer(container, chains, cif, () => {});
+        instance = await createViewer(container, cif, (chain, index) =>
+          dispatch({ type: "pick", chain, index }),
+        );
         if (controller.signal.aborted) {
           instance.dispose();
           return;
         }
-        instance.show(initialView);
         setViewer(instance);
       } catch (error) {
         instance?.dispose();
@@ -61,15 +65,48 @@ export function Viewer3D({ mode }: { mode: Mode }) {
       controller.abort();
       instance?.dispose();
     };
-  }, []);
+  }, [dispatch]);
 
   useEffect(() => {
-    viewer?.show(initialView);
-  }, [viewer, mode]);
+    viewer?.show({ chain, pos, rep, domain });
+  }, [viewer, mode, chain, pos, rep, domain]);
+
+  useEffect(() => {
+    viewer?.focus(chain, focus);
+  }, [viewer, chain, focus]);
 
   return (
-    <main className="viewer">
+    <>
       <div className="tools">
+        <div className="seg" role="group" aria-label={t("chainChoice")}>
+          {chainControls.map(([value, label]) => (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={chain === value}
+              onClick={() => dispatch({ type: "chain", chain: value })}
+            >
+              {t(label)}
+            </button>
+          ))}
+        </div>
+        <div className="seg" role="group" aria-label={t("displayChoice")}>
+          {displays.map((value) => (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={rep === value}
+              onClick={() => dispatch({ type: "display", rep: value })}
+            >
+              {t(value)}
+            </button>
+          ))}
+        </div>
+        <span className="legend">
+          <span>{t("nEnd")}</span>
+          <i />
+          <span>{t("cEnd")}</span>
+        </span>
         <div className="seg">
           <button
             type="button"
@@ -90,13 +127,16 @@ export function Viewer3D({ mode }: { mode: Mode }) {
           <button
             type="button"
             disabled={!viewer}
-            onClick={() => viewer?.reset()}
+            onClick={() => {
+              viewer?.reset();
+              dispatch({ type: "reset" });
+            }}
           >
             {t("reset")}
           </button>
         </div>
       </div>
-      <div className="view" ref={host} aria-busy={!viewer && !failed}>
+      <div className="view" ref={host}>
         <canvas
           className="structure"
           tabIndex={viewer ? 0 : -1}
@@ -105,7 +145,7 @@ export function Viewer3D({ mode }: { mode: Mode }) {
           aria-hidden={!viewer}
         />
         <canvas className="trace" aria-hidden="true" hidden />
-        <div className="marks" aria-hidden="true" hidden />
+        <div className="marks" aria-hidden="true" hidden={!viewer} />
         {!viewer && (
           <div className="over">
             {failed ? (
@@ -126,7 +166,8 @@ export function Viewer3D({ mode }: { mode: Mode }) {
             )}
           </div>
         )}
+        <Callout />
       </div>
-    </main>
+    </>
   );
 }

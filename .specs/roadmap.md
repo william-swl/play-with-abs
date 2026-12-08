@@ -105,7 +105,7 @@ web/                       正式网站（Vite + React + TS）
   public/igg1.cif          管线导出：旋转后的 1HZH 坐标
   src/data/igg.json        管线导出：每残基编号、结构域、位点、二硫键；铰链；差异位点；Cκ/Cλ；功能表
   src/locales/{en,zh}.json 全部用户可见文案
-  src/viewer/              Mol* 封装、走线、取景（M2 改写为 TS）
+  src/viewer/              Mol* 封装、走线、取景（TypeScript）
   src/logic/               纯函数：提示、播放节奏、示意图几何、URL 编解码
   src/components/          界面组件
   e2e/                     Playwright 冒烟测试
@@ -113,7 +113,7 @@ docs/                      科学文档（规则、来源、示例），与测�
 .github/workflows/ci.yml
 ```
 
-**原型的处理**：`.specs/prototype/` 是可直接打开的快照（`index.html` 连同已构建的 `viewer.js`、`data.js`、`structure.js`）。M1 起 `web` 的 `npm run build` 是 `vite build`；原来的 esbuild 打包改名 `npm run build:prototype`，仍向 `.specs/prototype/viewer.js` 写打包结果，M2 把 3D 模块改写为 TS 时删掉。M1 起管线不再向 `.specs/prototype/` 写文件，原型的 `data.js`、`structure.js` 成为冻结快照。之后若出现原型未覆盖的场景，先在 `.specs/prototype/` 新增静态页补原型，确认后再实现。文案以 `web/src/locales/` 为准，原型里的文案只作排版参考。
+**原型的处理**：`.specs/prototype/` 是可直接打开的快照（`index.html` 连同已构建的 `viewer.js`、`data.js`、`structure.js`）。Vite 从 TypeScript 构建正式网站，离线管线仅为正式网站生成数据，原型的 `viewer.js`、`data.js` 和 `structure.js` 均为冻结快照。之后若出现原型未覆盖的场景，先在 `.specs/prototype/` 新增静态页补原型，确认后再实现。文案以 `web/src/locales/` 为准，原型里的文案只作排版参考。
 
 ### 3.3 数据流
 
@@ -166,7 +166,8 @@ data/ref/fc_functions.json (新增)
 | IgG4 换臂三态 | `features.md`·IgG4 换臂示意 | `diagram.test.ts`（M3） | 文档已有，测试待补 |
 | 功能对比表 | `functions.md`（M4 新增） | 管线测试（M4） | 待补 |
 | 页面数据与管线一致 | `features.md`·页面数据 | `test_export.py::test_committed_files_are_current` | 已有 |
-| URL 状态编解码 | 本文件 §3.4 | `url.test.ts`（M2–M3） | 待补 |
+| 行进提示与停留 | `features.md`·行进提示 | `hints.test.ts`、`walk.test.ts`、`state.test.ts` | 已有 |
+| URL 状态编解码 | 本文件 §3.4 | `url.test.ts` | 部分，M2 已覆盖链、游标、显示模式 |
 | 中英文 key 一致 | 本文件 §3.1 | `i18n.test.ts` | 已有 |
 | 正文对比度 WCAG AA | 本文件 §3.1 | `contrast.test.ts` | 已有 |
 
@@ -219,16 +220,16 @@ GitHub Actions 在 push 和 PR 上运行 lint、类型检查、测试和构建�
 
 ### M2 3D 结构与链的走向（规模：L）
 
-- [ ] `web/src/viewer/` 改为 TS（`trace`、`focus` 连同测试），由 Vite 构建；删掉向 `.specs/prototype/viewer.js` 写打包结果的 `build` 脚本，原型的 `viewer.js` 从此是冻结快照。
-- [ ] 三种显示（线条默认 / 卡通 / 表面）即时切换，视角与着色不变；不显示 Mol* 面板，不显示可变区侧链。
-- [ ] 链的走向：选重链/轻链，N→C 蓝到橙渐变，其他链灰色；滑块、播放/暂停；位点处停留；重链 K 的缺失残基画虚线。
-- [ ] 镜头跟随：进入结构域自动拉近（保留视角方向），其他链半透明且不响应点选，到 C 端拉回全貌；拖滑块或点选时镜头跟随游标；关闭开关立即拉回且不打断播放；“重置视角”退出拉近；`prefers-reduced-motion` 时无过渡动画。
-- [ ] 标注 N/C 端与编号为 50 倍数的残基；读数（编号、结构域、恒定区残基字母、从 N 端起的序号）、结构域标尺、序列条、位点轨道。
-- [ ] 行进提示：CDR、二硫键（含配对半胱氨酸及“1HZH 未记录 C229”）、FcRn、Fcγ 受体、C1q、N297，附来源链接。
-- [ ] 点选 3D 残基 → 游标移到该残基（点在 K/M 上时映射到 H/L 的同一残基）。
-- [ ] URL 编解码（`url.ts`）在本阶段落地，先覆盖 `chain`、`pos`、`rep`。
-- [ ] **测试**：`hints`、`walk`、`trace`、`focus`、`url` 单元测试（含往返与非法值回退）；e2e：带 `?chain=L&pos=…&rep=cartoon` 打开后读数与显示模式正确。
-- [ ] **验收**：与原型逐项对照首屏中部和下方走线条，行为一致。
+- [x] `web/src/viewer/` 改为 TS（`trace`、`focus` 连同测试），由 Vite 构建；删掉向 `.specs/prototype/viewer.js` 写打包结果的 `build:prototype` 脚本，原型的 `viewer.js` 从此是冻结快照。
+- [x] 三种显示（线条默认 / 卡通 / 表面）即时切换，视角与着色不变；不显示 Mol* 面板，不显示可变区侧链。
+- [x] 链的走向：选重链/轻链，N→C 蓝到橙渐变，其他链灰色；滑块、播放/暂停；位点处停留；重链 K 的缺失残基画虚线。
+- [x] 镜头跟随：进入结构域自动拉近（保留视角方向），其他链半透明且不响应点选，到 C 端拉回全貌；拖滑块或点选时镜头跟随游标；关闭开关立即拉回且不打断播放；“重置视角”退出拉近；`prefers-reduced-motion` 时无过渡动画。
+- [x] 标注 N/C 端与编号为 50 倍数的残基；读数（编号、结构域、恒定区残基字母、从 N 端起的序号）、结构域标尺、序列条、位点轨道。
+- [x] 行进提示：CDR、二硫键（含配对半胱氨酸及“1HZH 未记录 C229”）、FcRn、Fcγ 受体、C1q、N297，附来源链接。
+- [x] 点选 3D 残基 → 游标移到该残基（点在 K/M 上时映射到 H/L 的同一残基）。
+- [x] URL 编解码（`url.ts`）在本阶段落地，先覆盖 `chain`、`pos`、`rep`。
+- [x] **测试**：`hints`、`walk`、`trace`、`focus`、`url` 单元测试（含往返与非法值回退）；e2e：带 `?chain=L&pos=…&rep=cartoon` 打开后读数与显示模式正确。
+- [x] **验收**：Chromium 中对照首屏中部与走线条，检查中英 × 浅深四种组合、三种显示、播放与镜头跟随，并验证链接按残基序号恢复。
 
 ### M3 亚型示意图、说明卡片与联动（规模：L）
 

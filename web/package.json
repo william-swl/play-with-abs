@@ -10,8 +10,7 @@
     "lint": "eslint .",
     "format:check": "prettier --check .",
     "typecheck": "tsc --noEmit",
-    "e2e": "playwright test",
-    "build:prototype": "esbuild src/viewer/src.js --bundle --minify --format=iife --platform=browser --define:process.env.NODE_ENV='\"production\"' --outfile=../.specs/prototype/viewer.js"
+    "e2e": "playwright test"
   },
   "dependencies": {
     "@fontsource/atkinson-hyperlegible-mono": "^5.3.1",
@@ -33,7 +32,6 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
     "culori": "^4.0.2",
-    "esbuild": "^0.28.2",
     "eslint": "^10.16.0",
     "eslint-config-prettier": "^10.2.0",
     "eslint-plugin-react-hooks": "^7.1.1",

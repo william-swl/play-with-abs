@@ -1,8 +1,9 @@
+import type { Residue } from "../data/types";
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { domainSphere } from "./focus.js";
+import { domainSphere } from "./focus";
 
-const list = [
+const list: Pick<Residue, "d" | "xyz">[] = [
   { d: "VH", xyz: [0, 0, 0] },
   { d: "VH", xyz: [60, 0, 0] },
   { d: "hinge", xyz: [100, 2, 0] },

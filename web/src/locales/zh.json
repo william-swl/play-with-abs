@@ -10,5 +10,55 @@
   "viewLoading": "正在加载结构",
   "viewError": "结构加载失败。",
   "retry": "重新加载",
-  "narrow": "请在宽度不小于 1024 px 的窗口中打开。"
+  "narrow": "请在宽度不小于 1024 px 的窗口中打开。",
+  "heavy": "重链",
+  "lightChain": "轻链",
+  "line": "线条",
+  "cartoon": "卡通",
+  "surface": "表面",
+  "nEnd": "N 端",
+  "cEnd": "C 端",
+  "play": "播放",
+  "pause": "暂停",
+  "noLetter": "可变区残基不显示",
+  "follow": "镜头跟随",
+  "lanes": {
+    "cdr": "CDR",
+    "ss": "二硫键",
+    "fcrn": "FcRn",
+    "fx": "效应"
+  },
+  "hinge": "铰链",
+  "chainChoice": "链",
+  "displayChoice": "显示模式",
+  "residue": "残基",
+  "residueCount": "第 {{n}} / {{total}} 个残基",
+  "sourceName": "来源 {{name}}",
+  "separator": "，",
+  "hint": {
+    "cdr": "IMGT {{range}}，接触抗原的环。",
+    "ss": "二硫键",
+    "bond": "{{from}} ↔ {{to}}，{{partner}}",
+    "unrecorded": "{{from}} ↔ {{to}}，{{partner}} （1HZH 未记录这一条。）",
+    "intra": "本结构域内",
+    "toLight": "连到轻链",
+    "toHeavy": "连到另一条重链",
+    "toPartnerHeavy": "连到重链",
+    "fcrn": {
+      "title": "FcRn 结合位点",
+      "body": "pH 6 时结合、pH 7.4 时释放，决定半衰期。"
+    },
+    "fcgr": {
+      "title": "Fcγ 受体结合位点",
+      "body": "影响 ADCC 和吞噬。"
+    },
+    "c1q": {
+      "title": "C1q 结合位点",
+      "body": "启动补体经典途径。"
+    },
+    "glycan": {
+      "title": "N297 糖基化位点",
+      "body": "此处糖链是结合 Fcγ 受体所必需。"
+    }
+  }
 }
