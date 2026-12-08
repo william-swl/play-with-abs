@@ -31,6 +31,8 @@ test("loads the structure or shows a usable error without page errors", async ({
 });
 
 test("persists language and theme across reloads", async ({ page }) => {
+  // The separate viewer smoke test covers loading and rendering the structure.
+  await page.route("**/igg1.cif", (route) => route.fulfill({ status: 503 }));
   await page.emulateMedia({ colorScheme: "dark" });
   await page.goto("./");
   await expect(page.locator("html")).toHaveAttribute("data-mode", "dark");
