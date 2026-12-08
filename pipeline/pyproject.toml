@@ -1,0 +1,25 @@
+[project]
+name = "abs-pipeline"
+version = "0.0.0"
+description = "Offline pipeline: prepare the IgG subclass data and the 3D structure."
+requires-python = ">=3.11"
+dependencies = ["gemmi>=0.7"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/abs_pipeline"]
+
+[dependency-groups]
+dev = ["pytest>=8", "ruff>=0.8"]
+numbering = ["anarcii>=2"]  # PyTorch: only to regenerate data/ref/1HZH_imgt.json
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 100
+src = ["src", "tests"]

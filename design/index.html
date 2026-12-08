@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Rotate a human IgG, follow each chain from N to C terminus, and compare the four subclasses.">
+<title>IgG subclasses</title>
+<link href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400;500&family=Atkinson+Hyperlegible+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="bar">
+  <h1 data-t="title">IgG subclasses</h1>
+  <div class="seg" data-ctl="lang"><button type="button" data-v="en">EN</button><button type="button" data-v="zh">中文</button></div>
+  <button type="button" class="btn" id="mode"></button>
+</header>
+<p class="narrow">Open this page in a window at least 1024 px wide.<br><span lang="zh">请在宽度不小于 1024 px 的窗口中打开。</span></p>
+<noscript><p class="msg">This prototype needs JavaScript.</p></noscript>
+<main class="app">
+  <div class="stage">
+    <nav class="rail" aria-labelledby="subsTitle">
+      <h2 id="subsTitle" data-t="subs">Subclass</h2>
+      <div class="four" id="four"></div>
+      <div id="variant"></div>
+      <p class="hint" data-t="subsHint"></p>
+    </nav>
+    <section class="center">
+      <div class="tools">
+        <div class="seg" data-ctl="chain"><button type="button" data-v="H" data-t="heavy"></button><button type="button" data-v="L" data-t="lightChain"></button></div>
+        <div class="seg" data-ctl="rep"><button type="button" data-v="line" data-t="line"></button><button type="button" data-v="cartoon" data-t="cartoon"></button><button type="button" data-v="surface" data-t="surface"></button></div>
+        <span class="legend"><span data-t="nEnd"></span><i></i><span data-t="cEnd"></span></span>
+        <div class="seg"><button type="button" data-zoom="1.2" aria-label="Zoom in">+</button><button type="button" data-zoom="0.8333" aria-label="Zoom out">−</button><button type="button" data-reset data-t="reset"></button></div>
+      </div>
+      <div class="view" id="view"><canvas id="canvas" tabindex="0" role="img" aria-label="Rotatable IgG1 structure"></canvas><canvas class="trace" aria-hidden="true" hidden></canvas><div class="marks" aria-hidden="true"></div><div class="callout" id="callout" aria-live="polite" hidden></div><div class="over" id="over" hidden></div></div>
+      <div class="walk">
+        <button type="button" class="btn play" id="play"></button>
+        <div class="track">
+          <div class="ruler" id="ruler"></div>
+          <input type="range" id="pos" min="0" value="0">
+          <div id="lanes"></div>
+        </div>
+        <div class="status"><p class="readout" id="readout" aria-live="off"></p><button type="button" class="btn" id="follow" data-t="follow"></button></div>
+        <div class="letters" id="letters"></div>
+      </div>
+    </section>
+    <aside>
+      <div class="panel card" id="card" aria-live="polite"></div>
+      <p class="hint" data-t="viewNote"></p>
+    </aside>
+  </div>
+  <div class="below">
+    <section>
+      <header><h2 data-t="sites"></h2><span class="hint" data-t="sitesHint"></span></header>
+      <div class="panel" id="align"></div>
+    </section>
+    <section>
+      <header><h2 data-t="functions"></h2></header>
+      <div class="panel table-wrap" id="table"></div>
+      <p class="source"><span data-t="tableKey"></span> <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4202688/">Vidarsson 2014, Front Immunol, Table 1</a></p>
+    </section>
+    <div class="field proto"><span data-t="proto"></span><div class="seg" data-ctl="state"><button type="button" data-v="full">Full</button><button type="button" data-v="empty">Empty</button><button type="button" data-v="loading">Loading</button><button type="button" data-v="error">Error</button></div></div>
+  </div>
+</main>
+<script src="data.js"></script>
+<script src="structure.js"></script>
+<script src="text.js"></script>
+<script src="viewer.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

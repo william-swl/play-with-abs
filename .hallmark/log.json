@@ -1,0 +1,14 @@
+[
+ {
+  "scope": "app",
+  "shape": "app screen",
+  "theme": "console",
+  "axes": "dark/grotesk-sans/chromatic-amber",
+  "nav": "top bar",
+  "signature": "four IgG side by side, hinge to scale",
+  "fingerprint": "diagram row, alignment, table, side rail",
+  "prompt": "IgG subclass comparison tool",
+  "date": "2026-12-07",
+  "mode": "build"
+ }
+]
