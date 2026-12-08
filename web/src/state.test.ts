@@ -67,3 +67,70 @@ test("selecting a domain moves to the end of that domain", () => {
   });
   expect(chains.L[selection.pos].eu).toBe(214);
 });
+
+test("subclass, diagram, ruler, structure and playback selections share one state", () => {
+  const domain = reduce(play(initial), {
+    type: "select",
+    part: "CH2",
+    sub: "IgG2",
+  });
+  expect(domain).toMatchObject({
+    sub: "IgG2",
+    sel: "CH2",
+    chain: "H",
+    playing: false,
+  });
+  expect(chains.H[domain.pos].eu).toBe(340);
+  expect(reduce(domain, { type: "select", domain: "CL" })).toMatchObject({
+    sub: "IgG2",
+    sel: "CL",
+    chain: "L",
+  });
+  expect(reduce(domain, { type: "pick", chain: "M", index: 0 })).toMatchObject({
+    sub: "IgG2",
+    sel: "IgG2",
+    chain: "L",
+  });
+  expect(play(domain)).toMatchObject({
+    sub: "IgG2",
+    sel: "IgG2",
+    playing: true,
+  });
+  expect(reduce(domain, { type: "select", sub: "IgG3" })).toMatchObject({
+    sub: "IgG3",
+    sel: "IgG3",
+  });
+});
+
+test("variants select the relevant card and preserve the other variant preference", () => {
+  const ab = reduce(initial, { type: "iso", iso: "AB" });
+  expect(ab).toMatchObject({
+    sub: "IgG2",
+    iso: "AB",
+    sel: "ssB",
+    playing: false,
+  });
+  expect(reduce(ab, { type: "iso", iso: "A" })).toMatchObject({
+    sub: "IgG2",
+    iso: "A",
+    sel: "IgG2",
+  });
+  expect(reduce(ab, { type: "arms", arms: "half" })).toMatchObject({
+    sub: "IgG4",
+    arms: "half",
+    iso: "AB",
+    sel: "IgG4",
+  });
+});
+
+test("choosing a schematic bond locates its corresponding IgG1 position", () => {
+  const selected = reduce(initial, {
+    type: "select",
+    part: "ssHL",
+    sub: "IgG2",
+  });
+  expect(selected).toMatchObject({ sub: "IgG2", sel: "ssHL", chain: "H" });
+  expect(chains.H[selected.pos].eu).toBe(131);
+  const igg1 = reduce(initial, { type: "select", part: "ssHL", sub: "IgG1" });
+  expect(chains.H[igg1.pos].eu).toBe(220);
+});

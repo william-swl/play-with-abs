@@ -1,0 +1,150 @@
+.four {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--rule-hair);
+  background: var(--color-rule);
+  border: var(--rule-hair) solid var(--color-rule);
+  border-radius: var(--radius-card);
+  overflow: hidden;
+}
+.col {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: var(--space-2xs);
+  background: var(--color-paper-2);
+}
+.col[data-current="true"] {
+  background: var(--color-paper-3);
+}
+.name {
+  border: 0;
+  background: none;
+  color: var(--color-ink);
+  font-weight: 500;
+  min-height: 32px;
+  cursor: pointer;
+  border-radius: var(--radius-pill);
+}
+.name:hover {
+  background: var(--color-paper-3);
+}
+.name:active {
+  background: var(--color-rule);
+}
+.name[aria-pressed="true"] {
+  background: var(--color-accent-soft);
+}
+.col svg {
+  width: 100%;
+  height: auto;
+  margin-top: auto;
+}
+.facts {
+  text-align: center;
+  font-size: var(--text-xs);
+  color: var(--color-muted);
+}
+.facts b {
+  color: var(--color-ink);
+  font-weight: 500;
+  font-family: var(--font-outlier);
+}
+.variant {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs);
+  min-height: 34px;
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+.part {
+  cursor: pointer;
+  outline: none;
+}
+.part .shape {
+  fill: var(--color-heavy);
+  stroke: var(--color-rule-2);
+  stroke-width: 1;
+}
+.part.is-light .shape {
+  fill: var(--color-light-chain);
+}
+.part.is-other .shape {
+  fill: var(--color-other);
+}
+.part.is-sugar .shape {
+  fill: var(--color-muted);
+}
+.part .strand {
+  fill: none;
+  stroke: var(--color-ink-2);
+  stroke-width: 4;
+}
+.part .bond {
+  stroke: var(--color-cool);
+  stroke-width: 4;
+}
+.part .loop {
+  fill: none;
+}
+.part.is-other .strand {
+  stroke: var(--color-ok);
+}
+.col svg[aria-label="IgG3"] .bond {
+  stroke-width: 2.5;
+}
+.closeup {
+  width: 100%;
+  margin: 0;
+}
+.closeup svg {
+  width: 100%;
+  height: auto;
+}
+.closeup .strand {
+  stroke: var(--color-ink-2);
+  stroke-width: 4;
+}
+.closeup .strand.is-other {
+  stroke: var(--color-ok);
+}
+.closeup .bond {
+  fill: none;
+  stroke: var(--color-cool);
+  stroke-width: 4;
+}
+.closeup text {
+  fill: var(--color-ink-2);
+  font-family: var(--font-outlier);
+  font-size: 11px;
+}
+.closeup figcaption {
+  font-size: var(--text-sm);
+  color: var(--color-ink-2);
+}
+.part .hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 10;
+}
+.part:hover .shape {
+  stroke: var(--color-ink);
+}
+.part.is-on .shape {
+  fill: var(--color-accent-soft);
+  stroke: var(--color-accent);
+  stroke-width: 2.5;
+}
+.part.is-on .strand,
+.part.is-on .bond {
+  stroke: var(--color-accent);
+  stroke-width: 3.5;
+}
+.part:focus-visible .shape,
+.part:focus-visible .strand,
+.part:focus-visible .bond {
+  stroke: var(--color-focus);
+  stroke-width: 3.5;
+}

@@ -1,0 +1,27 @@
+.card {
+  padding: var(--space-md);
+  display: grid;
+  gap: var(--space-sm);
+  font-size: var(--text-sm);
+  color: var(--color-ink-2);
+}
+.card h2 {
+  color: var(--color-ink);
+}
+.card details {
+  border-top: var(--rule-hair) solid var(--color-rule);
+  padding-top: var(--space-sm);
+}
+.card summary {
+  cursor: pointer;
+  font-weight: 500;
+  color: var(--color-ink);
+  min-height: 24px;
+}
+.card details p {
+  margin-top: var(--space-xs);
+}
+.card .seqline {
+  font-family: var(--font-outlier);
+  overflow-wrap: anywhere;
+}

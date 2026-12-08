@@ -7,9 +7,9 @@ import { useWalk } from "../WalkProvider";
 export function Callout() {
   const { t } = useTranslation();
   const {
-    state: { chain, pos },
+    state: { chain, pos, sub },
   } = useWalk();
-  const items = hints(chains[chain][pos], chain);
+  const items = hints(chains[chain][pos], chain, sub);
 
   return (
     <div className="callout" aria-live="polite" hidden={!items.length}>
@@ -20,7 +20,9 @@ export function Callout() {
             ? hint.title
             : hint.kind === "ss"
               ? t("hint.ss")
-              : t(`hint.${hint.source}.title`);
+              : hint.kind === "diff"
+                ? t("hint.diff")
+                : t(`hint.${hint.source}.title`);
         const body =
           hint.kind === "ss"
             ? t(hint.key, {
@@ -29,7 +31,12 @@ export function Callout() {
               })
             : hint.kind === "cdr"
               ? t(hint.key, hint.params)
-              : t(hint.key);
+              : hint.kind === "diff"
+                ? t(hint.key, {
+                    ...hint.params,
+                    residue: hint.params.residue ?? t("hint.absent"),
+                  })
+                : t(hint.key);
         return (
           <div className="tip" data-kind={hint.kind} key={hint.source}>
             <b>{title}</b>

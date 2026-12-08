@@ -1,0 +1,110 @@
+import { useTranslation } from "react-i18next";
+import { armStates, isoforms, subclasses, type Arms } from "../data/types";
+import { armDetail } from "../logic/diagram";
+import { useWalk } from "../WalkProvider";
+import { DiagramShape, SubclassDiagram } from "./SubclassDiagram";
+import "./SubclassRail.css";
+
+const isoformLabel = { A: "A", AB: "A/B", B: "B" };
+
+function HingeDetail({ arms }: { arms: Arms }) {
+  const { t } = useTranslation();
+  const { xs, bonds, exchanged, labels } = armDetail(arms);
+  return (
+    <figure className="closeup">
+      <svg viewBox="0 0 240 112" aria-hidden="true">
+        {xs.map((x, i) => (
+          <line
+            className={exchanged && i === 1 ? "strand is-other" : "strand"}
+            key={x}
+            x1={x}
+            x2={x}
+            y1={8}
+            y2={104}
+          />
+        ))}
+        {bonds.map((shape, i) => (
+          <DiagramShape key={i} shape={shape} hit={false} />
+        ))}
+        {labels.map(([label, y]) => (
+          <text key={label} x={xs[0] - 10} y={y + 4} textAnchor="end">
+            {label}
+          </text>
+        ))}
+      </svg>
+      <figcaption>{t(`armNotes.${arms}`)}</figcaption>
+    </figure>
+  );
+}
+
+export function SubclassRail() {
+  const { t } = useTranslation();
+  const {
+    state: { sub, sel, iso, arms },
+    dispatch,
+  } = useWalk();
+  return (
+    <nav className="rail" aria-labelledby="subs-title">
+      <h2 id="subs-title">{t("subs")}</h2>
+      <div className="four">
+        {subclasses.map((id) => (
+          <div className="col" key={id} data-current={id === sub}>
+            <button
+              className="name"
+              type="button"
+              aria-pressed={id === sub}
+              onClick={() => dispatch({ type: "select", sub: id })}
+            >
+              {id}
+            </button>
+            <SubclassDiagram
+              sub={id}
+              iso={id === "IgG2" ? iso : "A"}
+              arms={id === "IgG4" ? arms : "own"}
+              selected={id === sub ? sel : null}
+              dispatch={dispatch}
+            />
+          </div>
+        ))}
+      </div>
+      <div className="variant">
+        {sub === "IgG2" && (
+          <>
+            <span>{t("iso")}</span>
+            <div className="seg" role="group" aria-label={t("iso")}>
+              {isoforms.map((id) => (
+                <button
+                  key={id}
+                  type="button"
+                  aria-pressed={id === iso}
+                  onClick={() => dispatch({ type: "iso", iso: id })}
+                >
+                  {isoformLabel[id]}
+                </button>
+              ))}
+            </div>
+          </>
+        )}
+        {sub === "IgG4" && (
+          <>
+            <span>{t("arms")}</span>
+            <div className="seg" role="group" aria-label={t("arms")}>
+              {armStates.map((id) => (
+                <button
+                  key={id}
+                  type="button"
+                  aria-pressed={id === arms}
+                  onClick={() => dispatch({ type: "arms", arms: id })}
+                >
+                  {t(id)}
+                </button>
+              ))}
+            </div>
+            <HingeDetail arms={arms} />
+          </>
+        )}
+      </div>
+      <p className="hint">{t("subsHint")}</p>
+    </nav>
+  );
+}

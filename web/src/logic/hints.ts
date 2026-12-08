@@ -1,5 +1,8 @@
 import {
   numberOf,
+  diff,
+  subclasses,
+  type Subclass,
   type ActiveChain,
   type Residue,
   type Site,
@@ -30,6 +33,12 @@ type Hint =
       source: Site;
       key: `hint.${Site}.body`;
       params?: undefined;
+    }
+  | {
+      kind: "diff";
+      source: "diff";
+      key: "hint.difference";
+      params: { reference: string; sub: Subclass; residue: string | null };
     };
 
 export function kinds(residue: Residue): Kind[] {
@@ -40,7 +49,11 @@ export function kinds(residue: Residue): Kind[] {
   return [...out];
 }
 
-export function hints(residue: Residue, chain: ActiveChain): Hint[] {
+export function hints(
+  residue: Residue,
+  chain: ActiveChain,
+  sub: Subclass = "IgG1",
+): Hint[] {
   const out: Hint[] = [];
   if (residue.cdr) {
     out.push({
@@ -70,6 +83,21 @@ export function hints(residue: Residue, chain: ActiveChain): Hint[] {
   }
   for (const site of residue.sites ?? []) {
     out.push({ kind: siteKind(site), source: site, key: `hint.${site}.body` });
+  }
+  if (chain === "H" && sub !== "IgG1") {
+    const site = diff.find((d) => d.eu === residue.eu);
+    if (site) {
+      const [reference] = site.aa;
+      const current = site.aa[subclasses.indexOf(sub)];
+      if (reference && current !== reference) {
+        out.push({
+          kind: "diff",
+          source: "diff",
+          key: "hint.difference",
+          params: { reference, sub, residue: current === "-" ? null : current },
+        });
+      }
+    }
   }
   return out;
 }

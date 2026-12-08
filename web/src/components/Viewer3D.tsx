@@ -1,6 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { chains, type ActiveChain, type Display } from "../data/types";
+import {
+  chains,
+  domains,
+  isDomain,
+  type ActiveChain,
+  type Display,
+} from "../data/types";
 import type { Mode } from "../theme";
 import type { createViewer } from "../viewer/viewer";
 import { useWalk } from "../WalkProvider";
@@ -19,7 +25,8 @@ export function Viewer3D({ mode }: { mode: Mode }) {
   const { t } = useTranslation();
   const { state, dispatch } = useWalk();
   const { chain, pos, rep, sel, follow, zoomed } = state;
-  const domain = chains[chain].some((r) => r.d === sel) ? sel : null;
+  const domain =
+    isDomain(sel) && domains[chain].some((item) => item === sel) ? sel : null;
   const focus = follow && zoomed ? chains[chain][pos].d : null;
   const host = useRef<HTMLDivElement>(null);
   const [viewer, setViewer] = useState<Viewer>();

@@ -4,7 +4,7 @@ import { decodeView, encodeView } from "./url";
 
 test("share links use residue numbers and preserve a light-chain cartoon", () => {
   const view = decodeView("?chain=L&pos=135&rep=cartoon");
-  expect(view).toEqual({ chain: "L", pos: 134, rep: "cartoon" });
+  expect(view).toMatchObject({ chain: "L", pos: 134, rep: "cartoon" });
   const params = encodeView(view, "?other=1");
   expect(params.get("pos")).toBe("135");
   expect(params.get("other")).toBe("1");
@@ -12,14 +12,31 @@ test("share links use residue numbers and preserve a light-chain cartoon", () =>
 });
 
 test("invalid fields fall back independently", () => {
-  expect(decodeView("?chain=X&pos=abc&rep=ribbon")).toEqual({
+  expect(decodeView("?chain=X&pos=abc&rep=ribbon")).toMatchObject({
     chain: "H",
     pos: chains.H.length - 1,
     rep: "line",
   });
-  expect(decodeView("?chain=L&pos=9999&rep=surface")).toEqual({
+  expect(decodeView("?chain=L&pos=9999&rep=surface")).toMatchObject({
     chain: "L",
     pos: chains.L.length - 1,
     rep: "surface",
+  });
+});
+
+test("subclass, selection and both variants round-trip independently", () => {
+  const view = decodeView("?sub=IgG4&sel=CL&iso=AB&arms=half");
+  expect(view).toMatchObject({
+    sub: "IgG4",
+    sel: "CL",
+    iso: "AB",
+    arms: "half",
+  });
+  expect(decodeView(encodeView(view).toString())).toEqual(view);
+  expect(decodeView("?sub=IgG5&sel=foo&iso=C&arms=x")).toMatchObject({
+    sub: "IgG1",
+    sel: null,
+    iso: "A",
+    arms: "own",
   });
 });
