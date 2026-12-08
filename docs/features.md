@@ -58,6 +58,8 @@ A（A/A）两侧都有直接的轻链–重链二硫键，铰链含四条重链�
 
 铰链是 UniProt 序列中 CH1（98 个残基）之后、EU 231 之前的一段。差异位点是铰链以外、IGHG1–4 与 IgG1 REM 之间不全相同的 EU 位置。重链间二硫键数取参考铰链的 Cys 数，IgG1 扣除连轻链的 C220，得 2/4/11/2（IgG2 对应 A/A）。示意图中铰链高度使用 `14 + 1.7 × 残基数`，保留长短顺序并压缩比例。选其他亚型时，只在重链游标的 EU 位点给出与 IgG1 参考序列的差异，例如 IgG4 K409→R 或 IgG2 缺失 G236；3D 仍采用 1HZH。测试见 `pipeline/tests/test_export.py`、`web/src/logic/diagram.test.ts` 和 `web/src/logic/hints.test.ts`。
 
+差异对齐沿用管线的 EU 结构域边界，按 CH1、CH2、CH3 分组。每列显示 IgG1（KDL 参考）、IgG2–4 与 IgG1 REM，与 KDL 不同处着色，缺失残基以减号表示。示例：EU 131 属于 CH1、IgG2 缺失的 EU 236 属于 CH2、EU 409 属于 CH3。点击一列后把重链游标定位到 1HZH 的同一 EU 编号，保留当前比较亚型。测试见 `pipeline/tests/test_export.py::test_difference_groups_use_eu_domain_boundaries` 和 `web/e2e/comparison.spec.ts`。
+
 ## 页面数据
 
 在 `pipeline/` 下运行 `uv run python -m abs_pipeline.export`，生成 `web/src/data/igg.json`（残基、编号、位点、铰链及亚型差异）和 `web/public/igg1.cif`（重新定向的 1HZH 坐标，Fc 在下、Fab 分列两侧）。两份文件分别采用纯 JSON 和 mmCIF 格式。`test_export.py::test_committed_files_are_current` 逐文件对比入库内容与管线输出。

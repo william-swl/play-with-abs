@@ -134,3 +134,17 @@ test("choosing a schematic bond locates its corresponding IgG1 position", () => 
   const igg1 = reduce(initial, { type: "select", part: "ssHL", sub: "IgG1" });
   expect(chains.H[igg1.pos].eu).toBe(220);
 });
+
+test("selecting a difference site stops playback and locates the EU coordinate on IgG1", () => {
+  const walking = play(reduce(initial, { type: "select", sub: "IgG4" }));
+  const site = reduce(walking, { type: "select", eu: 409 });
+  expect(site).toMatchObject({
+    sub: "IgG4",
+    chain: "H",
+    pos: 418,
+    sel: "eu409",
+    playing: false,
+  });
+  expect(chains.H[site.pos].eu).toBe(409);
+  expect(reduce(site, { type: "select", eu: 100 })).toEqual(site);
+});

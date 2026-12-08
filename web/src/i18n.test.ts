@@ -1,4 +1,5 @@
 import { expect, test } from "vitest";
+import { functions } from "./data/types";
 import en from "./locales/en.json";
 import zh from "./locales/zh.json";
 
@@ -15,4 +16,10 @@ function keys(value: object): string[] {
 
 test("English and Chinese translations have the same keys at every level", () => {
   expect(keys(zh)).toEqual(keys(en));
+});
+
+test("every function row has its own label in both languages", () => {
+  const keys = functions.map(({ key }) => key).sort();
+  expect(Object.keys(en.functionRows).sort()).toEqual(keys);
+  expect(Object.keys(zh.functionRows).sort()).toEqual(keys);
 });

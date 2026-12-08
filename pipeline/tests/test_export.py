@@ -51,3 +51,9 @@ def test_exported_domain_boundaries():
                 (r["n"], r.get("eu", r.get("imgt"))) for r in chains[chain] if r["d"] == domain
             ]
             assert (records[0], records[-1]) == (first, last)
+
+
+def test_difference_groups_use_eu_domain_boundaries():
+    by_eu = {row["eu"]: row["d"] for row in hinges_and_differences()[1]}
+    assert {eu: by_eu[eu] for eu in (131, 236, 409)} == {131: "CH1", 236: "CH2", 409: "CH3"}
+    assert set(by_eu.values()) == {"CH1", "CH2", "CH3"}

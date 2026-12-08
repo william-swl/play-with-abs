@@ -1,5 +1,12 @@
 import { useTranslation } from "react-i18next";
-import { armStates, isoforms, subclasses, type Arms } from "../data/types";
+import {
+  armStates,
+  isoforms,
+  isDifferenceSelection,
+  selectedDifference,
+  subclasses,
+  type Arms,
+} from "../data/types";
 import { armDetail } from "../logic/diagram";
 import { useWalk } from "../WalkProvider";
 import { DiagramShape, SubclassDiagram } from "./SubclassDiagram";
@@ -43,6 +50,9 @@ export function SubclassRail() {
     state: { sub, sel, iso, arms },
     dispatch,
   } = useWalk();
+  const selected = isDifferenceSelection(sel)
+    ? (selectedDifference(sel)?.d ?? null)
+    : sel;
   return (
     <nav className="rail" aria-labelledby="subs-title">
       <h2 id="subs-title">{t("subs")}</h2>
@@ -61,7 +71,7 @@ export function SubclassRail() {
               sub={id}
               iso={id === "IgG2" ? iso : "A"}
               arms={id === "IgG4" ? arms : "own"}
-              selected={id === sub ? sel : null}
+              selected={id === sub ? selected : null}
               dispatch={dispatch}
             />
           </div>

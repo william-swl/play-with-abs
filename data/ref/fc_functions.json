@@ -1,0 +1,142 @@
+[
+  {
+    "key": "fcgri",
+    "values": [
+      "+++",
+      "−",
+      "++++",
+      "++"
+    ],
+    "source": {
+      "citation": "Vidarsson 2014, Front Immunol, Table 1",
+      "url": "https://www.frontiersin.org/journals/immunology/articles/10.3389/fimmu.2014.00520/full#T1",
+      "table": 1
+    }
+  },
+  {
+    "key": "fcgriiaH131",
+    "values": [
+      "+++",
+      "++",
+      "++++",
+      "++"
+    ],
+    "source": {
+      "citation": "Vidarsson 2014, Front Immunol, Table 1",
+      "url": "https://www.frontiersin.org/journals/immunology/articles/10.3389/fimmu.2014.00520/full#T1",
+      "table": 1
+    }
+  },
+  {
+    "key": "fcgriiaR131",
+    "values": [
+      "+++",
+      "+",
+      "++++",
+      "++"
+    ],
+    "source": {
+      "citation": "Vidarsson 2014, Front Immunol, Table 1",
+      "url": "https://www.frontiersin.org/journals/immunology/articles/10.3389/fimmu.2014.00520/full#T1",
+      "table": 1
+    }
+  },
+  {
+    "key": "fcgriibc",
+    "values": [
+      "+",
+      "−",
+      "++",
+      "+"
+    ],
+    "source": {
+      "citation": "Vidarsson 2014, Front Immunol, Table 1",
+      "url": "https://www.frontiersin.org/journals/immunology/articles/10.3389/fimmu.2014.00520/full#T1",
+      "table": 1
+    }
+  },
+  {
+    "key": "fcgriiiaF158",
+    "values": [
+      "++",
+      "−",
+      "++++",
+      "−"
+    ],
+    "source": {
+      "citation": "Vidarsson 2014, Front Immunol, Table 1",
+      "url": "https://www.frontiersin.org/journals/immunology/articles/10.3389/fimmu.2014.00520/full#T1",
+      "table": 1
+    }
+  },
+  {
+    "key": "fcgriiiaV158",
+    "values": [
+      "+++",
+      "+",
+      "++++",
+      "++"
+    ],
+    "source": {
+      "citation": "Vidarsson 2014, Front Immunol, Table 1",
+      "url": "https://www.frontiersin.org/journals/immunology/articles/10.3389/fimmu.2014.00520/full#T1",
+      "table": 1
+    }
+  },
+  {
+    "key": "c1q",
+    "values": [
+      "++",
+      "+",
+      "+++",
+      "−"
+    ],
+    "source": {
+      "citation": "Vidarsson 2014, Front Immunol, Table 1",
+      "url": "https://www.frontiersin.org/journals/immunology/articles/10.3389/fimmu.2014.00520/full#T1",
+      "table": 1
+    }
+  },
+  {
+    "key": "fcrn",
+    "values": [
+      "+++",
+      "+++",
+      "++/+++",
+      "+++"
+    ],
+    "source": {
+      "citation": "Vidarsson 2014, Front Immunol, Table 1",
+      "url": "https://www.frontiersin.org/journals/immunology/articles/10.3389/fimmu.2014.00520/full#T1",
+      "table": 1
+    }
+  },
+  {
+    "key": "halfLife",
+    "values": [
+      "21",
+      "21",
+      "7–21",
+      "21"
+    ],
+    "source": {
+      "citation": "Vidarsson 2014, Front Immunol, Table 1",
+      "url": "https://www.frontiersin.org/journals/immunology/articles/10.3389/fimmu.2014.00520/full#T1",
+      "table": 1
+    }
+  },
+  {
+    "key": "serumShare",
+    "values": [
+      "60%",
+      "32%",
+      "4%",
+      "4%"
+    ],
+    "source": {
+      "citation": "Vidarsson 2014, Front Immunol, Table 1",
+      "url": "https://www.frontiersin.org/journals/immunology/articles/10.3389/fimmu.2014.00520/full#T1",
+      "table": 1
+    }
+  }
+]

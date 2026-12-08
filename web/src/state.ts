@@ -1,6 +1,8 @@
 import type { Dispatch } from "react";
 import {
   chains,
+  differenceId,
+  selectedDifference,
   domains,
   isDomain,
   type Arms,
@@ -28,6 +30,7 @@ export type Action =
   | { type: "scrub"; pos: number }
   | { type: "pick"; chain: Chain; index: number }
   | { type: "select"; domain: Domain }
+  | { type: "select"; eu: number }
   | { type: "select"; part: Part; sub: Subclass }
   | { type: "select"; sub: Subclass }
   | { type: "iso"; iso: Isoform }
@@ -69,6 +72,13 @@ export function walkReducer(state: WalkState, action: Action): WalkState {
         : { ...state, chain, pos, sel: state.sub, playing: false };
     }
     case "select": {
+      if ("eu" in action) {
+        const sel = differenceId(action.eu);
+        const site = selectedDifference(sel);
+        if (!site) return state;
+        const pos = chains.H.findIndex((r) => r.eu === site.eu);
+        return { ...state, chain: "H", pos, sel, playing: false };
+      }
       const sub = "sub" in action ? action.sub : state.sub;
       const sel =
         "domain" in action

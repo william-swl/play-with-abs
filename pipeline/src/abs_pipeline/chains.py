@@ -33,7 +33,7 @@ class Annotated:
     domain: list[str]  # VH VL CH1 hinge CH2 CH3 CL
 
 
-def _heavy_domain(eu: int) -> str:
+def heavy_domain(eu: int) -> str:
     if eu < 118:
         return "VH"
     if eu <= 215:
@@ -86,7 +86,7 @@ def _number_heavy(seq: str) -> tuple[str, list[int | None], list[str]]:
         if ch1_start is not None and i < ch1_start:
             domain.append("VH")
         elif eu[i] is not None:
-            domain.append(_heavy_domain(eu[i]))
+            domain.append(heavy_domain(eu[i]))
         else:
             domain.append("hinge")
     return subclass, eu, domain
