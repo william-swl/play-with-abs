@@ -1,7 +1,8 @@
 import { useState, useSyncExternalStore } from "react";
 import { NarrowNotice } from "./components/NarrowNotice";
 import { TopBar } from "./components/TopBar";
-import { Viewer3D } from "./components/Viewer3D";
+import { Stage } from "./components/Stage";
+import { WalkProvider } from "./WalkProvider";
 import { setTheme, type Mode } from "./theme";
 
 const narrowViewport = matchMedia("(width < 1024px)");
@@ -27,7 +28,15 @@ export function App({ initialMode }: { initialMode: Mode }) {
   return (
     <>
       <TopBar mode={mode} toggleMode={toggleMode} />
-      {narrow ? <NarrowNotice /> : <Viewer3D mode={mode} />}
+      {narrow ? (
+        <NarrowNotice />
+      ) : (
+        <WalkProvider>
+          <main className="app">
+            <Stage mode={mode} />
+          </main>
+        </WalkProvider>
+      )}
     </>
   );
 }

@@ -1,13 +1,42 @@
+import type { Chain, Point, Residue } from "../data/types";
+import type { ViewerState } from "./viewer";
+
+export type Project = (point: Point) => Point;
+export type Colours = { paper: string; n: string; c: string; context: string };
+type TraceCanvas = Pick<
+  CanvasRenderingContext2D,
+  | "fillStyle"
+  | "fillRect"
+  | "strokeStyle"
+  | "lineWidth"
+  | "lineCap"
+  | "globalAlpha"
+  | "beginPath"
+  | "moveTo"
+  | "lineTo"
+  | "stroke"
+  | "setLineDash"
+>;
+type TraceState = Pick<ViewerState, "chain" | "pos" | "domain">;
+type TraceOptions = {
+  colours: Colours;
+  scale: number;
+  width: number;
+  height: number;
+  faded?: boolean;
+};
+type TraceChains = Partial<Record<Chain, Residue[]>>;
+
 // The "line" display: an alpha-carbon trace drawn on a 2D canvas over the Mol* view, projected with
 // the Mol* camera. The walked part is solid with a halo so the path of the chain stays readable.
 
 // project(xyz) -> [x, y, nearness], nearness from 0 (back) to 1 (front)
 export function drawTrace(
-  ctx,
-  chains,
-  state,
-  project,
-  { colours, scale, width, height, faded },
+  ctx: TraceCanvas,
+  chains: TraceChains,
+  state: TraceState,
+  project: Project,
+  { colours, scale, width, height, faded }: TraceOptions,
 ) {
   ctx.fillStyle = colours.paper;
   ctx.fillRect(0, 0, width, height);
@@ -17,6 +46,7 @@ export function drawTrace(
     for (let i = 1; i < list.length; i++)
       segments.push({
         id,
+        list,
         i,
         a: points[i - 1],
         b: points[i],
@@ -27,10 +57,10 @@ export function drawTrace(
   ctx.lineCap = "round";
   for (const s of segments) {
     const active = s.id === state.chain;
-    const list = chains[s.id];
+    const { list } = s;
     const near = (s.a[2] + s.b[2]) / 2;
     const w = (active ? 3.6 : 2) * (0.7 + 0.6 * near) * Math.sqrt(scale);
-    const line = (style, lineWidth, alpha) => {
+    const line = (style: string, lineWidth: number, alpha: number) => {
       ctx.globalAlpha = alpha;
       ctx.strokeStyle = style;
       ctx.lineWidth = lineWidth;
@@ -60,17 +90,26 @@ export function drawTrace(
 }
 
 // The residue under the pointer: closest alpha carbon within `reach` pixels, the front one on a tie
-export function nearest(chains, project, x, y, reach = 12) {
-  let best = null;
-  for (const [chain, list] of Object.entries(chains))
-    list.forEach((r, i) => {
-      const [px, py, near] = project(r.xyz);
+export function nearest(
+  chains: TraceChains,
+  project: Project,
+  x: number,
+  y: number,
+  reach = 12,
+) {
+  let best: { chain: Chain; i: number; d: number; near: number } | undefined;
+  for (const chain of ["H", "K", "L", "M"] as const) {
+    const list = chains[chain] ?? [];
+    for (const [i, residue] of list.entries()) {
+      const [px, py, near] = project(residue.xyz);
       const d = Math.hypot(px - x, py - y);
       if (
         d <= reach &&
         (!best || d < best.d - 2 || (d < best.d + 2 && near > best.near))
-      )
+      ) {
         best = { chain, i, d, near };
-    });
-  return best && { chain: best.chain, i: best.i };
+      }
+    }
+  }
+  return best ? { chain: best.chain, i: best.i } : null;
 }
