@@ -19,10 +19,10 @@ v1 完成须同时满足：
 |---|---|---|
 | 离线管线 `pipeline/` | gemmi 读 1HZH；EU / IMGT 编号、结构域、CDR、功能位点、二硫键、亚型铰链与差异位点；导出 `design/data.js`、`design/structure.js`；23 个测试全部通过 | 功能对比表数据硬编码在原型 `app.js`，没有数据文件、文档和测试；结构域边界、IgG2 A/B 异构体没有独立文档段落 |
 | 原型 `design/` | 单页覆盖 `scope.md` 全部交互：3D 三种显示、链走向播放、镜头跟随、行进提示、2×2 亚型示意（IgG2 异构体、IgG4 换臂与核心铰链放大）、说明卡片、差异位点对齐、功能表、URL 状态、加载/空/出错/窄屏状态；中英文 key 完全对齐（各 78 个）；tokens 在 `tokens.css` | 原生 JS 拼 HTML 字符串，不是目标技术栈；`?state=` 参数只用于展示原型状态 |
-| 3D 模块 `design/viewer/` | Mol* 封装（`src.js`）、α 碳走线（`trace.js`）、拉近取景（`focus.js`）；5 个测试通过 | 未类型化；打包产物 `design/viewer.js` 3.1 MB |
+| 3D 模块 `web/src/viewer/` | Mol* 封装（`src.js`）、α 碳走线（`trace.js`）、拉近取景（`focus.js`）；5 个测试通过。M0 从 `design/viewer/` 迁入，`npm run build` 仍把打包结果写到 `design/viewer.js` 供原型使用 | 未类型化；打包产物 3.1 MB |
 | 文档 `docs/` | `scope.md`、`structures.md`、`features.md` | 见 §5 中“待补”的行 |
-| CI | `.github/workflows/` 中 pipeline、viewer 两个 job | 没有应用的 lint / 类型检查 / 构建，没有部署 |
-| 仓库 | — | 还不是 git 仓库，没有 GitHub 远端 |
+| CI | `.github/workflows/ci.yml` 中 `pipeline`、`web` 两个 job | `web` 还没有 lint、类型检查、e2e，没有部署 |
+| 仓库 | 本地 git 仓库，分支 `main` | 没有许可证，没有 GitHub 远端 |
 
 ## 3. 技术方案
 
@@ -36,7 +36,7 @@ web/           正式网站（Vite + React + TS）
   public/igg1.cif          管线导出：旋转后的 1HZH 坐标
   src/data/igg.json        管线导出：每残基编号、结构域、位点、二硫键；铰链；差异位点；Cκ/Cλ；功能表
   src/locales/{en,zh}.json 全部用户可见文案
-  src/viewer/              Mol* 封装、走线、取景（由 design/viewer 迁入并改写为 TS）
+  src/viewer/              Mol* 封装、走线、取景（已从 design/viewer 迁入，M2 改写为 TS）
   src/logic/               纯函数：提示、播放节奏、示意图几何、URL 编解码
   src/components/          界面组件
   e2e/                     Playwright 冒烟测试
@@ -44,7 +44,7 @@ docs/
 .github/workflows/ci.yml
 ```
 
-**原型的处理**：`design/` 冻结为可打开的快照（`index.html` 连同已构建的 `viewer.js`、`data.js`、`structure.js` 保留，供对照）。`design/viewer/` 源码迁入 `web/src/viewer/` 后删除，CI 中的 viewer job 一并删除；管线不再向 `design/` 写文件。之后若出现原型未覆盖的场景，在 `design/` 新增静态页补原型，确认后再实现。文案以 `web/src/locales/` 为准，原型里的文案只作排版参考。
+**原型的处理**：`design/` 冻结为可打开的快照（`index.html` 连同已构建的 `viewer.js`、`data.js`、`structure.js` 保留，供对照）。3D 模块源码已在 M0 迁到 `web/src/viewer/`；在 M2 改用 Vite 构建之前，`web` 的 `npm run build` 仍向 `design/viewer.js` 写打包结果，M2 后删掉这一步，管线也不再向 `design/` 写文件（M1）。之后若出现原型未覆盖的场景，在 `design/` 新增静态页补原型，确认后再实现。文案以 `web/src/locales/` 为准，原型里的文案只作排版参考。
 
 ### 3.2 选型
 
@@ -91,27 +91,30 @@ data/ref/fc_functions.json (新增)
 
 ### M0 仓库与基线（规模：S）
 
-- `git init`，补全 `.gitignore`（`web/dist`、Playwright 报告等），首次提交现有内容。
-- 建公开 GitHub 仓库 `play-with-abs` 并推送；main 分支保护：CI 不过不能合并；Pages 来源设为 GitHub Actions。
-- **验收**：远端 CI 跑通现有 pipeline、viewer 两个 job。
+- [x] `git init`（分支 `main`），`.gitignore` 加 `.DS_Store`，首次提交现有内容。
+- [x] 3D 模块从 `design/viewer/` 迁到 `web/`（`package.json` 在 `web/`，源码在 `web/src/viewer/`），`design/` 只留原型；重新构建的 `design/viewer.js` 与迁移前逐字节一致。
+- [x] 工作流改名为 `.github/workflows/ci.yml`，job 名为 `pipeline`、`web`。
+- [ ] 加 `LICENSE`（见 §8）。
+- [ ] 建公开 GitHub 仓库 `play-with-abs` 并推送；main 分支保护：CI 不过不能合并；Pages 来源设为 GitHub Actions。
+- **验收**：远端 CI 跑通 `pipeline`、`web` 两个 job。
 
 ### M1 最小端到端（规模：M）
 
 目标：一个能部署、能看到 1HZH、能切换语言和深浅色的页面，把整条链路先跑通。
 
-- `web/` 脚手架：Vite + React + TS strict、ESLint、Prettier、Vitest、Playwright；Vite `base` 为 `/play-with-abs/`。
+- `web/` 脚手架：在现有 `web/package.json` 上加 Vite + React + TS strict、ESLint、Prettier、Vitest、Playwright；Vite `base` 为 `/play-with-abs/`；`.gitignore` 加 `web/dist` 和 Playwright 输出目录。
 - 管线导出改写为 `web/src/data/igg.json` + `web/public/igg1.cif`；更新 `test_export.py`。
 - i18n 骨架：`en.json` / `zh.json`（先迁入顶栏和状态文案），语言持久化；key 一致性测试。
 - 深浅色：首次跟随系统，切换后持久化；引入 `tokens.css`；对比度测试。
 - `Viewer3D` 最小版：加载 `igg1.cif`，卡通显示，可旋转、缩放、重置；加载中与出错状态。
 - 窄屏提示（< 1024px）。
-- CI 改为 `pipeline`、`web`（lint、类型检查、测试、构建、e2e）两个 job，以及 main 上 `deploy`（依赖前两个）。
+- CI：`web` job 补上 lint、类型检查、e2e；新增 main 上的 `deploy`（依赖 `pipeline`、`web`）。
 - **测试**：i18n key 一致；对比度；e2e：页面打开无控制台错误、语言切换后刷新仍保持、宽 1000px 时只见提示。
 - **验收**：Pages 线上地址可打开，四种语言 × 主题组合与原型顶栏、配色一致。
 
 ### M2 3D 结构与链的走向（规模：L）
 
-- `design/viewer/` 迁入 `web/src/viewer/` 并改为 TS（`trace`、`focus` 连同测试）；随后删除 `design/viewer/` 和 CI viewer job。
+- `web/src/viewer/` 改为 TS（`trace`、`focus` 连同测试），由 Vite 构建；删掉向 `design/viewer.js` 写打包结果的 `build` 脚本，`design/viewer.js` 从此是冻结快照。
 - 三种显示（线条默认 / 卡通 / 表面）即时切换，视角与着色不变；不显示 Mol* 面板，不显示可变区侧链。
 - 链的走向：选重链/轻链，N→C 蓝到橙渐变，其他链灰色；滑块、播放/暂停；位点处停留；重链 K 的缺失残基画虚线。
 - 镜头跟随：进入结构域自动拉近（保留视角方向），其他链半透明且不响应点选，到 C 端拉回全貌；拖滑块或点选时镜头跟随游标；关闭开关立即拉回且不打断播放；“重置视角”退出拉近；`prefers-reduced-motion` 时无过渡动画。

@@ -70,7 +70,7 @@ def test_one_of_two_glycans_has_fucose():
 
 
 def test_which_heavy_chain_carries_which_glycan():
-    # design/viewer/src.js keeps glycan A opaque with heavy chain H while other chains are faded
+    # web/src/viewer/src.js keeps glycan A opaque with heavy chain H while other chains are faded
     model = load("1HZH")[0]
     asn = {c: next(r for r in model[c] if r.label_seq == 307) for c in "HK"}
     for sugar, heavy in (("A", "H"), ("B", "K")):

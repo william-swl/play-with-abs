@@ -1,11 +1,11 @@
-name: pipeline
+name: ci
 
 on:
   push:
   pull_request:
 
 jobs:
-  test:
+  pipeline:
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -17,11 +17,11 @@ jobs:
       - run: uv run ruff check src tests
       - run: uv run ruff format --check src tests
       - run: uv run pytest
-  viewer:
+  web:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: design/viewer
+        working-directory: web
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
