@@ -1,0 +1,14 @@
+{
+  "title": "IgG subclasses",
+  "dark": "Dark",
+  "light": "Light",
+  "language": "Language",
+  "reset": "Reset view",
+  "zoomIn": "Zoom in",
+  "zoomOut": "Zoom out",
+  "canvas": "Rotatable IgG1 structure. Drag or use the arrow keys to rotate.",
+  "viewLoading": "Loading structure",
+  "viewError": "The structure did not load.",
+  "retry": "Load again",
+  "narrow": "Open this page in a window at least 1024 px wide."
+}

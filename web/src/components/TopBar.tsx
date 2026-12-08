@@ -1,0 +1,40 @@
+import { useTranslation } from "react-i18next";
+import type { Mode } from "../theme";
+import "./TopBar.css";
+
+export function TopBar({
+  mode,
+  toggleMode,
+}: {
+  mode: Mode;
+  toggleMode: () => void;
+}) {
+  const { t, i18n } = useTranslation();
+
+  return (
+    <header className="bar">
+      <h1>{t("title")}</h1>
+      <div className="seg" role="group" aria-label={t("language")}>
+        <button
+          type="button"
+          lang="en"
+          aria-pressed={i18n.resolvedLanguage === "en"}
+          onClick={() => void i18n.changeLanguage("en")}
+        >
+          EN
+        </button>
+        <button
+          type="button"
+          lang="zh-CN"
+          aria-pressed={i18n.resolvedLanguage === "zh"}
+          onClick={() => void i18n.changeLanguage("zh")}
+        >
+          中文
+        </button>
+      </div>
+      <button type="button" className="btn" onClick={toggleMode}>
+        {t(mode === "dark" ? "light" : "dark")}
+      </button>
+    </header>
+  );
+}

@@ -1,9 +1,12 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "vitest";
 import { drawTrace, nearest } from "./trace.js";
 
 const at = (n, x, z = 0, d = "VH") => ({ n, d, xyz: [x, 0, z] });
-const chains = { H: [at(1, 0), at(2, 40), at(4, 80, 0, "CH1")], K: [at(1, 0, 1)] };
+const chains = {
+  H: [at(1, 0), at(2, 40), at(4, 80, 0, "CH1")],
+  K: [at(1, 0, 1)],
+};
 const project = ([x, y, z]) => [x, y, z]; // z is the nearness
 
 test("pick takes the closest residue, the front one when they overlap", () => {
@@ -16,26 +19,62 @@ test("walked segments are solid, unwalked faded, gaps dashed", () => {
   const strokes = [];
   let dash = [];
   const ctx = new Proxy(
-    { setLineDash: (d) => (dash = d), stroke() { strokes.push({ alpha: this.globalAlpha, style: this.strokeStyle, dash }); } },
-    { get: (o, k) => (k in o ? o[k] : () => {}), set: (o, k, v) => ((o[k] = v), true) },
+    {
+      setLineDash: (d) => (dash = d),
+      stroke() {
+        strokes.push({
+          alpha: this.globalAlpha,
+          style: this.strokeStyle,
+          dash,
+        });
+      },
+    },
+    {
+      get: (o, k) => (k in o ? o[k] : () => {}),
+      set: (o, k, v) => ((o[k] = v), true),
+    },
   );
   const colours = { paper: "paper", n: "n", c: "c", context: "context" };
-  drawTrace(ctx, chains, { chain: "H", pos: 1, domain: null }, project, { colours, scale: 1, width: 1, height: 1 });
+  drawTrace(ctx, chains, { chain: "H", pos: 1, domain: null }, project, {
+    colours,
+    scale: 1,
+    width: 1,
+    height: 1,
+  });
   const ramp = strokes.filter((s) => s.style !== "paper");
-  assert.deepEqual(ramp.map((s) => s.alpha), [1, 0.28]);
-  assert.deepEqual(ramp.map((s) => s.dash.length), [0, 2]);
+  assert.deepEqual(
+    ramp.map((s) => s.alpha),
+    [1, 0.28],
+  );
+  assert.deepEqual(
+    ramp.map((s) => s.dash.length),
+    [0, 2],
+  );
 });
 
 test("zoomed in, the other chains are drawn see-through", () => {
   const alphas = (faded) => {
     const out = [];
     const ctx = new Proxy(
-      { stroke() { if (this.strokeStyle === "context") out.push(this.globalAlpha); } },
-      { get: (o, k) => (k in o ? o[k] : () => {}), set: (o, k, v) => ((o[k] = v), true) },
+      {
+        stroke() {
+          if (this.strokeStyle === "context") out.push(this.globalAlpha);
+        },
+      },
+      {
+        get: (o, k) => (k in o ? o[k] : () => {}),
+        set: (o, k, v) => ((o[k] = v), true),
+      },
     );
     const colours = { paper: "paper", n: "n", c: "c", context: "context" };
     const two = { H: chains.H, K: [at(1, 0), at(2, 40)] };
-    drawTrace(ctx, two, { chain: "H", pos: 1, domain: null }, project, { colours, scale: 1, width: 1, height: 1, faded });
+    drawTrace(ctx, two, { chain: "H", pos: 1, domain: null }, project, {
+      colours,
+      scale: 1,
+      width: 1,
+      height: 1,
+      faded,
+    });
     return out[0];
   };
   assert.ok(Math.abs(alphas(true) - 0.35 * alphas(false)) < 1e-9);

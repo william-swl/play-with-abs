@@ -46,4 +46,4 @@
 
 ## 页面数据
 
-`uv run python -m abs_pipeline.export` 生成原型读取的 `.specs/prototype/data.js` 和 `.specs/prototype/structure.js`；测试检查入库文件与管线输出一致。
+在 `pipeline/` 下运行 `uv run python -m abs_pipeline.export`，生成 `web/src/data/igg.json`（残基、编号、位点、铰链及亚型差异）和 `web/public/igg1.cif`（重新定向的 1HZH 坐标，Fc 在下、Fab 分列两侧）。两份文件分别采用纯 JSON 和 mmCIF 格式。`test_export.py::test_committed_files_are_current` 逐文件对比入库内容与管线输出。

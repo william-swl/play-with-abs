@@ -2,14 +2,26 @@
 // the Mol* camera. The walked part is solid with a halo so the path of the chain stays readable.
 
 // project(xyz) -> [x, y, nearness], nearness from 0 (back) to 1 (front)
-export function drawTrace(ctx, chains, state, project, { colours, scale, width, height, faded }) {
+export function drawTrace(
+  ctx,
+  chains,
+  state,
+  project,
+  { colours, scale, width, height, faded },
+) {
   ctx.fillStyle = colours.paper;
   ctx.fillRect(0, 0, width, height);
   const segments = [];
   for (const [id, list] of Object.entries(chains)) {
     const points = list.map((r) => project(r.xyz));
     for (let i = 1; i < list.length; i++)
-      segments.push({ id, i, a: points[i - 1], b: points[i], gap: list[i].n !== list[i - 1].n + 1 });
+      segments.push({
+        id,
+        i,
+        a: points[i - 1],
+        b: points[i],
+        gap: list[i].n !== list[i - 1].n + 1,
+      });
   }
   segments.sort((p, q) => p.a[2] + p.b[2] - (q.a[2] + q.b[2])); // back to front
   ctx.lineCap = "round";
@@ -36,7 +48,12 @@ export function drawTrace(ctx, chains, state, project, { colours, scale, width, 
     const lit = state.domain ? list[s.i].d === state.domain : s.i <= state.pos;
     const ramp = `color-mix(in oklab, ${colours.c} ${((100 * s.i) / (list.length - 1)).toFixed(1)}%, ${colours.n})`;
     if (active) line(ramp, w, lit ? 1 : 0.28);
-    else line(colours.context, w, (0.45 + 0.35 * near) * (state.domain ? 0.25 : 1) * (faded ? 0.35 : 1));
+    else
+      line(
+        colours.context,
+        w,
+        (0.45 + 0.35 * near) * (state.domain ? 0.25 : 1) * (faded ? 0.35 : 1),
+      );
   }
   ctx.setLineDash([]);
   ctx.globalAlpha = 1;
@@ -49,7 +66,11 @@ export function nearest(chains, project, x, y, reach = 12) {
     list.forEach((r, i) => {
       const [px, py, near] = project(r.xyz);
       const d = Math.hypot(px - x, py - y);
-      if (d <= reach && (!best || d < best.d - 2 || (d < best.d + 2 && near > best.near))) best = { chain, i, d, near };
+      if (
+        d <= reach &&
+        (!best || d < best.d - 2 || (d < best.d + 2 && near > best.near))
+      )
+        best = { chain, i, d, near };
     });
   return best && { chain: best.chain, i: best.i };
 }

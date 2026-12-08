@@ -88,8 +88,8 @@ v1 完成须同时满足：
 | 端到端冒烟 | Playwright（Chromium） | 单元测试覆盖不到“页面真的能用” |
 | Lint / 格式 | ESLint（typescript-eslint、react-hooks）+ Prettier；Python 保持 ruff | 社区默认组合 |
 | 对比度检查 | `culori` 的 `wcagContrast`，解析 `.specs/prototype/tokens.css` | tokens 是 oklch，culori 直接支持 |
-| 字体 | Fontsource 自托管 Host Grotesk、Atkinson Hyperlegible Mono | 运行时不请求 Google Fonts；M1 确认包可用，不可用则把 woff2 入库 |
-| 部署 | GitHub Actions：`configure-pages` → `upload-pages-artifact` → `deploy-pages` | 官方动作 |
+| 字体 | Fontsource 自托管 Host Grotesk、Atkinson Hyperlegible Mono | 运行时只加载站内字体 |
+| 部署 | GitHub Actions：`upload-pages-artifact` → `deploy-pages` | 仓库已设置由 GitHub Actions 发布 Pages |
 | 包管理 | npm + `package-lock.json`；Python 用 uv + `uv.lock` | 沿用现有 |
 
 ### 3.2 目录
@@ -113,7 +113,7 @@ docs/                      科学文档（规则、来源、示例），与测�
 .github/workflows/ci.yml
 ```
 
-**原型的处理**：`.specs/prototype/` 是可直接打开的快照（`index.html` 连同已构建的 `viewer.js`、`data.js`、`structure.js`）。M2 改用 Vite 构建之前，`web` 的 `npm run build` 仍向 `.specs/prototype/viewer.js` 写打包结果，M2 后删掉这一步；M1 起管线不再向 `.specs/prototype/` 写文件。之后若出现原型未覆盖的场景，先在 `.specs/prototype/` 新增静态页补原型，确认后再实现。文案以 `web/src/locales/` 为准，原型里的文案只作排版参考。
+**原型的处理**：`.specs/prototype/` 是可直接打开的快照（`index.html` 连同已构建的 `viewer.js`、`data.js`、`structure.js`）。M1 起 `web` 的 `npm run build` 是 `vite build`；原来的 esbuild 打包改名 `npm run build:prototype`，仍向 `.specs/prototype/viewer.js` 写打包结果，M2 把 3D 模块改写为 TS 时删掉。M1 起管线不再向 `.specs/prototype/` 写文件，原型的 `data.js`、`structure.js` 成为冻结快照。之后若出现原型未覆盖的场景，先在 `.specs/prototype/` 新增静态页补原型，确认后再实现。文案以 `web/src/locales/` 为准，原型里的文案只作排版参考。
 
 ### 3.3 数据流
 
@@ -124,7 +124,7 @@ data/ref/1HZH_imgt.json┤                                            └► web
 data/ref/fc_functions.json (新增)
 ```
 
-- 两个导出文件入库；管线测试保证入库文件与管线输出一致（沿用 `test_committed_files_are_current`，M1 路径改到 `web/`）。
+- 两个导出文件入库；`test_committed_files_are_current` 保证 `web/` 中的入库文件与管线输出一致。
 - `igg.json` 随首屏 bundle 加载（约 80 KB）；`igg1.cif`（约 700 KB，Pages 传输时 gzip）和 Mol* 代码块都在运行时异步加载，2D 部分不等 3D 就能用；3D 加载失败显示原型中的出错状态，其余部分照常可用。
 - `web/src/data/types.ts` 手写数据类型；组件只通过这些类型读数据。
 
@@ -165,10 +165,10 @@ data/ref/fc_functions.json (新增)
 | IgG2 A/B 异构体 | `features.md`（M3 新增段落） | `diagram.test.ts`（M3） | 待补 |
 | IgG4 换臂三态 | `features.md`·IgG4 换臂示意 | `diagram.test.ts`（M3） | 文档已有，测试待补 |
 | 功能对比表 | `functions.md`（M4 新增） | 管线测试（M4） | 待补 |
-| 页面数据与管线一致 | `features.md`·页面数据 | `test_export.py::test_committed_files_are_current`（M1 改路径） | 已有 |
+| 页面数据与管线一致 | `features.md`·页面数据 | `test_export.py::test_committed_files_are_current` | 已有 |
 | URL 状态编解码 | 本文件 §3.4 | `url.test.ts`（M2–M3） | 待补 |
-| 中英文 key 一致 | 本文件 §3.1 | `i18n.test.ts`（M1） | 待补 |
-| 正文对比度 WCAG AA | 本文件 §3.1 | `contrast.test.ts`（M1） | 待补 |
+| 中英文 key 一致 | 本文件 §3.1 | `i18n.test.ts` | 已有 |
+| 正文对比度 WCAG AA | 本文件 §3.1 | `contrast.test.ts` | 已有 |
 
 表中文档均在 `docs/` 下。
 
@@ -179,8 +179,8 @@ GitHub Actions 在 push 和 PR 上运行 lint、类型检查、测试和构建�
 | Job | 步骤 |
 |---|---|
 | `pipeline` | `uv sync --locked` → `ruff check` → `ruff format --check` → `pytest` |
-| `web` | `npm ci` → `eslint` → `tsc --noEmit` → `vitest run` → `vite build` → `playwright test`（目前只有 `npm test` 和 `npm run build`，M1 补齐） |
-| `deploy` | 仅 main；依赖前两个 job；上传 `web/dist` 并部署到 GitHub Pages（M1 新增） |
+| `web` | `npm ci` → `lint` → `format:check` → `typecheck` → `test` → `build` → 安装 Chromium 及系统依赖 → `e2e`。main 上 push 时上传 `web/dist` |
+| `deploy` | main 上 push 时运行，依赖 `pipeline` 和 `web`，发布 `web` job 上传的产物至 GitHub Pages |
 
 测试不访问外网：管线读入库的 `data/`，e2e 用 `vite preview` 的本地服务。
 
@@ -207,14 +207,14 @@ GitHub Actions 在 push 和 PR 上运行 lint、类型检查、测试和构建�
 
 目标：一个能部署、能看到 1HZH、能切换语言和深浅色的页面，把整条链路先跑通。
 
-- [ ] `web/` 脚手架：在现有 `web/package.json` 上加 Vite + React + TS strict、ESLint、Prettier、Vitest、Playwright；Vite `base` 为 `/play-with-abs/`；`.gitignore` 加 `web/dist` 和 Playwright 输出目录。
-- [ ] 管线导出改写为 `web/src/data/igg.json` + `web/public/igg1.cif`；更新 `test_export.py`。
-- [ ] i18n 骨架：`en.json` / `zh.json`（先迁入顶栏和状态文案），语言持久化。
-- [ ] 深浅色：首次跟随系统，切换后持久化；引入 `tokens.css`。
-- [ ] `Viewer3D` 最小版：加载 `igg1.cif`，卡通显示，可旋转、缩放、重置；加载中与出错状态。
-- [ ] 窄屏提示（< 1024px）。
-- [ ] CI：`web` job 补上 lint、类型检查、e2e；新增 main 上的 `deploy`（依赖 `pipeline`、`web`）。
-- [ ] **测试**：i18n key 一致；对比度；e2e：页面打开无控制台错误、语言切换后刷新仍保持、宽 1000px 时只见提示。
+- [x] `web/` 脚手架：在现有 `web/package.json` 上加 Vite + React + TS strict、ESLint、Prettier、Vitest、Playwright；Vite `base` 为 `/play-with-abs/`；`.gitignore` 加 `web/dist` 和 Playwright 输出目录。
+- [x] 管线导出改写为 `web/src/data/igg.json` + `web/public/igg1.cif`；更新 `test_export.py`。
+- [x] i18n 骨架：`en.json` / `zh.json`（先迁入顶栏和状态文案），语言持久化。
+- [x] 深浅色：首次跟随系统，切换后持久化；引入 `tokens.css`。
+- [x] `Viewer3D` 最小版：复用现有 `createViewer`，加载 `igg1.cif`，默认线条显示，可旋转、缩放、重置；加载中与出错状态。
+- [x] 窄屏提示（< 1024px）。
+- [x] CI：`web` job 补上 lint、格式检查、类型检查、e2e；新增 main 上的 `deploy`（依赖 `pipeline`、`web`）。
+- [x] **测试**：i18n key 一致；对比度；e2e 检查控制台、语言与主题持久化、1000px 窄屏、结构请求失败重试和无 WebGL 时的出错状态。
 - [ ] **验收**：Pages 线上地址可打开，四种语言 × 主题组合与原型顶栏、配色一致。
 
 ### M2 3D 结构与链的走向（规模：L）
@@ -282,3 +282,4 @@ GitHub Actions 在 push 和 PR 上运行 lint、类型检查、测试和构建�
 - 代码许可证：MIT。入库数据各自的许可不变（PDB CC0、UniProt CC BY 4.0），按 M5 在页脚注明。
 - 核心铰链放大图只给 IgG4 画，IgG2 不画（§2.2）。
 - 功能对比表不逐格人工复核，发现错误再修（§4、M4）。
+- M1 复用现有 `createViewer` 并默认显示线条，React 卸载时释放观察器、监听器和 Mol* 实例。`web` 直接引用原型的 `tokens.css` 和 `base.css`，窄屏提示同时显示中英文。Pages 由 `web` 负责上传，`deploy` 负责发布，分支保护的必需检查为 `pipeline` 和 `web`。

@@ -2,7 +2,7 @@
 
 import re
 
-from abs_pipeline.export import OUT_DIR, render_data, render_structure
+from abs_pipeline.export import DATA_PATH, STRUCTURE_PATH, render_data, render_structure
 from abs_pipeline.subclasses import SUBS, hinges_and_differences
 
 
@@ -21,8 +21,8 @@ def test_differences():
 
 
 def test_committed_files_are_current():
-    assert (OUT_DIR / "data.js").read_text() == render_data()
-    assert (OUT_DIR / "structure.js").read_text() == render_structure()
+    assert DATA_PATH.read_text(encoding="utf-8") == render_data()
+    assert STRUCTURE_PATH.read_text(encoding="utf-8") == render_structure()
 
 
 def test_structure_carries_no_antibody_name():

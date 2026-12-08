@@ -1,0 +1,6 @@
+package-lock.json
+dist/
+public/igg1.cif
+src/data/igg.json
+test-results/
+playwright-report/

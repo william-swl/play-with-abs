@@ -1,0 +1,54 @@
+.seg {
+  display: inline-flex;
+  border: var(--rule-hair) solid var(--color-rule-2);
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+}
+
+.seg button,
+.btn {
+  min-height: 32px;
+  padding: 0 var(--space-sm);
+  border: 0;
+  background: var(--color-paper-2);
+  color: var(--color-ink-2);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color var(--dur-micro) var(--ease-out);
+}
+
+.seg button + button {
+  border-left: var(--rule-hair) solid var(--color-rule);
+}
+
+.seg button:hover,
+.btn:hover {
+  background: var(--color-paper-3);
+  color: var(--color-ink);
+}
+
+.seg button:active,
+.btn:active {
+  background: var(--color-rule);
+}
+
+.seg button:focus-visible {
+  outline-offset: -2px;
+}
+
+.seg button[aria-pressed="true"] {
+  background: var(--color-accent-soft);
+  color: var(--color-ink);
+}
+
+.seg button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.btn {
+  border: var(--rule-hair) solid var(--color-rule-2);
+  border-radius: var(--radius-pill);
+}
