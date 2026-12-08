@@ -3,6 +3,8 @@ import { expect, test } from "@playwright/test";
 test("loads the structure or shows a usable error without page errors", async ({
   page,
 }) => {
+  // Mol* can take longer to render its first frame with software WebGL on CI.
+  test.setTimeout(60_000);
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   page.on("console", (message) => {
@@ -15,7 +17,7 @@ test("loads the structure or shows a usable error without page errors", async ({
   ).toBeVisible();
   const structure = page.getByRole("img", { name: /Rotatable IgG1 structure/ });
   const retry = page.getByRole("button", { name: "Load again" });
-  await expect(structure.or(retry)).toBeVisible({ timeout: 20_000 });
+  await expect(structure.or(retry)).toBeVisible({ timeout: 45_000 });
   if (await structure.isVisible()) {
     await expect(
       page.getByRole("button", { name: "Reset view" }),

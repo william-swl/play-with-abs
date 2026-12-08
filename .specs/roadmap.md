@@ -215,7 +215,7 @@ GitHub Actions 在 push 和 PR 上运行 lint、类型检查、测试和构建�
 - [x] 窄屏提示（< 1024px）。
 - [x] CI：`web` job 补上 lint、格式检查、类型检查、e2e；新增 main 上的 `deploy`（依赖 `pipeline`、`web`）。
 - [x] **测试**：i18n key 一致；对比度；e2e 检查控制台、语言与主题持久化、1000px 窄屏、结构请求失败重试和无 WebGL 时的出错状态。
-- [ ] **验收**：Pages 线上地址可打开，四种语言 × 主题组合与原型顶栏、配色一致。
+- [x] **验收（2026-12-08）**：[GitHub Pages](https://william-swl.github.io/play-with-abs/) 的 1HZH 结构可旋转、缩放、重置。中英与深浅色四种组合的顶栏和配色已与原型对照，1000px 窗口显示中英文提示。
 
 ### M2 3D 结构与链的走向（规模：L）
 
