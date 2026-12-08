@@ -1,6 +1,6 @@
 # 结构清单（v1）
 
-记录日期：2026-12-07。范围见 [`scope.md`](scope.md)。
+记录日期：2026-12-07。范围见 [`.specs/roadmap.md`](../.specs/roadmap.md)。
 
 ## 唯一结构：1HZH
 

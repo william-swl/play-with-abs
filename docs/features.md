@@ -1,6 +1,6 @@
 # 编号与提示位点
 
-记录日期：2026-12-07。范围见 [`scope.md`](scope.md)。实现：`pipeline/src/abs_pipeline/{imgt,features,subclasses}.py`。
+记录日期：2026-12-07。范围见 [`.specs/roadmap.md`](../.specs/roadmap.md)。实现：`pipeline/src/abs_pipeline/{imgt,features,subclasses}.py`。
 
 ## 编号
 
@@ -46,4 +46,4 @@
 
 ## 页面数据
 
-`uv run python -m abs_pipeline.export` 生成 `design/data.js` 和 `design/structure.js`；测试检查入库文件与管线输出一致。
+`uv run python -m abs_pipeline.export` 生成原型读取的 `.specs/prototype/data.js` 和 `.specs/prototype/structure.js`；测试检查入库文件与管线输出一致。

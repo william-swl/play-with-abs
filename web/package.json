@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "test": "node --test",
-    "build": "esbuild src/viewer/src.js --bundle --minify --format=iife --platform=browser --define:process.env.NODE_ENV='\"production\"' --outfile=../design/viewer.js"
+    "build": "esbuild src/viewer/src.js --bundle --minify --format=iife --platform=browser --define:process.env.NODE_ENV='\"production\"' --outfile=../.specs/prototype/viewer.js"
   },
   "dependencies": {
     "molstar": "^5.13.1"

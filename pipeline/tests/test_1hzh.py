@@ -11,7 +11,7 @@ def test_resolution():
 
 
 def test_numbering_known_answers():
-    """scope.md: H:314 = EU N297; H:114 = EU A118."""
+    """.specs/roadmap.md §4: H:314 = EU N297; H:114 = EU A118."""
     a = chain_of("1HZH", "H")
     by_auth = {r.seqid.num: (r.name, e) for r, e in zip(a.residues, a.eu)}
     assert by_auth[314] == ("ASN", 297)

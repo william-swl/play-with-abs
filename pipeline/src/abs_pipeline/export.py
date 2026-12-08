@@ -1,4 +1,4 @@
-"""Write the data the page loads: design/data.js and design/structure.js.
+"""Write the data the prototype loads: .specs/prototype/data.js and .specs/prototype/structure.js.
 
 uv run python -m abs_pipeline.export
 """
@@ -13,7 +13,7 @@ from .chains import load
 from .features import all_chains
 from .subclasses import hinges_and_differences
 
-OUT_DIR = Path(__file__).resolve().parents[3] / "design"
+OUT_DIR = Path(__file__).resolve().parents[3] / ".specs" / "prototype"
 
 
 def _mean(positions: list[gemmi.Position]) -> gemmi.Vec3:
