@@ -36,14 +36,17 @@ export function WalkProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(walkReducer, null, () =>
     createWalkState(location.search, followPreference()),
   );
-  const { chain, pos, rep, follow, playing, wait } = state;
+  const { chain, pos, rep, sub, sel, iso, arms, follow, playing, wait } = state;
 
   useEffect(() => {
     const url = new URL(location.href);
-    url.search = encodeView({ chain, pos, rep }, url.search).toString();
+    url.search = encodeView(
+      { chain, pos, rep, sub, sel, iso, arms },
+      url.search,
+    ).toString();
     if (url.href !== location.href)
       history.replaceState(history.state, "", url);
-  }, [chain, pos, rep]);
+  }, [chain, pos, rep, sub, sel, iso, arms]);
 
   useEffect(() => {
     try {

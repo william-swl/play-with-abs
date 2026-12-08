@@ -1,10 +1,28 @@
-import { chains, type ActiveChain, type Display } from "../data/types";
+import {
+  armStates,
+  chains,
+  isoforms,
+  parts,
+  subclasses,
+  type ActiveChain,
+  type Arms,
+  type Card,
+  type Display,
+  type Isoform,
+  type Subclass,
+} from "../data/types";
 
 export interface SharedView {
   chain: ActiveChain;
   pos: number;
   rep: Display;
+  sub: Subclass;
+  sel: Card | null;
+  iso: Isoform;
+  arms: Arms;
 }
+
+const selections = [...subclasses, ...parts];
 
 export function decodeView(search: string): SharedView {
   const params = new URLSearchParams(search);
@@ -19,6 +37,10 @@ export function decodeView(search: string): SharedView {
     chain,
     pos: found === -1 ? list.length - 1 : found,
     rep: rep === "cartoon" || rep === "surface" ? rep : "line",
+    sub: subclasses.find((sub) => sub === params.get("sub")) ?? "IgG1",
+    sel: selections.find((sel) => sel === params.get("sel")) ?? null,
+    iso: isoforms.find((iso) => iso === params.get("iso")) ?? "A",
+    arms: armStates.find((arms) => arms === params.get("arms")) ?? "own",
   };
 }
 
@@ -27,5 +49,10 @@ export function encodeView(view: SharedView, search = "") {
   params.set("chain", view.chain);
   params.set("pos", String(chains[view.chain][view.pos].n));
   params.set("rep", view.rep);
+  params.set("sub", view.sub);
+  params.set("iso", view.iso);
+  params.set("arms", view.arms);
+  if (view.sel === null) params.delete("sel");
+  else params.set("sel", view.sel);
   return params;
 }

@@ -11,7 +11,7 @@ import gemmi
 from . import refs
 from .chains import load
 from .features import all_chains
-from .subclasses import hinges_and_differences
+from .subclasses import hinges_and_differences, inter_heavy_bonds
 
 OUT_DIR = Path(__file__).resolve().parents[3] / "web"
 DATA_PATH = OUT_DIR / "src" / "data" / "igg.json"
@@ -79,6 +79,7 @@ def render_data() -> str:
     hinge, differences = hinges_and_differences()
     data = {
         "hinge": hinge,
+        "hhBonds": inter_heavy_bonds(hinge),
         "diff": differences,
         "chains": out,
         "cl": {"kappa": refs.read_fasta("P01834"), "lambda": refs.read_fasta("P0DOY2")},

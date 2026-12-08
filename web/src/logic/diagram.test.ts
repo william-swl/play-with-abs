@@ -1,0 +1,74 @@
+import { expect, test } from "vitest";
+import { subclasses } from "../data/types";
+import { armDetail, diagram, type Bond, type Diagram } from "./diagram";
+
+const parts = (drawing: Diagram) =>
+  drawing.groups.flatMap((group) => group.parts);
+const bonds = (drawing: Diagram, id: "ssHH" | "ssHL" | "ssB") =>
+  parts(drawing)
+    .filter((part) => part.id === id)
+    .flatMap((part) => part.shapes)
+    .filter((shape): shape is Bond => shape.type === "bond");
+
+test("compression preserves the four hinge lengths in order and retains cysteine rows", () => {
+  const [one, two, three, four] = subclasses.map((sub) =>
+    diagram(sub, "A", "own"),
+  );
+  expect(three.hingeExtent).toBeGreaterThan(one.hingeExtent);
+  expect(one.hingeExtent).toBeGreaterThan(two.hingeExtent);
+  expect(two.hingeExtent).toBeCloseTo(four.hingeExtent, 8);
+  expect(three.hingeExtent / one.hingeExtent).toBeLessThan(62 / 15);
+  expect([one.hhCount, two.hhCount, three.hhCount, four.hhCount]).toEqual([
+    2, 4, 11, 2,
+  ]);
+  expect(bonds(one, "ssHL")[0].to).toEqual([140, one.cysteineRows[0]]);
+  expect(bonds(one, "ssHH").map(({ to }) => to[1])).toEqual(
+    one.cysteineRows.slice(1),
+  );
+  expect(bonds(two, "ssHL")[0].to[1]).toBeLessThan(two.cysteineRows[0]);
+});
+
+test("IgG2 A/B and B replace one or two direct arms and upper H–H connections", () => {
+  for (const [iso, sides] of [
+    ["A", 0],
+    ["AB", 1],
+    ["B", 2],
+  ] as const) {
+    const image = diagram("IgG2", iso, "own");
+    expect(image.hhCount).toBe(4 - sides);
+    expect(bonds(image, "ssHL")).toHaveLength(2 - sides);
+    expect(bonds(image, "ssB")).toHaveLength(sides * 2);
+    expect(bonds(image, "ssHH").map(({ to }) => to[1])).toEqual(
+      image.cysteineRows.slice(sides),
+    );
+    for (const { to } of bonds(image, "ssB"))
+      expect(image.cysteineRows.slice(0, sides)).toContain(to[1]);
+  }
+});
+
+test("IgG4 separates the halves and shows one intrachain loop per half", () => {
+  const half = diagram("IgG4", "A", "half");
+  expect(half.groups.map((group) => group.offset)).toEqual([-20, 20]);
+  expect(half.hhCount).toBe(0);
+  expect(bonds(half, "ssHH")).toHaveLength(0);
+  expect(
+    parts(half)
+      .filter((part) => part.id === "ssHH")
+      .map((part) => part.shapes[0].type),
+  ).toEqual(["loop", "loop"]);
+  const exchanged = diagram("IgG4", "A", "swapped");
+  expect(exchanged.hhCount).toBe(2);
+  expect(
+    exchanged.groups[1].parts.some((part) =>
+      part.className?.includes("is-other"),
+    ),
+  ).toBe(true);
+  expect(armDetail("half").bonds.map((bond) => bond.type)).toEqual([
+    "loop",
+    "loop",
+  ]);
+  expect(armDetail("swapped").bonds.map((bond) => bond.type)).toEqual([
+    "bond",
+    "bond",
+  ]);
+});

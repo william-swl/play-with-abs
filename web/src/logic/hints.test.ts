@@ -42,3 +42,24 @@ test("reports both cysteines, connection type and unrecorded C229", () => {
     partner: "intra",
   });
 });
+
+test("subclass comparisons show substitutions and absent residues on the heavy chain", () => {
+  const eu409 = chains.H.find((r) => r.eu === 409)!;
+  const eu236 = chains.H.find((r) => r.eu === 236)!;
+  expect(hints(eu409, "H", "IgG4")).toContainEqual({
+    kind: "diff",
+    source: "diff",
+    key: "hint.difference",
+    params: { reference: "K", sub: "IgG4", residue: "R" },
+  });
+  expect(hints(eu236, "H", "IgG2").at(-1)).toMatchObject({
+    kind: "diff",
+    params: { residue: null },
+  });
+  expect(hints(eu409, "H", "IgG1").some((hint) => hint.kind === "diff")).toBe(
+    false,
+  );
+  expect(hints(eu409, "L", "IgG4").some((hint) => hint.kind === "diff")).toBe(
+    false,
+  );
+});

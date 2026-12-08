@@ -1,5 +1,6 @@
 """Subclass known answers, and the committed page data matches the pipeline."""
 
+import json
 import re
 
 from abs_pipeline.export import DATA_PATH, STRUCTURE_PATH, render_data, render_structure
@@ -27,3 +28,26 @@ def test_committed_files_are_current():
 
 def test_structure_carries_no_antibody_name():
     assert not re.search(r"b12|HIV|gp120|1HZH", render_structure(), re.IGNORECASE)
+
+
+def test_inter_heavy_disulfide_counts():
+    assert json.loads(render_data())["hhBonds"] == {"IgG1": 2, "IgG2": 4, "IgG3": 11, "IgG4": 2}
+
+
+def test_exported_domain_boundaries():
+    chains = json.loads(render_data())["chains"]
+    for chain, expected in {
+        "H": [
+            ("VH", (1, "1"), (127, "128")),
+            ("CH1", (128, 118), (225, 215)),
+            ("hinge", (226, 216), (240, 230)),
+            ("CH2", (241, 231), (350, 340)),
+            ("CH3", (351, 341), (457, 447)),
+        ],
+        "L": [("VL", (1, "1"), (108, "127")), ("CL", (109, 108), (215, 214))],
+    }.items():
+        for domain, first, last in expected:
+            records = [
+                (r["n"], r.get("eu", r.get("imgt"))) for r in chains[chain] if r["d"] == domain
+            ]
+            assert (records[0], records[-1]) == (first, last)

@@ -40,3 +40,34 @@
     grid-template-columns: 232px minmax(0, 1fr) 260px;
   }
 }
+
+.rail,
+.details-rail {
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--space-md);
+  display: grid;
+  gap: var(--space-md);
+  align-content: start;
+}
+.rail {
+  border-right: var(--rule-hair) solid var(--color-rule);
+}
+.details-rail {
+  border-left: var(--rule-hair) solid var(--color-rule);
+}
+.hint {
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+.panel {
+  border: var(--rule-hair) solid var(--color-rule);
+  border-radius: var(--radius-card);
+  background: var(--color-paper-2);
+}
+@media (max-width: 1279px) {
+  .rail,
+  .details-rail {
+    padding: var(--space-sm);
+  }
+}

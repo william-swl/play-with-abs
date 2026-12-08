@@ -133,7 +133,7 @@ data/ref/fc_functions.json (新增)
 - **组件**：`TopBar`（标题、语言、深浅色）、`SubclassRail`（四个 `SubclassDiagram`、IgG2 异构体切换、IgG4 换臂三态与核心铰链放大图）、`Stage`（`Viewer3D`、显示模式与缩放/重置、`Callout` 行进提示）、`WalkBar`（播放、滑块、`DomainRuler`、`SiteLanes`、`Readout`、`LetterStrip`、镜头跟随开关）、`InfoCard`、`DifferenceAlignment`、`FunctionTable`、`NarrowNotice`。
 - **纯逻辑**（全部有单元测试）：`hints.ts`（某残基该弹出哪些提示，含 IgG2–4 差异）、`walk.ts`（停留时长、到达 C 端、按结构域跳转）、`diagram.ts`（铰链压缩、二硫键连线、异构体与换臂状态）、`url.ts`、`viewer/trace.ts`、`viewer/focus.ts`。
 - **联动**：所有选中都派发同一个 `select` action，reducer 统一更新 `sel / sub / chain / pos`；组件只读状态、不互相调用。规则沿用原型 `app.js` 的 `act()`，迁移时逐条写成 reducer 测试。
-- **URL**：参数为 `sub`、`chain`、`pos`、`rep`、`sel`、`iso`、`arms`。`pos` 存从 N 端起的残基序号（不是数组下标），数据更新后旧链接仍指向同一残基。非法值逐项回退默认值。语言、深浅色、镜头跟随存 localStorage，不进 URL；所有 localStorage 读写都包 try/catch。
+- **URL**：参数为 `sub`、`chain`、`pos`、`rep`、`sel`、`iso`、`arms`。`pos` 存从 N 端起的残基序号（不是数组下标），数据更新后旧链接仍指向同一残基。非法值逐项回退默认值。默认亚型为 IgG1，无 `sel` 时说明卡为空。语言、深浅色、镜头跟随存 localStorage，不进 URL；所有 localStorage 读写都包 try/catch。
 - **样式**：`web` 直接 `@import` `.specs/prototype/tokens.css`（Vite `server.fs.allow` 放行上级目录），不复制 tokens；组件样式从 `.specs/prototype/app.css` 拆分迁入，只用 tokens 取值。
 
 ## 4. 文档与测试
@@ -159,15 +159,15 @@ data/ref/fc_functions.json (新增)
 | 功能位点 | `features.md`·功能位点 | `test_features.py::test_functional_sites` | 已有；原文核对在 M5 |
 | 二硫键连接（含 C220 / C131） | `features.md`·二硫键 | `test_features.py::test_bonds_are_cysteines_and_cover_the_structure`、`test_1hzh.py::test_heavy_light_disulfide`、`test_export.py::test_differences` | 已有 |
 | 铰链长度 15/12/62/12 | `features.md`·亚型铰链 | `test_export.py::test_hinges` | 已有 |
-| 重链间二硫键数 2/4/11/2 | `features.md`·亚型铰链 | 新增显式测试（M3） | 待补 |
-| 结构域与铰链边界 | `features.md`（M3 新增段落） | 新增边界已知答案测试（M3） | 待补 |
-| 亚型差异位点 | `features.md`·亚型铰链和差异位点 | `test_export.py::test_differences`；`web` `hints.test.ts`（M2–M3） | 部分 |
-| IgG2 A/B 异构体 | `features.md`（M3 新增段落） | `diagram.test.ts`（M3） | 待补 |
-| IgG4 换臂三态 | `features.md`·IgG4 换臂示意 | `diagram.test.ts`（M3） | 文档已有，测试待补 |
+| 重链间二硫键数 2/4/11/2 | `features.md`·亚型铰链 | `test_export.py::test_inter_heavy_disulfide_counts`、`diagram.test.ts` | 已有 |
+| 结构域与铰链边界 | `features.md`·结构域与铰链边界 | `test_export.py::test_exported_domain_boundaries` | 已有 |
+| 亚型差异位点 | `features.md`·亚型铰链和差异位点 | `test_export.py::test_differences`、`hints.test.ts` | 已有；对齐区与定位在 M4 |
+| IgG2 A/B 异构体 | `features.md`·IgG2 二硫键异构体 | `diagram.test.ts` | 已有 |
+| IgG4 换臂三态 | `features.md`·IgG4 换臂示意 | `diagram.test.ts`、`subclasses.spec.ts` | 已有 |
 | 功能对比表 | `functions.md`（M4 新增） | 管线测试（M4） | 待补 |
 | 页面数据与管线一致 | `features.md`·页面数据 | `test_export.py::test_committed_files_are_current` | 已有 |
 | 行进提示与停留 | `features.md`·行进提示 | `hints.test.ts`、`walk.test.ts`、`state.test.ts` | 已有 |
-| URL 状态编解码 | 本文件 §3.4 | `url.test.ts` | 部分，M2 已覆盖链、游标、显示模式 |
+| URL 状态编解码 | 本文件 §3.4 | `url.test.ts` | 已有；EU 位点选择在 M4 |
 | 中英文 key 一致 | 本文件 §3.1 | `i18n.test.ts` | 已有 |
 | 正文对比度 WCAG AA | 本文件 §3.1 | `contrast.test.ts` | 已有 |
 
@@ -233,14 +233,14 @@ GitHub Actions 在 push 和 PR 上运行 lint、类型检查、测试和构建�
 
 ### M3 亚型示意图、说明卡片与联动（规模：L）
 
-- [ ] `SubclassRail`：IgG1–4 四图 2×2，结构域、压缩铰链（保持长短顺序）、按真实连接画的链间二硫键（含 IgG1 C220 与其他亚型 C131 的差异）、N297 糖链；铰链长度和 H–H 键数显示在图下。
-- [ ] IgG2 A / A/B / B 三态，不画放大图；IgG4 交换前 / 半分子 / 交换后三态，附核心铰链（C226、S228、C229）放大图。
-- [ ] `InfoCard`：正文、可展开“背景”、来源链接；全部卡片文案迁入 locale；铰链卡显示该亚型铰链序列，CL 卡显示 Cκ 与 Cλ 序列；空状态提示。
-- [ ] 联动：在示意图、结构域标尺、3D、差异位点任一处选中，其余各处同步高亮；选 IgG2–4 时提示中给出与 IgG1 不同的位置；界面注明结构是 IgG1。
-- [ ] URL 补齐 `sub`、`sel`、`iso`、`arms`。
-- [ ] **文档**：`docs/features.md` 补“结构域与铰链边界”“IgG2 二硫键异构体”两段（规则、来源、示例）。
-- [ ] **测试**：`diagram` 单元测试（四个亚型的铰链压缩长度顺序、各状态下的键数与端点）；reducer 联动测试（每种选中来源 → 期望状态）；管线新增结构域边界已知答案、重链间二硫键数 2/4/11/2 的显式测试；e2e：点 IgG4 → 选“半分子” → 分享链接在新页面还原。
-- [ ] **验收**：左栏与右栏和原型逐项一致；所有联动路径手动走一遍。
+- [x] `SubclassRail`：IgG1–4 四图 2×2，结构域、压缩铰链（保持长短顺序）、按真实连接画的链间二硫键（含 IgG1 C220 与其他亚型 C131 的差异）、N297 糖链；铰链长度和 H–H 键数显示在图下。
+- [x] IgG2 A / A/B / B 三态，不画放大图；IgG4 交换前 / 半分子 / 交换后三态，附核心铰链（C226、S228、C229）放大图。
+- [x] `InfoCard`：正文、可展开“背景”、来源链接；全部卡片文案迁入 locale；铰链卡显示该亚型铰链序列，CL 卡显示 Cκ 与 Cλ 序列；空状态提示。
+- [x] 联动：在示意图、结构域标尺或 3D 任一处选中，其余各处同步高亮；选 IgG2–4 时提示中给出与 IgG1 不同的位置；界面注明结构是 IgG1。差异位点对齐区联动在 M4。
+- [x] URL 补齐 `sub`、`sel`、`iso`、`arms`。
+- [x] **文档**：`docs/features.md` 补“结构域与铰链边界”“IgG2 二硫键异构体”两段（规则、来源、示例）。
+- [x] **测试**：`diagram` 单元测试（四个亚型的铰链压缩长度顺序、各状态下的键数与端点）；reducer 联动测试（每种选中来源 → 期望状态）；管线新增结构域边界已知答案、重链间二硫键数 2/4/11/2 的显式测试；e2e：点 IgG4 → 选“半分子” → 分享链接在新页面还原。
+- [x] **验收**：Chromium 中对照左右栏和原型的中英 × 浅深四种组合，验证示意图和标尺联动、WebGL 点选、说明卡和分享链接。
 
 ### M4 首屏以下（规模：M）
 

@@ -59,6 +59,104 @@
     "glycan": {
       "title": "N297 glycosylation",
       "body": "The sugar here is needed for Fcγ receptor binding."
+    },
+    "diff": "Differs in this subclass",
+    "absent": "no residue",
+    "difference": "IgG1 {{reference}} → {{sub}} {{residue}}"
+  },
+  "subs": "Subclass",
+  "subsHint": "Hinge length is compressed, not to scale. Blue lines are disulfide bonds. Click a part to find it in 3D.",
+  "iso": "Isoform",
+  "arms": "Arm exchange",
+  "own": "Before",
+  "half": "Half",
+  "swapped": "After",
+  "armNotes": {
+    "own": "Two H–H bonds join the halves.",
+    "half": "C226 and C229 of one chain bond each other. No bond crosses, so the halves can part.",
+    "swapped": "A half from another IgG4 has joined. The two H–H bonds are the same as before."
+  },
+  "hingeAa": "hinge",
+  "bonds": "H–H bonds",
+  "viewNote": "Structure: human IgG1 (1HZH). Variable domains use IMGT numbering, constant domains EU. Cartoon view shows the N297 glycan as pink sticks. Drag to rotate; arrow keys also work.",
+  "emptyCard": "Pick a domain, a bond or a column to read about it.",
+  "background": "Background",
+  "sourceLabel": "Source:",
+  "cards": {
+    "IgG1": {
+      "name": "IgG1",
+      "body": "The most abundant subclass, with a flexible 15-residue hinge. It binds most Fc receptors and activates complement.",
+      "more": "The light chain bonds to C220 at the top of the hinge. In the other three subclasses it bonds to C131 inside CH1."
+    },
+    "IgG2": {
+      "name": "IgG2",
+      "body": "A short, rigid hinge with four inter-heavy bonds. Weak effector function; the main response to polysaccharides.",
+      "more": "Its hinge cysteines can pair in more than one way. Switch between A, A/B and B above the drawing."
+    },
+    "IgG3": {
+      "name": "IgG3",
+      "body": "A 62-residue hinge with 11 inter-heavy bonds, which lets the two arms move over a much wider range. The strongest complement activator.",
+      "more": "Many allotypes carry R435, which weakens FcRn rescue and shortens half-life to about 7 days. Allotypes with H435 last about as long as IgG1."
+    },
+    "IgG4": {
+      "name": "IgG4",
+      "body": "A short hinge and weak effector function. It can swap half-molecules with another IgG4 in the body.",
+      "more": "S228 in the core hinge lets the two H–H bonds close within one chain, and R409 loosens the CH3 pair. Exchange needs both."
+    },
+    "VH": {
+      "name": "VH",
+      "body": "Heavy-chain variable domain. It carries three of the six CDRs.",
+      "more": "It does not depend on the subclass, so this site leaves its residues out."
+    },
+    "VL": {
+      "name": "VL",
+      "body": "Light-chain variable domain, κ or λ.",
+      "more": "It does not depend on the subclass, so this site leaves its residues out."
+    },
+    "CH1": {
+      "name": "CH1",
+      "body": "Pairs with CL. In IgG2, IgG3 and IgG4 its C131 bonds to the light chain.",
+      "more": "IgG1 has S131 here and uses hinge C220 instead."
+    },
+    "CL": {
+      "name": "CL",
+      "body": "Light-chain constant domain, κ or λ. Its C-terminal cysteine bonds to the heavy chain. The 3D structure is κ.",
+      "more": "κ and λ constant domains differ in sequence; neither changes the heavy-chain subclass."
+    },
+    "hinge": {
+      "name": "Hinge",
+      "body": "The segment between the Fab arms and the Fc. Most of the visible difference between subclasses is here.",
+      "more": "Length and cysteine spacing set how far the arms can move and how the heavy chains are tied together."
+    },
+    "CH2": {
+      "name": "CH2",
+      "body": "Binds Fc receptors and C1q near the lower hinge, and carries the N297 glycan.",
+      "more": "Positions 233 to 236 and 327 to 331 account for much of the difference in effector function."
+    },
+    "CH3": {
+      "name": "CH3",
+      "body": "The two CH3 domains hold the heavy chains together. FcRn binds at the CH2 and CH3 junction.",
+      "more": "R409 in IgG4 weakens this pairing compared with K409 in IgG1."
+    },
+    "glycan": {
+      "name": "N297 glycan",
+      "body": "A sugar chain on CH2, present in all four subclasses.",
+      "more": "It is needed for normal Fc receptor binding."
+    },
+    "ssHL": {
+      "name": "Heavy to light bond",
+      "body": "IgG1 uses hinge C220. IgG2, IgG3 and IgG4 use CH1 C131. The partner is the light-chain cysteine near its C-terminus.",
+      "more": "The two positions are far apart in sequence but close in space."
+    },
+    "ssHH": {
+      "name": "Heavy to heavy bonds",
+      "body": "Counts differ: IgG1 has 2, IgG2 has 4, IgG3 has 11 and IgG4 has 2.",
+      "more": "The drawing keeps the order and spacing of the cysteines along a compressed hinge."
+    },
+    "ssB": {
+      "name": "B form bonds",
+      "body": "Heavy-chain C131 and the light-chain cysteine bond to upper hinge cysteines instead of to each other.",
+      "more": "The drawing is schematic: it does not claim which cysteine pairs with which."
     }
   }
 }

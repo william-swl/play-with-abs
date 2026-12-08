@@ -2,6 +2,11 @@ import type { Dispatch } from "react";
 import {
   chains,
   domains,
+  isDomain,
+  type Arms,
+  type Isoform,
+  type Part,
+  type Subclass,
   type ActiveChain,
   type Chain,
   type Display,
@@ -11,7 +16,6 @@ import { decodeView, type SharedView } from "./logic/url";
 import { atEnd, delay, domainEnd } from "./logic/walk";
 
 export interface WalkState extends SharedView {
-  sel: Domain | null;
   playing: boolean;
   follow: boolean;
   zoomed: boolean;
@@ -24,13 +28,16 @@ export type Action =
   | { type: "scrub"; pos: number }
   | { type: "pick"; chain: Chain; index: number }
   | { type: "select"; domain: Domain }
+  | { type: "select"; part: Part; sub: Subclass }
+  | { type: "select"; sub: Subclass }
+  | { type: "iso"; iso: Isoform }
+  | { type: "arms"; arms: Arms }
   | { type: "play" | "step" | "follow" | "reset" };
 export type WalkDispatch = Dispatch<Action>;
 
 export function createWalkState(search: string, follow: boolean): WalkState {
   return {
     ...decodeView(search),
-    sel: null,
     playing: false,
     follow,
     zoomed: false,
@@ -45,7 +52,7 @@ export function walkReducer(state: WalkState, action: Action): WalkState {
         ...state,
         chain: action.chain,
         pos: chains[action.chain].length - 1,
-        sel: null,
+        sel: state.sub,
         playing: false,
       };
     case "display":
@@ -59,20 +66,60 @@ export function walkReducer(state: WalkState, action: Action): WalkState {
       const pos = chains[chain].findIndex((r) => r.n === target.n);
       return pos < 0
         ? state
-        : { ...state, chain, pos, sel: null, playing: false };
+        : { ...state, chain, pos, sel: state.sub, playing: false };
     }
     case "select": {
-      const chain = domains.H.some((domain) => domain === action.domain)
-        ? "H"
-        : "L";
+      const sub = "sub" in action ? action.sub : state.sub;
+      const sel =
+        "domain" in action
+          ? action.domain
+          : "part" in action
+            ? action.part
+            : sub;
+      if (isDomain(sel)) {
+        const chain = domains.H.some((domain) => domain === sel) ? "H" : "L";
+        return {
+          ...state,
+          sub,
+          sel,
+          chain,
+          pos: domainEnd(chains[chain], sel),
+          playing: false,
+        };
+      }
+      if (
+        sel === "glycan" ||
+        sel === "ssHH" ||
+        sel === "ssB" ||
+        sel === "ssHL"
+      ) {
+        const sites = {
+          glycan: 297,
+          ssHH: 226,
+          ssB: 226,
+          ssHL: sub === "IgG1" ? 220 : 131,
+        };
+        const pos = chains.H.findIndex((r) => r.eu === sites[sel]);
+        return { ...state, sub, sel, chain: "H", pos, playing: false };
+      }
+      return { ...state, sub, sel, playing: false };
+    }
+    case "iso":
       return {
         ...state,
-        sel: action.domain,
-        chain,
-        pos: domainEnd(chains[chain], action.domain),
+        sub: "IgG2",
+        iso: action.iso,
+        sel: action.iso === "A" ? "IgG2" : "ssB",
         playing: false,
       };
-    }
+    case "arms":
+      return {
+        ...state,
+        sub: "IgG4",
+        arms: action.arms,
+        sel: "IgG4",
+        playing: false,
+      };
     case "play": {
       if (state.playing) return { ...state, playing: false };
       const list = chains[state.chain];
@@ -80,7 +127,7 @@ export function walkReducer(state: WalkState, action: Action): WalkState {
       return {
         ...state,
         pos,
-        sel: null,
+        sel: state.sub,
         playing: true,
         zoomed: state.follow,
         wait: delay(

@@ -25,3 +25,8 @@ def hinges_and_differences() -> tuple[dict[str, str], list[dict]]:
         if len({row.get(e, "-") for row in rows}) > 1
     ]
     return hinge, differences
+
+
+def inter_heavy_bonds(hinge: dict[str, str]) -> dict[str, int]:
+    """Reference form; the first hinge cysteine of IgG1 (EU 220) binds the light chain."""
+    return {sub: sequence.count("C") - (sub == "IgG1") for sub, sequence in hinge.items()}

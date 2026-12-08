@@ -42,13 +42,21 @@
 
 播放在二硫键或功能位点停留 900 ms，CDR 160 ms，其余残基 50 ms。镜头跟随进入新结构域时至少等待 800 ms；到 C 端停止并回到全貌。示例：重链序号 307 为 EU N297，显示糖基化提示并停留 900 ms；轻链序号 135 为 EU C134，显示与 EU C194 的域内键。测试见 `web/src/logic/{hints,walk}.test.ts` 与 `web/src/state.test.ts`。
 
+## 结构域与铰链边界
+
+按 [IMGT 可变区编号](https://www.imgt.org/IMGTScientificChart/Numbering/IMGTIGVLsuperfamily.html) 与 EU 恒定区编号划分，保守序列锚点见 `pipeline/src/abs_pipeline/chains.py`。1HZH 重链 H 的 VH 末端为 IMGT 128，CH1 为 EU 118–215、铰链为 EU 216–230、CH2 为 EU 231–340、CH3 为 EU 341–447。轻链 L 的 VL 末端为 IMGT 127，Cκ 为 EU 108–214。H 链上 CH1、铰链、CH2、CH3 首位的 N 端顺序号依次为 128、226、241、351；L 链 Cκ 从序号 109 开始。测试见 `pipeline/tests/test_export.py::test_exported_domain_boundaries`。
+
+## IgG2 二硫键异构体
+
+A（A/A）两侧都有直接的轻链–重链二硫键，铰链含四条重链间键。A/B 的一侧、B（B/B）的两侧改为 Fab 与上铰链相连，分别保留三条、两条重链间键。图只表示连接类别和受影响的侧数，具体半胱氨酸配对以原文为准。示例：A/B 保留一侧直接 H–L 键，另一侧画两条连向上铰链的线。来源：[Wypych 2008](https://pubmed.ncbi.nlm.nih.gov/18339624/)、[Dillon 2008](https://pubmed.ncbi.nlm.nih.gov/18339626/)。测试见 `web/src/logic/diagram.test.ts`。
+
 ## IgG4 换臂示意
 
-交换前：两条重链间二硫键（C226、C229）。半分子：同一条链的 C226 与 C229 成链内键，链间无键。交换后：与另一个 IgG4 的半分子组合，重链间二硫键型与交换前相同。S228 使链内键容易形成，R409 使 CH3 间作用变弱。来源：[Vidarsson 2014](https://pmc.ncbi.nlm.nih.gov/articles/PMC4202688/)。图为示意。
+交换前：两条重链间二硫键（C226、C229）。半分子：同一条链的 C226 与 C229 成链内键，链间无键。交换后：与另一个 IgG4 的半分子组合，重链间二硫键型与交换前相同。S228 使链内键容易形成，R409 使 CH3 间作用变弱。来源：[Vidarsson 2014](https://pmc.ncbi.nlm.nih.gov/articles/PMC4202688/)。图为示意。测试见 `web/src/logic/diagram.test.ts`。
 
 ## 亚型铰链和差异位点
 
-铰链是 UniProt 序列中 CH1（98 个残基）之后、EU 231 之前的一段。差异位点是铰链以外、IGHG1–4 与 IgG1 REM 之间不全相同的 EU 位置。测试：`pipeline/tests/test_export.py`。
+铰链是 UniProt 序列中 CH1（98 个残基）之后、EU 231 之前的一段。差异位点是铰链以外、IGHG1–4 与 IgG1 REM 之间不全相同的 EU 位置。重链间二硫键数取参考铰链的 Cys 数，IgG1 扣除连轻链的 C220，得 2/4/11/2（IgG2 对应 A/A）。示意图中铰链高度使用 `14 + 1.7 × 残基数`，保留长短顺序并压缩比例。选其他亚型时，只在重链游标的 EU 位点给出与 IgG1 参考序列的差异，例如 IgG4 K409→R 或 IgG2 缺失 G236；3D 仍采用 1HZH。测试见 `pipeline/tests/test_export.py`、`web/src/logic/diagram.test.ts` 和 `web/src/logic/hints.test.ts`。
 
 ## 页面数据
 
