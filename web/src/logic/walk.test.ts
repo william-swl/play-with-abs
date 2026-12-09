@@ -1,26 +1,26 @@
 import { expect, test } from "vitest";
 import { chains } from "../data/types";
-import { atEnd, delay, domainEnd, dwell } from "./walk";
+import { advance, atEnd, domainEnd, speeds, washWeight } from "./walk";
 
-test("walk dwells on IgG1 binding and disulfide sites, then on CDRs", () => {
-  expect(dwell(chains.H.find((r) => r.eu === 297)!)).toBe(900);
-  expect(dwell(chains.H.find((r) => r.eu === 220)!)).toBe(900);
-  expect(dwell(chains.H.find((r) => r.cdr && !r.bond)!)).toBe(160);
-  expect(dwell(chains.H[0])).toBe(50);
-});
+test.each(speeds)(
+  "advances uniformly at %sx across a domain boundary and caps at C",
+  (speed) => {
+    const residues = chains.H;
+    const boundary = domainEnd(residues, "VH");
+    const end = residues.length - 1;
+    expect(advance(boundary, 125, speed, end)).toBe(boundary + 2.5 * speed);
+    expect(advance(0, 500, speed, end)).toBe(10 * speed);
+    expect(advance(end - 1, 1000, speed, end)).toBe(end);
+    expect(atEnd(residues, boundary)).toBe(false);
+    expect(atEnd(residues, end)).toBe(true);
+  },
+);
 
-test("waits for a moving camera without cutting a longer site dwell short", () => {
-  const residues = chains.H;
-  const next = domainEnd(residues, "VH") + 1;
-  expect(delay(residues[next - 1], residues[next], true)).toBe(800);
-  expect(delay(residues[next - 1], residues[next], false)).toBe(50);
-  expect(
-    delay(
-      undefined,
-      residues.find((r) => r.eu === 297)!,
-      true,
-    ),
-  ).toBe(900);
-  expect(atEnd(residues, residues.length - 1)).toBe(true);
-  expect(atEnd(residues, next)).toBe(false);
+test("the wash front moves smoothly and reduced motion has a hard edge", () => {
+  expect(washWeight(4, 4, 12)).toBe(1);
+  expect(washWeight(10, 4, 12)).toBe(0.5);
+  expect(washWeight(10, 4.5, 12)).toBeGreaterThan(0.5);
+  expect(washWeight(16, 4, 12)).toBe(0);
+  expect(washWeight(5, 4.9, 0)).toBe(0);
+  expect(washWeight(5, 5, 0)).toBe(1);
 });

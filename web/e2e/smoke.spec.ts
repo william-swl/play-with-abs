@@ -86,7 +86,9 @@ test("shows the loading state and retries a failed structure request", async ({
     await route.fulfill({ status: 503 });
   });
   await page.goto("./");
-  await expect(page.getByRole("status")).toHaveText("Loading structure");
+  await expect(
+    page.getByRole("status").filter({ hasText: "Loading structure" }),
+  ).toBeVisible();
   failRequest();
   await expect(page.getByRole("alert")).toHaveText(
     "The structure did not load.",

@@ -53,6 +53,20 @@ def test_exported_domain_boundaries():
             assert (records[0], records[-1]) == (first, last)
 
 
+def test_export_hides_model_letters_in_variable_domains():
+    for records in json.loads(render_data())["chains"].values():
+        for r in records:
+            if r["d"] in ("VH", "VL"):
+                assert "aa" not in r
+                if "cdr" in r:
+                    assert "fr" not in r and "motif" not in r
+            else:
+                assert "aa" in r and "fr" not in r and "motif" not in r
+        by_imgt = {r["imgt"]: r for r in records if "imgt" in r}
+        assert by_imgt["23"]["fr"] == "C"
+        assert "fr" not in by_imgt["120"]
+
+
 def test_difference_groups_use_eu_domain_boundaries():
     by_eu = {row["eu"]: row["d"] for row in hinges_and_differences()[1]}
     assert {eu: by_eu[eu] for eu in (131, 236, 409)} == {131: "CH1", 236: "CH2", 409: "CH3"}

@@ -42,7 +42,7 @@ test("keeps IgG2 schematic, chain ruler, residue cursor and card in sync", async
   await expect(
     page.getByRole("button", { name: "CH2", exact: true, pressed: true }),
   ).toBeVisible();
-  await expect(page.getByRole("slider")).toHaveAttribute(
+  await expect(page.getByRole("slider", { name: "Residue" })).toHaveAttribute(
     "aria-valuetext",
     "EU 340",
   );

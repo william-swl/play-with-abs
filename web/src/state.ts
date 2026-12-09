@@ -5,6 +5,7 @@ import {
   selectedDifference,
   domains,
   isDomain,
+  isDifferenceSelection,
   type Arms,
   type Isoform,
   type Part,
@@ -15,19 +16,30 @@ import {
   type Domain,
 } from "./data/types";
 import { decodeView, type SharedView } from "./logic/url";
-import { atEnd, delay, domainEnd } from "./logic/walk";
+import { atEnd, domainEnd, type Speed } from "./logic/walk";
+import {
+  domainDepth,
+  fullDepth,
+  minDepth,
+  residueDepth,
+  type FocusTarget,
+} from "./viewer/focus";
 
 export interface WalkState extends SharedView {
   playing: boolean;
   follow: boolean;
-  zoomed: boolean;
-  wait: number;
+  speed: Speed;
+  depth: number;
+  focus: FocusTarget | null;
 }
 
 export type Action =
   | { type: "chain"; chain: ActiveChain }
   | { type: "display"; rep: Display }
+  | { type: "speed"; speed: Speed }
+  | { type: "depth"; depth: number }
   | { type: "scrub"; pos: number }
+  | { type: "step"; pos: number }
   | { type: "pick"; chain: Chain; index: number }
   | { type: "select"; domain: Domain }
   | { type: "select"; eu: number }
@@ -35,16 +47,21 @@ export type Action =
   | { type: "select"; sub: Subclass }
   | { type: "iso"; iso: Isoform }
   | { type: "arms"; arms: Arms }
-  | { type: "play" | "step" | "follow" | "reset" };
+  | { type: "play" | "follow" | "reset" };
 export type WalkDispatch = Dispatch<Action>;
 
-export function createWalkState(search: string, follow: boolean): WalkState {
+export function createWalkState(
+  search: string,
+  follow: boolean,
+  speed: Speed = 1,
+): WalkState {
   return {
     ...decodeView(search),
     playing: false,
     follow,
-    zoomed: false,
-    wait: 0,
+    speed,
+    depth: fullDepth,
+    focus: null,
   };
 }
 
@@ -57,11 +74,37 @@ export function walkReducer(state: WalkState, action: Action): WalkState {
         pos: chains[action.chain].length - 1,
         sel: state.sub,
         playing: false,
+        focus: null,
+        depth: fullDepth,
       };
     case "display":
       return { ...state, rep: action.rep };
-    case "scrub":
-      return { ...state, pos: action.pos, playing: false };
+    case "speed":
+      return { ...state, speed: action.speed };
+    case "depth":
+      return {
+        ...state,
+        depth: Math.max(minDepth, Math.min(action.depth, fullDepth)),
+      };
+    case "scrub": {
+      const { focus, chain } = state;
+      if (action.pos === state.pos) return { ...state, playing: false };
+      const target = !focus
+        ? null
+        : "domain" in focus
+          ? { domain: chains[chain][action.pos].d }
+          : { chain, focusPos: action.pos };
+      return {
+        ...state,
+        pos: action.pos,
+        playing: false,
+        focus: target,
+        sel:
+          isDifferenceSelection(state.sel) || isDomain(state.sel)
+            ? state.sub
+            : state.sel,
+      };
+    }
     case "pick": {
       const chain = action.chain === "H" || action.chain === "K" ? "H" : "L";
       const target = chains[action.chain][action.index];
@@ -69,7 +112,15 @@ export function walkReducer(state: WalkState, action: Action): WalkState {
       const pos = chains[chain].findIndex((r) => r.n === target.n);
       return pos < 0
         ? state
-        : { ...state, chain, pos, sel: state.sub, playing: false };
+        : {
+            ...state,
+            chain,
+            pos,
+            sel: state.sub,
+            playing: false,
+            focus: { chain: action.chain, focusPos: action.index },
+            depth: residueDepth,
+          };
     }
     case "select": {
       if ("eu" in action) {
@@ -77,7 +128,15 @@ export function walkReducer(state: WalkState, action: Action): WalkState {
         const site = selectedDifference(sel);
         if (!site) return state;
         const pos = chains.H.findIndex((r) => r.eu === site.eu);
-        return { ...state, chain: "H", pos, sel, playing: false };
+        return {
+          ...state,
+          chain: "H",
+          pos,
+          sel,
+          playing: false,
+          focus: { chain: "H", focusPos: pos },
+          depth: residueDepth,
+        };
       }
       const sub = "sub" in action ? action.sub : state.sub;
       const sel =
@@ -95,6 +154,8 @@ export function walkReducer(state: WalkState, action: Action): WalkState {
           chain,
           pos: domainEnd(chains[chain], sel),
           playing: false,
+          focus: { domain: sel },
+          depth: domainDepth,
         };
       }
       if (
@@ -110,9 +171,25 @@ export function walkReducer(state: WalkState, action: Action): WalkState {
           ssHL: sub === "IgG1" ? 220 : 131,
         };
         const pos = chains.H.findIndex((r) => r.eu === sites[sel]);
-        return { ...state, sub, sel, chain: "H", pos, playing: false };
+        return {
+          ...state,
+          sub,
+          sel,
+          chain: "H",
+          pos,
+          playing: false,
+          focus: { chain: "H", focusPos: pos },
+          depth: residueDepth,
+        };
       }
-      return { ...state, sub, sel, playing: false };
+      return {
+        ...state,
+        sub,
+        sel,
+        playing: false,
+        focus: null,
+        depth: fullDepth,
+      };
     }
     case "iso":
       return {
@@ -121,6 +198,8 @@ export function walkReducer(state: WalkState, action: Action): WalkState {
         iso: action.iso,
         sel: action.iso === "A" ? "IgG2" : "ssB",
         playing: false,
+        focus: null,
+        depth: fullDepth,
       };
     case "arms":
       return {
@@ -129,6 +208,8 @@ export function walkReducer(state: WalkState, action: Action): WalkState {
         arms: action.arms,
         sel: "IgG4",
         playing: false,
+        focus: null,
+        depth: fullDepth,
       };
     case "play": {
       if (state.playing) return { ...state, playing: false };
@@ -139,33 +220,51 @@ export function walkReducer(state: WalkState, action: Action): WalkState {
         pos,
         sel: state.sub,
         playing: true,
-        zoomed: state.follow,
-        wait: delay(
-          state.zoomed ? list[state.pos] : undefined,
-          list[pos],
-          state.follow,
-        ),
+        focus: state.follow ? { domain: list[pos].d } : null,
+        depth:
+          state.follow &&
+          (!state.focus || pos === 0 || "focusPos" in state.focus)
+            ? domainDepth
+            : !state.follow && state.focus
+              ? fullDepth
+              : state.depth,
       };
     }
     case "step": {
       if (!state.playing) return state;
       const list = chains[state.chain];
-      const pos = state.pos + 1;
+      const pos = action.pos;
       if (atEnd(list, pos))
-        return { ...state, pos, playing: false, zoomed: false };
+        return {
+          ...state,
+          pos: list.length - 1,
+          playing: false,
+          focus: null,
+          depth: fullDepth,
+        };
       return {
         ...state,
         pos,
-        wait: delay(list[state.pos], list[pos], state.zoomed),
+        focus:
+          state.focus &&
+          "domain" in state.focus &&
+          state.follow &&
+          state.focus.domain !== list[pos].d
+            ? { domain: list[pos].d }
+            : state.focus,
       };
     }
     case "follow":
       return {
         ...state,
         follow: !state.follow,
-        zoomed: state.follow ? false : state.playing,
+        focus:
+          !state.follow && state.playing
+            ? { domain: chains[state.chain][state.pos].d }
+            : null,
+        depth: !state.follow && state.playing ? domainDepth : fullDepth,
       };
     case "reset":
-      return { ...state, zoomed: false };
+      return { ...state, focus: null, depth: fullDepth };
   }
 }

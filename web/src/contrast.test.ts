@@ -9,7 +9,7 @@ const css = readFileSync(
 const pairs = ["ink", "ink-2", "muted"].flatMap((text) =>
   ["paper", "paper-2", "paper-3"].map((background) => [text, background]),
 );
-pairs.push(["accent-ink", "accent"]);
+pairs.push(["accent-ink", "accent"], ["ink", "accent-soft"]);
 
 function colors(selector: string) {
   const tokens = new Map<string, string>();
@@ -40,5 +40,11 @@ test.each([
       wcagContrast(foregroundColor!, backgroundColor!),
       `${mode}: ${text} on ${background}`,
     ).toBeGreaterThanOrEqual(4.5);
+  }
+  const framework = tokens.get("fr")!;
+  for (const background of ["paper", "paper-2", "accent-soft"]) {
+    expect(
+      wcagContrast(framework, tokens.get(background)!),
+    ).toBeGreaterThanOrEqual(3);
   }
 });

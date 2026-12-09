@@ -12,12 +12,18 @@ const play = (state: WalkState) => reduce(state, { type: "play" });
 test("switching chains goes to the end; play restarts from N and stops at C", () => {
   const light = reduce(initial, { type: "chain", chain: "L" });
   expect(light.pos).toBe(chains.L.length - 1);
-  expect(play(light)).toMatchObject({ pos: 0, playing: true, zoomed: true });
+  expect(play(light)).toMatchObject({
+    pos: 0,
+    playing: true,
+    focus: { domain: "VL" },
+    depth: 60,
+  });
   const nearEnd = { ...play(light), pos: light.pos - 1 };
-  expect(reduce(nearEnd, { type: "step" })).toMatchObject({
+  expect(reduce(nearEnd, { type: "step", pos: light.pos })).toMatchObject({
     pos: light.pos,
     playing: false,
-    zoomed: false,
+    focus: null,
+    depth: 100,
   });
 });
 
@@ -26,7 +32,8 @@ test("scrubbing and picking stop playback; K and M map by residue number", () =>
   expect(reduce(walking, { type: "scrub", pos: 20 })).toMatchObject({
     pos: 20,
     playing: false,
-    zoomed: true,
+    focus: { domain: "VH" },
+    depth: 60,
   });
   for (const [chain, canonical] of [
     ["K", "H"],
@@ -38,7 +45,8 @@ test("scrubbing and picking stop playback; K and M map by residue number", () =>
       chain: canonical,
       pos: chains[canonical].findIndex((r) => r.n === source.n),
       playing: false,
-      zoomed: true,
+      focus: { chain, focusPos: 200 },
+      depth: 45,
     });
   }
 });
@@ -47,12 +55,14 @@ test("disabling follow and resetting exit the zoom without interrupting playback
   const walking = play(initial);
   expect(reduce(walking, { type: "follow" })).toMatchObject({
     follow: false,
-    zoomed: false,
+    focus: null,
+    depth: 100,
     playing: true,
   });
   expect(reduce(walking, { type: "reset" })).toMatchObject({
     follow: true,
-    zoomed: false,
+    focus: null,
+    depth: 100,
     playing: true,
   });
 });
@@ -64,6 +74,8 @@ test("selecting a domain moves to the end of that domain", () => {
     pos: chains.L.length - 1,
     sel: "CL",
     playing: false,
+    focus: { domain: "CL" },
+    depth: 60,
   });
   expect(chains.L[selection.pos].eu).toBe(214);
 });
@@ -144,7 +156,38 @@ test("selecting a difference site stops playback and locates the EU coordinate o
     pos: 418,
     sel: "eu409",
     playing: false,
+    focus: { chain: "H", focusPos: 418 },
+    depth: 45,
   });
   expect(chains.H[site.pos].eu).toBe(409);
   expect(reduce(site, { type: "select", eu: 100 })).toEqual(site);
+});
+
+test("manual depth is clamped and survives playback domain transitions", () => {
+  const walking = play(createWalkState("", true, 2));
+  const narrowed = reduce(walking, { type: "depth", depth: 5 });
+  const next = reduce(narrowed, { type: "step", pos: 128 });
+  expect(next).toMatchObject({
+    pos: 128,
+    depth: 15,
+    speed: 2,
+    focus: { domain: "CH1" },
+  });
+  expect(reduce(next, { type: "speed", speed: 4 })).toMatchObject({
+    speed: 4,
+    playing: true,
+  });
+});
+
+test("explicit selection focuses even when follow is disabled", () => {
+  const start = createWalkState("", false);
+  const focused = reduce(start, { type: "pick", chain: "K", index: 4 });
+  expect(focused).toMatchObject({
+    depth: 45,
+    focus: { chain: "K", focusPos: 4 },
+  });
+  expect(reduce(focused, { type: "reset" })).toMatchObject({
+    depth: 100,
+    focus: null,
+  });
 });

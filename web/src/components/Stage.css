@@ -27,10 +27,14 @@
   color: var(--color-muted);
 }
 .legend i {
-  width: 96px;
+  width: 72px;
   height: 6px;
   border-radius: var(--radius-pill);
-  background: linear-gradient(90deg, var(--color-n), var(--color-c));
+  background: linear-gradient(
+    90deg in oklab,
+    var(--color-3d-n),
+    var(--color-3d-c)
+  );
 }
 .center {
   grid-column: 2;

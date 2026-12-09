@@ -15,6 +15,7 @@
   "dependencies": {
     "@fontsource/atkinson-hyperlegible-mono": "^5.3.1",
     "@fontsource/host-grotesk": "^5.3.1",
+    "culori": "^4.0.2",
     "i18next": "^27.2.11",
     "i18next-browser-languagedetector": "^8.3.1",
     "molstar": "^5.13.1",
@@ -31,7 +32,6 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
-    "culori": "^4.0.2",
     "eslint": "^10.16.0",
     "eslint-config-prettier": "^10.2.0",
     "eslint-plugin-react-hooks": "^7.1.1",

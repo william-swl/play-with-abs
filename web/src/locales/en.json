@@ -26,7 +26,8 @@
     "cdr": "CDR",
     "ss": "S–S",
     "fcrn": "FcRn",
-    "fx": "Effector"
+    "fx": "Effector",
+    "fr": "FR"
   },
   "hinge": "Hinge",
   "chainChoice": "Chain",
@@ -62,7 +63,68 @@
     },
     "diff": "Differs in this subclass",
     "absent": "no residue",
-    "difference": "IgG1 {{reference}} → {{sub}} {{residue}}"
+    "difference": "IgG1 {{reference}} → {{sub}} {{residue}}",
+    "fr": {
+      "title": "Framework reference",
+      "motifs": {
+        "vhStart": {
+          "pattern": "QVQL / EVQL",
+          "body": "Common human VH starts in FR1."
+        },
+        "vlStart": {
+          "pattern": "DIQMTQSP / EIVLTQSP",
+          "body": "Two human Vκ start patterns in FR1."
+        },
+        "cys23": {
+          "pattern": "C23",
+          "body": "First conserved cysteine, at IMGT 23 in FR1. It pairs with C104."
+        },
+        "vhW41": {
+          "pattern": "WVRQ",
+          "body": "W41 contributes to the Ig-fold core. WVRQ is one human VH example in FR2 after CDR1."
+        },
+        "vlW41": {
+          "pattern": "WYQQ",
+          "body": "W41 contributes to the Ig-fold core. WYQQ is one human Vκ example in FR2 after CDR1."
+        },
+        "vhCdr2": {
+          "pattern": "LEWIG / LEWMG",
+          "body": "Human VH examples near the end of FR2, before IMGT CDR2 (56–65)."
+        },
+        "vlCdr2": {
+          "pattern": "LLIY / LVIY",
+          "body": "Human Vκ examples at the end of FR2, before IMGT CDR2 (56–65)."
+        },
+        "vlFr3": {
+          "pattern": "RFSGSG",
+          "body": "A human Vκ motif at IMGT 75–80 in FR3."
+        },
+        "hydrophobic89": {
+          "pattern": "IMGT 89",
+          "body": "A conserved hydrophobic site in strand E (FR3). The L in the strip is a reference example."
+        },
+        "cys104": {
+          "pattern": "YYC",
+          "body": "C104 pairs with C23. YYC is a human framework example immediately before CDR3 (105–117)."
+        },
+        "vhJ": {
+          "pattern": "WGxGT",
+          "body": "Human VH example at the start of FR4. W118 is the J-region anchor. The x can vary."
+        },
+        "vlJ": {
+          "pattern": "FGxGT",
+          "body": "Human Vκ example at the start of FR4. F118 is the J-region anchor. The x can vary."
+        },
+        "vhEnd": {
+          "pattern": "TVSS",
+          "body": "Common human VH ending in FR4 before CH1."
+        },
+        "vlEnd": {
+          "pattern": "KLEIK / KVEIK",
+          "body": "Human Vκ J-region examples in the C-terminal part of FR4."
+        }
+      }
+    }
   },
   "subs": "Subclass",
   "subsHint": "Hinge length is compressed, not to scale. Blue lines are disulfide bonds. Click a part to find it in 3D.",
@@ -106,12 +168,12 @@
     "VH": {
       "name": "VH",
       "body": "Heavy-chain variable domain. It carries three of the six CDRs.",
-      "more": "It does not depend on the subclass, so this site leaves its residues out."
+      "more": "The strip marks selected IMGT framework positions using human reference letters."
     },
     "VL": {
       "name": "VL",
       "body": "Light-chain variable domain, κ or λ.",
-      "more": "It does not depend on the subclass, so this site leaves its residues out."
+      "more": "The strip marks selected IMGT framework positions using human reference letters."
     },
     "CH1": {
       "name": "CH1",
@@ -180,5 +242,9 @@
     "fcrn": "FcRn, pH below 6.5",
     "halfLife": "Half-life, days",
     "serumShare": "Share of serum IgG"
-  }
+  },
+  "speed": "Playback speed",
+  "depth": "Depth",
+  "depthFull": "Full",
+  "frameworkLetter": "FR reference"
 }

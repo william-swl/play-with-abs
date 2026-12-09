@@ -32,6 +32,40 @@ def test_numbering_system_follows_domain(chains):
             assert (r["eu"] is None) == variable
 
 
+@pytest.mark.parametrize("chain", "HKLM")
+def test_framework_examples(chains, chain):
+    r = {row["imgt"]: row for row in chains[chain]}
+    heavy = chain in "HK"
+    for pos, expected in {
+        "23": ("C", "cys23"),
+        "41": ("W", "vhW41" if heavy else "vlW41"),
+        "52": ("W", "vhCdr2") if heavy else ("L", "vlCdr2"),
+        "89": ("L", "hydrophobic89"),
+        "104": ("C", "cys104"),
+        "118": ("W", "vhJ") if heavy else ("F", "vlJ"),
+        "120": (None, "vhJ" if heavy else "vlJ"),
+        "125": ("T", "vhEnd") if heavy else ("E", "vlEnd"),
+    }.items():
+        assert (r[pos]["fr"], r[pos]["motif"]) == expected
+    assert all(row["fr"] is row["motif"] is None for row in r.values() if row["cdr"])
+    assert r["18"]["fr"] is r["18"]["motif"] is None
+    assert {row["motif"] for row in r.values() if row["motif"]} == (
+        {"vhStart", "cys23", "vhW41", "vhCdr2", "hydrophobic89", "cys104", "vhJ", "vhEnd"}
+        if heavy
+        else {
+            "vlStart",
+            "cys23",
+            "vlW41",
+            "vlCdr2",
+            "vlFr3",
+            "hydrophobic89",
+            "cys104",
+            "vlJ",
+            "vlEnd",
+        }
+    )
+
+
 @pytest.mark.parametrize("chain", "HL")
 def test_each_cdr_is_one_run(chains, chain):
     runs = [k for k, _ in groupby(r["cdr"] for r in chains[chain]) if k]

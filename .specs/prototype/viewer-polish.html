@@ -1,0 +1,1055 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IgG Subclasses — Viewer &amp; Walk Polish Prototype</title>
+<link rel="stylesheet" href="./tokens.css">
+<link rel="stylesheet" href="./base.css">
+<style>
+  /* Shared console controls (matching app.css / controls.css) */
+  .bar {
+    display: flex;
+    align-items: center;
+    gap: var(--space-md);
+    height: 56px;
+    padding-inline: var(--space-lg);
+    border-bottom: var(--rule-hair) solid var(--color-rule);
+  }
+  .bar h1 { font-size: var(--text-lg); margin-right: auto; }
+  .badge {
+    font-family: var(--font-outlier);
+    font-size: var(--text-xs);
+    color: var(--color-muted);
+    padding: 2px var(--space-xs);
+    border: var(--rule-hair) solid var(--color-rule);
+    border-radius: var(--radius-pill);
+  }
+  .seg {
+    display: inline-flex;
+    border: var(--rule-hair) solid var(--color-rule-2);
+    border-radius: var(--radius-pill);
+    overflow: hidden;
+  }
+  .seg button, .btn {
+    min-height: 32px;
+    padding: 0 var(--space-sm);
+    border: 0;
+    background: var(--color-paper-2);
+    color: var(--color-ink-2);
+    font-size: var(--text-sm);
+    font-weight: 500;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color var(--dur-micro) var(--ease-out);
+  }
+  .seg button + button { border-left: var(--rule-hair) solid var(--color-rule); }
+  .seg button:hover, .btn:hover { background: var(--color-paper-3); color: var(--color-ink); }
+  .seg button:active, .btn:active { background: var(--color-rule); }
+  .seg button[aria-pressed="true"], .btn[aria-pressed="true"] {
+    background: var(--color-accent-soft);
+    color: var(--color-ink);
+  }
+  .btn {
+    border: var(--rule-hair) solid var(--color-rule-2);
+    border-radius: var(--radius-pill);
+  }
+  .seg.is-compact button {
+    min-height: 28px;
+    padding: 0 var(--space-xs);
+    font-family: var(--font-outlier);
+    font-size: var(--text-xs);
+  }
+
+  .wrap {
+    max-width: 1320px;
+    margin-inline: auto;
+    padding: var(--space-lg);
+    display: grid;
+    gap: var(--space-xl);
+  }
+  .panel {
+    border: var(--rule-hair) solid var(--color-rule);
+    border-radius: var(--radius-card);
+    background: var(--color-paper-2);
+  }
+  .section-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-sm);
+    margin-bottom: var(--space-sm);
+  }
+  .hint { font-size: var(--text-sm); color: var(--color-muted); max-width: none; }
+
+  /* Center stage mock (reproduces Viewer3D + WalkBar geometry) */
+  .stage-mock {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 310px;
+    border: var(--rule-hair) solid var(--color-rule);
+    border-radius: var(--radius-card);
+    overflow: hidden;
+    background: var(--color-paper);
+  }
+  .center {
+    display: grid;
+    grid-template-rows: auto 420px auto;
+    min-width: 0;
+  }
+  .tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-xs) var(--space-sm);
+    padding: var(--space-sm) var(--space-md);
+    border-bottom: var(--rule-hair) solid var(--color-rule);
+  }
+  .legend {
+    display: flex;
+    align-items: center;
+    gap: var(--space-xs);
+    font-size: var(--text-sm);
+    color: var(--color-muted);
+  }
+  .legend i {
+    width: 72px;
+    height: 6px;
+    border-radius: var(--radius-pill);
+    background: linear-gradient(90deg in oklab, var(--color-3d-n), var(--color-3d-c));
+  }
+  .depth-ctl {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-xs);
+    font-size: var(--text-xs);
+    color: var(--color-muted);
+    padding: 0 var(--space-xs);
+    min-height: 32px;
+    border: var(--rule-hair) solid var(--color-rule);
+    border-radius: var(--radius-pill);
+    background: var(--color-paper-2);
+  }
+  .depth-ctl label { white-space: nowrap; }
+  .depth-ctl input[type="range"] {
+    width: 84px;
+    margin: 0;
+    accent-color: var(--color-accent);
+    cursor: pointer;
+  }
+  .depth-ctl output {
+    min-width: 34px;
+    text-align: right;
+    font-family: var(--font-outlier);
+    color: var(--color-ink-2);
+  }
+
+  .view {
+    position: relative;
+    background: var(--color-paper);
+    overflow: hidden;
+  }
+  .view canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .view-chip {
+    position: absolute;
+    top: var(--space-xs);
+    right: var(--space-sm);
+    font-family: var(--font-outlier);
+    font-size: var(--text-xs);
+    color: var(--color-muted);
+    background: var(--color-paper-2);
+    border: var(--rule-hair) solid var(--color-rule);
+    border-radius: var(--radius-pill);
+    padding: 2px var(--space-xs);
+  }
+
+  .callout {
+    position: absolute;
+    bottom: var(--space-xs);
+    left: var(--space-sm);
+    width: min(300px, 52%);
+    display: grid;
+    gap: var(--space-2xs);
+  }
+  .tip {
+    padding: var(--space-2xs) var(--space-xs);
+    background: var(--color-paper-2);
+    border: var(--rule-hair) solid var(--color-rule);
+    border-radius: var(--radius-pill);
+    font-size: var(--text-sm);
+    color: var(--color-ink-2);
+  }
+  .tip b { color: var(--color-ink); font-weight: 500; }
+  .tip b::before {
+    content: "";
+    display: inline-block;
+    width: var(--space-xs);
+    height: var(--space-xs);
+    margin-right: var(--space-2xs);
+    background: var(--tick, var(--color-cool));
+  }
+  .tip code {
+    font-family: var(--font-outlier);
+    font-size: var(--text-xs);
+    color: var(--color-ink);
+    background: var(--color-paper-3);
+    padding: 1px 4px;
+    border-radius: 4px;
+  }
+  [data-kind="cdr"] { --tick: var(--color-cdr); }
+  [data-kind="ss"] { --tick: var(--color-ss); }
+  [data-kind="fcrn"] { --tick: var(--color-fcrn); }
+  [data-kind="fx"] { --tick: var(--color-fx); }
+  [data-kind="fr"] { --tick: var(--color-fr); }
+
+  /* WalkBar */
+  .walk {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: var(--space-xs) var(--space-md);
+    align-items: start;
+    padding: var(--space-xs) var(--space-md) var(--space-sm);
+    border-top: var(--rule-hair) solid var(--color-rule);
+  }
+  .play { min-width: 84px; }
+  .ruler { display: flex; gap: var(--rule-hair); }
+  .ruler button {
+    border: 0;
+    border-bottom: 3px solid var(--color-rule-2);
+    background: none;
+    color: var(--color-muted);
+    font-size: var(--text-xs);
+    padding: 0;
+    min-height: 24px;
+    cursor: pointer;
+  }
+  .ruler button[aria-pressed="true"] {
+    color: var(--color-ink);
+    border-bottom-color: var(--color-accent);
+    background: var(--color-accent-soft);
+  }
+  .track input[type="range"] {
+    width: 100%;
+    margin: var(--space-2xs) 0 0;
+    accent-color: var(--color-accent);
+    min-height: 24px;
+    cursor: pointer;
+  }
+  .status {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-xs) var(--space-sm);
+  }
+  .status-actions {
+    display: flex;
+    align-items: center;
+    gap: var(--space-xs);
+  }
+  .readout { font-size: var(--text-sm); color: var(--color-ink-2); max-width: none; }
+  .readout strong { font-family: var(--font-outlier); font-weight: 500; font-size: var(--text-md); color: var(--color-ink); }
+  .readout b { font-family: var(--font-outlier); font-weight: 500; color: var(--color-ink); }
+  .readout .fr-tag {
+    display: inline-block;
+    margin-left: 4px;
+    padding: 0 5px;
+    font-size: var(--text-xs);
+    border-radius: 4px;
+    border: var(--rule-hair) solid var(--color-fr);
+    color: var(--color-ink);
+  }
+
+  .letters {
+    grid-column: 1 / -1;
+    display: flex;
+    justify-content: center;
+    overflow: hidden;
+    font-family: var(--font-outlier);
+    font-size: var(--text-sm);
+    min-height: 26px;
+  }
+  .letters span {
+    flex: 0 0 19px;
+    text-align: center;
+    line-height: 24px;
+    color: var(--color-muted);
+    cursor: pointer;
+  }
+  .letters span.is-fr {
+    color: var(--color-ink);
+    font-weight: 500;
+    box-shadow: inset 0 -3px 0 var(--color-fr);
+  }
+  .letters span[data-kind="cdr"] { box-shadow: inset 0 -3px 0 var(--color-cdr); }
+  .letters span[data-kind="ss"] { box-shadow: inset 0 -3px 0 var(--color-ss); }
+  .letters span.cur {
+    background: var(--color-accent-soft);
+    color: var(--color-ink);
+    border-radius: var(--radius-pill);
+  }
+
+  /* Side inspector */
+  .side {
+    border-left: var(--rule-hair) solid var(--color-rule);
+    padding: var(--space-md);
+    background: var(--color-paper-2);
+    display: grid;
+    gap: var(--space-md);
+    align-content: start;
+    font-size: var(--text-sm);
+    color: var(--color-ink-2);
+  }
+  .side h3 { font-size: var(--text-md); color: var(--color-ink); }
+  .landmark-list {
+    display: grid;
+    gap: var(--space-2xs);
+  }
+  .landmark-btn {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--space-xs);
+    width: 100%;
+    text-align: left;
+    padding: var(--space-2xs) var(--space-xs);
+    border: var(--rule-hair) solid var(--color-rule);
+    border-radius: var(--radius-pill);
+    background: var(--color-paper);
+    color: var(--color-ink-2);
+    font-size: var(--text-xs);
+    cursor: pointer;
+  }
+  .landmark-btn:hover { background: var(--color-paper-3); color: var(--color-ink); }
+  .landmark-btn[aria-pressed="true"] {
+    border-color: var(--color-fr);
+    background: var(--color-accent-soft);
+    color: var(--color-ink);
+  }
+  .landmark-btn code { font-family: var(--font-outlier); color: var(--color-ink); }
+
+  /* Comparison grid for Requirement 5 (Old RGB dark vs New OKLab Illustrative) */
+  .compare-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-md);
+  }
+  .compare-card {
+    padding: var(--space-md);
+    display: grid;
+    gap: var(--space-sm);
+  }
+  .compare-card h3 { font-size: var(--text-md); color: var(--color-ink); }
+  .compare-card canvas {
+    width: 100%;
+    height: 190px;
+    border: var(--rule-hair) solid var(--color-rule);
+    border-radius: var(--radius-pill);
+    background: var(--color-paper);
+  }
+  .swatches {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-xs);
+    font-family: var(--font-outlier);
+    font-size: var(--text-xs);
+  }
+  .swatch {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 8px;
+    border: var(--rule-hair) solid var(--color-rule);
+    border-radius: var(--radius-pill);
+    background: var(--color-paper);
+    color: var(--color-ink-2);
+  }
+  .swatch i {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    border: var(--rule-hair) solid var(--color-rule-2);
+  }
+  .ramp-bar {
+    height: 14px;
+    border-radius: var(--radius-pill);
+    border: var(--rule-hair) solid var(--color-rule);
+  }
+
+  .narrow { display: none; padding: var(--space-xl) var(--space-md); }
+  @media (max-width: 1023px) {
+    .wrap, .bar > .seg, .bar > .btn { display: none; }
+    .narrow { display: block; }
+  }
+</style>
+</head>
+<body>
+<header class="bar">
+  <h1 data-t="title">IgG subclasses — Viewer &amp; Walk Polish</h1>
+  <span class="badge" data-t="protoBadge">PROTOTYPE</span>
+  <div class="seg" data-ctl="lang" role="group" aria-label="Language">
+    <button type="button" data-v="en" aria-pressed="true">EN</button>
+    <button type="button" data-v="zh" aria-pressed="false">中文</button>
+  </div>
+  <button type="button" class="btn" id="modeBtn">Light</button>
+</header>
+
+<p class="narrow">Open this prototype in a window at least 1024 px wide.<br><span lang="zh">请在宽度不小于 1024 px 的窗口中打开此原型。</span></p>
+
+<main class="wrap">
+  <!-- Interactive Stage Prototype (Requirements 1, 2, 3, 4) -->
+  <section>
+    <div class="section-head">
+      <h2 data-t="sec1Title">1. 3D Tools, Continuous Dye-Wash, Depth Slab &amp; Conserved FR Landmarks</h2>
+      <div class="seg" data-ctl="preset" role="group" aria-label="Scenario preset">
+        <button type="button" data-v="full" aria-pressed="true" data-t="presetFull">Overview</button>
+        <button type="button" data-v="focus" aria-pressed="false" data-t="presetFocus">Focused + Slab</button>
+        <button type="button" data-v="fr" aria-pressed="false" data-t="presetFr">FR Landmark (W41)</button>
+      </div>
+    </div>
+    <p class="hint" data-t="sec1Hint">
+      Try Play with 0.5×–4× speed (no dwell pauses, smooth wash front), drag the Depth slider to clip foreground occlusion, or click any VH/VL conserved FR landmark on the right.
+    </p>
+
+    <div class="stage-mock">
+      <div class="center">
+        <div class="tools">
+          <div class="seg" data-ctl="chain">
+            <button type="button" data-v="H" aria-pressed="true" data-t="heavy">Heavy</button>
+            <button type="button" data-v="L" aria-pressed="false" data-t="lightChain">Light</button>
+          </div>
+          <div class="seg" data-ctl="rep">
+            <button type="button" data-v="line" aria-pressed="false" data-t="line">Line</button>
+            <button type="button" data-v="cartoon" aria-pressed="true" data-t="cartoon">Cartoon</button>
+            <button type="button" data-v="surface" aria-pressed="false" data-t="surface">Surface</button>
+          </div>
+          <span class="legend">
+            <span data-t="nEnd">N</span><i></i><span data-t="cEnd">C</span>
+          </span>
+          <div class="depth-ctl">
+            <label for="depthSlider" data-t="depth">Depth</label>
+            <input id="depthSlider" type="range" min="15" max="100" value="100">
+            <output id="depthOut" for="depthSlider">Full</output>
+          </div>
+          <div class="seg">
+            <button type="button" aria-label="Zoom in">+</button>
+            <button type="button" aria-label="Zoom out">−</button>
+            <button type="button" id="resetBtn" data-t="reset">Reset</button>
+          </div>
+        </div>
+
+        <div class="view">
+          <canvas id="stageCanvas"></canvas>
+          <div class="view-chip" id="viewChip">Cartoon · Wash front · Depth 100%</div>
+          <div class="callout" id="callout"></div>
+        </div>
+
+        <div class="walk">
+          <button type="button" class="btn play" id="playBtn">Play</button>
+          <div class="track">
+            <div class="ruler" id="ruler"></div>
+            <input type="range" id="posSlider" min="0" max="127" step="0.1" value="40">
+          </div>
+          <div class="status">
+            <p class="readout" id="readout"></p>
+            <div class="status-actions">
+              <div class="seg is-compact" data-ctl="speed" role="group" aria-label="Speed">
+                <button type="button" data-v="0.5" aria-pressed="false">0.5×</button>
+                <button type="button" data-v="1" aria-pressed="true">1×</button>
+                <button type="button" data-v="2" aria-pressed="false">2×</button>
+                <button type="button" data-v="4" aria-pressed="false">4×</button>
+              </div>
+              <button type="button" class="btn" id="followBtn" aria-pressed="true" data-t="follow">Follow</button>
+            </div>
+          </div>
+          <div class="letters" id="letters"></div>
+        </div>
+      </div>
+
+      <aside class="side">
+        <div>
+          <h3 data-t="frPanelTitle">VH / VL Framework Landmarks</h3>
+          <p class="hint" data-t="frPanelDesc">
+            Non-conserved variable residues remain hidden (•). Human germline consensus anchors &amp; boundary patterns are highlighted with teal underline.
+          </p>
+        </div>
+        <div class="landmark-list" id="landmarkList"></div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- Palette & Material Comparison (Requirement 5) -->
+  <section>
+    <div class="section-head">
+      <h2 data-t="sec2Title">2. Cartoon &amp; Surface Palette — Before (Dark RGB) vs After (Illustrative OKLab)</h2>
+    </div>
+    <p class="hint" data-t="sec2Hint">
+      Toggle Dark / Light mode at top-right to compare both themes. OKLab eliminates the muddy gray-brown middle; higher ambient + pale unlit/context tones prevent dark crevices.
+    </p>
+    <div class="compare-grid">
+      <div class="panel compare-card">
+        <h3 data-t="beforeTitle">Before: Linear RGB + Low-Lightness 2D Tokens</h3>
+        <canvas id="beforeCanvas"></canvas>
+        <div class="ramp-bar" id="beforeRamp"></div>
+        <p class="hint" data-t="beforeNote">Linear RGB dips through dull gray-brown; dark paper mix makes unwalked parts &amp; context chains muddy.</p>
+      </div>
+      <div class="panel compare-card">
+        <h3 data-t="afterTitle">After: Illustrative OKLab + Luminous 3D Palette</h3>
+        <canvas id="afterCanvas"></canvas>
+        <div class="ramp-bar" id="afterRamp"></div>
+        <div class="swatches" id="afterSwatches"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+const COPY = {
+  en: {
+    title: "IgG subclasses — Viewer & Walk Polish",
+    protoBadge: "PROTOTYPE",
+    light: "Light", dark: "Dark",
+    sec1Title: "1. 3D Tools, Continuous Dye-Wash, Depth Slab & Conserved FR Landmarks",
+    sec1Hint: "Try Play with 0.5×–4× speed (no dwell pauses, smooth wash front), drag the Depth slider to clip foreground occlusion, or click any VH/VL conserved FR landmark on the right.",
+    presetFull: "Overview", presetFocus: "Focused + Slab", presetFr: "FR Landmark (W41)",
+    heavy: "Heavy", lightChain: "Light",
+    line: "Line", cartoon: "Cartoon", surface: "Surface",
+    nEnd: "N", cEnd: "C", depth: "Depth", full: "Full", reset: "Reset",
+    play: "Play", pause: "Pause", follow: "Follow",
+    noLetter: "variable residue hidden",
+    frTag: "FR reference",
+    frPanelTitle: "VH / VL Framework Landmarks",
+    frPanelDesc: "Non-conserved variable residues remain hidden (•). Human germline consensus anchors & boundary patterns are highlighted with teal underline.",
+    sec2Title: "2. Cartoon & Surface Palette — Before (Dark RGB) vs After (Illustrative OKLab)",
+    sec2Hint: "Toggle Dark / Light mode at top-right to compare both themes. OKLab eliminates the muddy gray-brown middle; higher ambient + pale unlit/context tones prevent dark crevices.",
+    beforeTitle: "Before: Linear RGB + Low-Lightness 2D Tokens",
+    beforeNote: "Linear RGB dips through dull gray-brown; dark paper mix makes unwalked parts & context chains muddy.",
+    afterTitle: "After: Illustrative OKLab + Luminous 3D Palette",
+    clippedNote: "Foreground clipped",
+    washNote: "Continuous wash front",
+    frCalloutTitle: "FR Conserved Landmark"
+  },
+  zh: {
+    title: "IgG 亚型 — 3D 渲染与播放优化原型",
+    protoBadge: "原型",
+    light: "浅色", dark: "深色",
+    sec1Title: "1. 景深裁剪、变速匀速晕染播放与可变区 Framework 保守位标注",
+    sec1Hint: "点击播放体验 0.5×–4× 变速与无停顿连续晕染；拖动“景深”滑块观察前景防遮挡裁剪；点击右侧列表跳转 VH/VL 关键保守位点。",
+    presetFull: "全貌视图", presetFocus: "聚焦防遮挡", presetFr: "保守锚点 (W41)",
+    heavy: "重链", lightChain: "轻链",
+    line: "线条", cartoon: "卡通", surface: "表面",
+    nEnd: "N 端", cEnd: "C 端", depth: "景深", full: "全景", reset: "重置视角",
+    play: "播放", pause: "暂停", follow: "镜头跟随",
+    noLetter: "可变区非保守位不显示",
+    frTag: "FR 参考",
+    frPanelTitle: "VH / VL Framework 保守位点",
+    frPanelDesc: "非保守可变区继续以 • 隐藏；人源通用保守锚点及首尾/CDR 边界以青色下划线标出单字母，并在提示中给出经典 pattern。",
+    sec2Title: "2. 卡通与表面配色对比 — 优化前（暗沉 RGB）vs 优化后（清透科研插画风 OKLab）",
+    sec2Hint: "点击右上角切换深/浅色模式对比。OKLab 消除蓝→橙中段灰脏过渡，高环境光与柔和浅灰背景链让表面更通透。",
+    beforeTitle: "优化前：线性 RGB + 偏暗 2D 配色",
+    beforeNote: "线性 RGB 中段发灰发褐；暗部阴影重，未走过区域向背景混暗，显得浑浊。",
+    afterTitle: "优化后：清透科研插画风 OKLab + 3D 专用色阶",
+    clippedNote: "前景已裁切",
+    washNote: "连续晕染前沿",
+    frCalloutTitle: "Framework 保守位"
+  }
+};
+
+// Human germline framework examples at IMGT positions.
+const LANDMARKS = {
+  H: [
+    { imgt: 4, aa: "L", letters: { 3: "Q", 4: "L" }, pattern: "QVQL / EVQL",
+      en: "Common human VH starts in FR1.",
+      zh: "人源重链可变区 FR1 的常见起始序列。" },
+    { imgt: 23, aa: "C", letters: { 23: "C" }, pattern: "C23",
+      en: "First conserved cysteine, at IMGT 23 in FR1. It pairs with C104.",
+      zh: "FR1 的第一保守半胱氨酸位于 IMGT 23，与 C104 配对。" },
+    { imgt: 41, aa: "W", letters: { 41: "W", 43: "R", 44: "Q" }, pattern: "WVRQ",
+      en: "W41 contributes to the Ig-fold core. WVRQ is one human VH example in FR2 after CDR1.",
+      zh: "W41 参与免疫球蛋白折叠的疏水核心。WVRQ 是人源 VH 在 CDR1 后的 FR2 示例。" },
+    { imgt: 52, aa: "W", letters: { 50: "L", 51: "E", 52: "W" }, pattern: "LEWIG / LEWMG",
+      en: "Human VH examples near the end of FR2, before IMGT CDR2 (56–65).",
+      zh: "人源 VH 的 FR2 末段示例，位于 IMGT CDR2（56–65）之前。" },
+    { imgt: 89, aa: "L", letters: { 89: "L" }, pattern: "IMGT 89",
+      en: "A conserved hydrophobic site in strand E (FR3). The L in the strip is a reference example.",
+      zh: "FR3 的 E 链保守疏水位，序列条中的 L 为参考示例。" },
+    { imgt: 104, aa: "C", letters: { 102: "Y", 103: "Y", 104: "C" }, pattern: "YYC",
+      en: "C104 pairs with C23. YYC is a human framework example immediately before CDR3 (105–117).",
+      zh: "C104 与 C23 配对。YYC 是紧邻 CDR3（105–117）的框架区示例。" },
+    { imgt: 118, aa: "W", letters: { 118: "W", 119: "G", 121: "G", 122: "T" }, pattern: "WGxGT",
+      en: "Human VH example at the start of FR4. W118 is the J-region anchor. The x can vary.",
+      zh: "人源 VH 的 FR4 起始示例，W118 是 J 区锚点，x 代表可变位。" },
+    { imgt: 127, aa: "S", letters: { 125: "T", 126: "V", 127: "S", 128: "S" }, pattern: "TVSS",
+      en: "Common human VH ending in FR4 before CH1.",
+      zh: "人源 VH 的常见 FR4 末端序列，随后接 CH1。" },
+  ],
+  L: [
+    { imgt: 6, aa: "Q", letters: { 5: "T", 6: "Q", 7: "S", 8: "P" }, pattern: "DIQMTQSP / EIVLTQSP",
+      en: "Two human Vκ start patterns in FR1.",
+      zh: "两种人源 κ 轻链可变区 FR1 起始序列。" },
+    { imgt: 23, aa: "C", letters: { 23: "C" }, pattern: "C23",
+      en: "First conserved cysteine, at IMGT 23 in FR1. It pairs with C104.",
+      zh: "FR1 的第一保守半胱氨酸位于 IMGT 23，与 C104 配对。" },
+    { imgt: 41, aa: "W", letters: { 41: "W", 42: "Y", 43: "Q", 44: "Q" }, pattern: "WYQQ",
+      en: "W41 contributes to the Ig-fold core. WYQQ is one human Vκ example in FR2 after CDR1.",
+      zh: "W41 参与免疫球蛋白折叠的疏水核心。WYQQ 是人源 Vκ 在 CDR1 后的 FR2 示例。" },
+    { imgt: 52, aa: "L", letters: { 52: "L", 54: "I", 55: "Y" }, pattern: "LLIY / LVIY",
+      en: "Human Vκ examples at the end of FR2, before IMGT CDR2 (56–65).",
+      zh: "人源 Vκ 的 FR2 末端示例，位于 IMGT CDR2（56–65）之前。" },
+    { imgt: 78, aa: "G", letters: { 75: "R", 76: "F", 77: "S", 78: "G", 79: "S", 80: "G" }, pattern: "RFSGSG",
+      en: "A human Vκ motif at IMGT 75–80 in FR3.",
+      zh: "人源 Vκ 在 FR3 的 IMGT 75–80 位序列示例。" },
+    { imgt: 89, aa: "L", letters: { 89: "L" }, pattern: "IMGT 89",
+      en: "A conserved hydrophobic site in strand E (FR3). The L in the strip is a reference example.",
+      zh: "FR3 的 E 链保守疏水位，序列条中的 L 为参考示例。" },
+    { imgt: 104, aa: "C", letters: { 102: "Y", 103: "Y", 104: "C" }, pattern: "YYC",
+      en: "C104 pairs with C23. YYC is a human framework example immediately before CDR3 (105–117).",
+      zh: "C104 与 C23 配对。YYC 是紧邻 CDR3（105–117）的框架区示例。" },
+    { imgt: 118, aa: "F", letters: { 118: "F", 119: "G", 121: "G", 122: "T" }, pattern: "FGxGT",
+      en: "Human Vκ example at the start of FR4. F118 is the J-region anchor. The x can vary.",
+      zh: "人源 Vκ 的 FR4 起始示例，F118 是 J 区锚点，x 代表可变位。" },
+    { imgt: 125, aa: "E", letters: { 123: "K", 125: "E", 126: "I", 127: "K" }, pattern: "KLEIK / KVEIK",
+      en: "Human Vκ J-region examples in the C-terminal part of FR4.",
+      zh: "人源 Vκ 在 FR4 C 端的 J 区序列示例。" },
+  ],
+};
+
+const state = {
+  lang: "en",
+  mode: "dark",
+  chain: "H",
+  rep: "cartoon",
+  pos: 40,       // 0..127 (IMGT 1..128 mock variable domain)
+  speed: 1,
+  playing: false,
+  follow: true,
+  depth: 100,    // 15..100 (% slab thickness)
+  focused: false,
+  lastTs: 0
+};
+
+function frMap(chain) {
+  const m = new Map();
+  for (const lm of LANDMARKS[chain]) {
+    for (const [k, aa] of Object.entries(lm.letters)) {
+      m.set(Number(k), { aa, landmark: lm });
+    }
+  }
+  return m;
+}
+function isCdr(imgt) {
+  return (imgt >= 27 && imgt <= 38) || (imgt >= 56 && imgt <= 65) || (imgt >= 105 && imgt <= 117);
+}
+function cssVar(name) {
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+}
+function mixOklabCss(c1, c2, t) {
+  return `color-mix(in oklab, ${c2} ${(t * 100).toFixed(1)}%, ${c1})`;
+}
+
+// Render 3D stage schematic demonstrating wash front + depth clipping + illustrative shading
+function drawStage() {
+  const canvas = document.getElementById("stageCanvas");
+  const dpr = devicePixelRatio || 1;
+  const w = canvas.clientWidth || 640;
+  const h = canvas.clientHeight || 420;
+  if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+  }
+  const ctx = canvas.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  const paper = cssVar("--color-paper");
+  const cN = cssVar("--color-3d-n");
+  const cC = cssVar("--color-3d-c");
+  const cUnlit = cssVar("--color-3d-unlit");
+  const cCtx = cssVar("--color-3d-context");
+  const cInk = cssVar("--color-ink");
+  ctx.fillStyle = paper;
+  ctx.fillRect(0, 0, w, h);
+
+  // Simulated 3D ribbon points along a folded Ig-like loop with z depth in [-1, 1]
+  // Foreground obstructing chain sits at z = +0.65; focused region sits around z = 0
+  const slabHalf = (state.depth / 100) * 1.1; // when depth < 60, foreground chain at +0.65 gets clipped!
+  const pts = [];
+  const N = 128;
+  for (let i = 0; i < N; i++) {
+    const t = i / (N - 1);
+    const angle = t * Math.PI * 5.2;
+    const x = w * 0.14 + t * w * 0.72 + Math.sin(angle) * 28;
+    const y = h * 0.5 + Math.cos(angle) * 95 + Math.sin(t * Math.PI * 2) * 22;
+    const z = Math.sin(angle * 0.7) * 0.55;
+    pts.push({ i, t, x, y, z });
+  }
+
+  // Context (other chain) in background & foreground
+  const ctxLoops = [
+    { z: -0.55, dy: -32, label: "back" },
+    { z: 0.68, dy: 24, label: "front-occluder" }
+  ];
+
+  const drawRibbonSegment = (a, b, color, width, alpha, isSurface) => {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.lineCap = "round";
+    if (isSurface) {
+      // Soft illustrative surface silhouette + subtle highlight
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width * 2.5;
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      ctx.strokeStyle = "rgba(255,255,255,0.22)";
+      ctx.lineWidth = width * 1.1;
+      ctx.beginPath(); ctx.moveTo(a.x - 2, a.y - 3); ctx.lineTo(b.x - 2, b.y - 3); ctx.stroke();
+    } else if (state.rep === "cartoon") {
+      // Crisp illustrative outline + bright fill
+      ctx.strokeStyle = state.mode === "light" ? "rgba(30,30,40,0.22)" : "rgba(0,0,0,0.45)";
+      ctx.lineWidth = width + 2.5;
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+    } else {
+      ctx.strokeStyle = paper;
+      ctx.lineWidth = width + 3;
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+    }
+    ctx.restore();
+  };
+
+  // Back context chain
+  for (const loop of ctxLoops.filter(l => l.z < 0)) {
+    if (Math.abs(loop.z) > slabHalf) continue;
+    const fog = Math.max(0.15, 1 - Math.abs(loop.z) / (slabHalf + 0.35));
+    for (let i = 1; i < N; i += 2) {
+      const a = { x: pts[i - 1].x, y: pts[i - 1].y + loop.dy };
+      const b = { x: pts[i].x, y: pts[i].y + loop.dy };
+      drawRibbonSegment(a, b, cCtx, state.rep === "line" ? 2.5 : 8, 0.55 * fog, state.rep === "surface");
+    }
+  }
+
+  // Active chain with continuous dye-wash front (feather = 6 residues)
+  const feather = 6;
+  const segs = [];
+  for (let i = 1; i < N; i++) {
+    const z = (pts[i - 1].z + pts[i].z) / 2;
+    segs.push({ i, a: pts[i - 1], b: pts[i], z });
+  }
+  segs.sort((p, q) => p.z - q.z);
+
+  for (const s of segs) {
+    if (s.z > slabHalf) continue; // clipped in front of slab!
+    if (s.z < -slabHalf) continue; // clipped behind slab!
+    const distFromFront = state.pos - s.i;
+    // Smooth S-curve wash transition across [pos - feather, pos + feather]
+    const raw = Math.max(0, Math.min(1, (distFromFront + feather) / (2 * feather)));
+    const wash = raw * raw * (3 - 2 * raw);
+    const ramp = mixOklabCss(cN, cC, s.i / (N - 1));
+    const col = mixOklabCss(cUnlit, ramp, wash);
+    const baseW = state.rep === "line" ? 4.2 : 10.5;
+    const nearScale = 0.85 + 0.3 * ((s.z + 1) / 2);
+    drawRibbonSegment(s.a, s.b, col, baseW * nearScale, state.rep === "line" ? 0.35 + 0.65 * wash : 1, state.rep === "surface");
+  }
+
+  // Foreground occluding chain (gets clipped away when depth slider < ~62%!)
+  const fg = ctxLoops[1];
+  const fgClipped = fg.z > slabHalf;
+  if (!fgClipped) {
+    const fade = state.focused ? 0.35 : 0.72;
+    for (let i = 1; i < N; i += 2) {
+      const a = { x: pts[i - 1].x * 0.8 + w * 0.1, y: h * 0.52 + Math.sin(i * 0.14) * 60 + fg.dy };
+      const b = { x: pts[i].x * 0.8 + w * 0.1, y: h * 0.52 + Math.sin((i + 1) * 0.14) * 60 + fg.dy };
+      drawRibbonSegment(a, b, cCtx, state.rep === "line" ? 3 : 11, fade, state.rep === "surface");
+    }
+  }
+
+  // Cursor marker (interpolated smoothly at float state.pos!)
+  const idx = Math.floor(state.pos);
+  const frac = state.pos - idx;
+  const p0 = pts[Math.min(N - 1, idx)];
+  const p1 = pts[Math.min(N - 1, idx + 1)];
+  const cx = p0.x + (p1.x - p0.x) * frac;
+  const cy = p0.y + (p1.y - p0.y) * frac;
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(cx, cy, 10, 0, Math.PI * 2);
+  ctx.strokeStyle = cInk;
+  ctx.lineWidth = 3;
+  ctx.stroke();
+  ctx.restore();
+
+  const t = COPY[state.lang];
+  const repName = t[state.rep];
+  const depthLabel = state.depth >= 100 ? t.full : `${state.depth}%`;
+  document.getElementById("viewChip").textContent =
+    `${repName} · ${t.washNote} · ${t.depth} ${depthLabel}${fgClipped ? " (" + t.clippedNote + ")" : ""}`;
+}
+
+// Comparison canvases for Requirement 5
+function drawComparison() {
+  const isLight = state.mode === "light";
+  const paper = cssVar("--color-paper");
+  const drawMock = (canvasId, palette, useOklab) => {
+    const c = document.getElementById(canvasId);
+    const dpr = devicePixelRatio || 1;
+    const w = c.clientWidth || 500;
+    const h = c.clientHeight || 190;
+    if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) {
+      c.width = Math.round(w * dpr);
+      c.height = Math.round(h * dpr);
+    }
+    const ctx = c.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = paper;
+    ctx.fillRect(0, 0, w, h);
+
+    // Draw background context blobs (surface + cartoon)
+    const drawSphere = (x, y, r, fill, shade, outline) => {
+      const grad = ctx.createRadialGradient(x - r * 0.3, y - r * 0.35, r * 0.1, x, y, r);
+      grad.addColorStop(0, "rgba(255,255,255," + shade.hi + ")");
+      grad.addColorStop(0.55, fill);
+      grad.addColorStop(1, "rgba(0,0,0," + shade.lo + ")");
+      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fillStyle = fill; ctx.fill();
+      ctx.fillStyle = grad; ctx.fill();
+      if (outline) {
+        ctx.strokeStyle = outline;
+        ctx.lineWidth = 1.25;
+        ctx.stroke();
+      }
+    };
+
+    // Context chain (left)
+    for (let i = 0; i < 6; i++) {
+      drawSphere(65 + i * 24, 128 + Math.sin(i) * 14, 18, palette.ctx, palette.shade, palette.outline);
+    }
+    // Active chain N -> C across top/center, last 3 unlit
+    const steps = 11;
+    for (let i = 0; i < steps; i++) {
+      const t = i / (steps - 1);
+      const lit = i <= 7;
+      const fill = lit
+        ? (useOklab ? mixOklabCss(palette.n, palette.c, t) : `color-mix(in srgb, ${palette.c} ${(t * 100).toFixed(0)}%, ${palette.n})`)
+        : palette.unlit;
+      drawSphere(65 + i * 36, 78 + Math.cos(i * 0.7) * 20, 22, fill, palette.shade, palette.outline);
+    }
+  };
+
+  const oldN = cssVar("--color-n");
+  const oldC = cssVar("--color-c");
+  const oldCtx = cssVar("--color-context");
+  const oldUnlit = `color-mix(in srgb, ${oldC} 55%, ${paper})`;
+  drawMock("beforeCanvas", {
+    n: oldN, c: oldC, ctx: oldCtx, unlit: oldUnlit,
+    shade: { hi: 0.12, lo: 0.48 }, outline: null
+  }, false);
+
+  const newN = cssVar("--color-3d-n");
+  const newC = cssVar("--color-3d-c");
+  const newCtx = cssVar("--color-3d-context");
+  const newUnlit = cssVar("--color-3d-unlit");
+  drawMock("afterCanvas", {
+    n: newN, c: newC, ctx: newCtx, unlit: newUnlit,
+    shade: { hi: 0.28, lo: isLight ? 0.14 : 0.22 },
+    outline: isLight ? "rgba(40,45,60,0.22)" : "rgba(0,0,0,0.38)"
+  }, true);
+
+  document.getElementById("beforeRamp").style.background = `linear-gradient(90deg in srgb, ${oldN}, ${oldC})`;
+  document.getElementById("afterRamp").style.background = `linear-gradient(90deg in oklab, ${newN}, ${newC})`;
+
+  const sw = [
+    ["--color-3d-n", newN],
+    ["--color-3d-c", newC],
+    ["--color-3d-unlit", newUnlit],
+    ["--color-3d-context", newCtx],
+    ["--color-3d-sugar", cssVar("--color-3d-sugar")],
+    ["--color-fr", cssVar("--color-fr")]
+  ];
+  document.getElementById("afterSwatches").innerHTML = sw
+    .map(([k, v]) => `<span class="swatch"><i style="background:${v}"></i>${k}</span>`)
+    .join("");
+}
+
+function renderUI() {
+  const t = COPY[state.lang];
+  document.documentElement.lang = state.lang;
+  document.documentElement.dataset.mode = state.mode;
+  for (const el of document.querySelectorAll("[data-t]")) {
+    const key = el.dataset.t;
+    if (t[key]) el.textContent = t[key];
+  }
+  document.getElementById("modeBtn").textContent = state.mode === "dark" ? t.light : t.dark;
+  document.getElementById("playBtn").textContent = state.playing ? t.pause : t.play;
+  document.getElementById("depthSlider").value = String(state.depth);
+  document.getElementById("depthOut").textContent = state.depth >= 100 ? t.full : `${state.depth}%`;
+  document.getElementById("posSlider").value = String(state.pos.toFixed(1));
+
+  // Ruler
+  const domain = state.chain === "H" ? "VH" : "VL";
+  document.getElementById("ruler").innerHTML =
+    `<button type="button" aria-pressed="${state.focused}" style="flex:1">${domain} (IMGT 1–128)</button>`;
+
+  // Readout, Callout, LetterStrip
+  const curImgt = Math.round(state.pos) + 1;
+  const map = frMap(state.chain);
+  const hit = map.get(curImgt);
+  const readout = document.getElementById("readout");
+  readout.innerHTML = hit
+    ? `<strong>IMGT ${curImgt}</strong> · ${domain} · <b>${hit.aa}</b><span class="fr-tag">${t.frTag}</span>`
+    : `<strong>IMGT ${curImgt}</strong> · ${domain} · ${t.noLetter}`;
+
+  const callout = document.getElementById("callout");
+  const tips = [];
+  if (hit) {
+    const lm = hit.landmark;
+    tips.push(`<div class="tip" data-kind="fr"><b>${t.frCalloutTitle}</b> <code>${lm.pattern}</code><br>${lm[state.lang]}</div>`);
+  }
+  if (isCdr(curImgt)) {
+    const name = curImgt <= 38 ? "CDR1" : curImgt <= 65 ? "CDR2" : "CDR3";
+    tips.push(`<div class="tip" data-kind="cdr"><b>${state.chain}-${name}</b> ${state.lang === "zh" ? "接触抗原的环" : "Antigen-contact loop"}</div>`);
+  }
+  callout.innerHTML = tips.join("");
+  callout.hidden = tips.length === 0;
+
+  // LetterStrip (centered on curImgt, 37 cells)
+  const strip = document.getElementById("letters");
+  const half = 18;
+  strip.innerHTML = Array.from({ length: half * 2 + 1 }, (_, k) => {
+    const num = curImgt + k - half;
+    if (num < 1 || num > 128) return `<span></span>`;
+    const fr = map.get(num);
+    const kind = num === 23 || num === 104 ? "ss" : isCdr(num) ? "cdr" : "";
+    const cls = [k === half ? "cur" : "", fr ? "is-fr" : ""].filter(Boolean).join(" ");
+    return `<span class="${cls}" data-kind="${kind}" data-imgt="${num}" title="IMGT ${num}">${fr ? fr.aa : "•"}</span>`;
+  }).join("");
+
+  // Landmark sidebar
+  document.getElementById("landmarkList").innerHTML = LANDMARKS[state.chain].map((lm) => {
+    const active = hit && hit.landmark === lm;
+    return `<button type="button" class="landmark-btn" data-jump="${lm.imgt - 1}" aria-pressed="${Boolean(active)}">
+      <span>IMGT ${lm.imgt}</span><code>${lm.pattern}</code>
+    </button>`;
+  }).join("");
+
+  drawStage();
+  drawComparison();
+}
+
+function tick(ts) {
+  if (!state.playing) return;
+  const dt = state.lastTs ? Math.min(0.05, (ts - state.lastTs) / 1000) : 0;
+  state.lastTs = ts;
+  // Continuous float advancement: 20 residues/sec * speed, ZERO dwell pauses
+  state.pos += dt * 20 * state.speed;
+  if (state.pos >= 127) {
+    state.pos = 127;
+    state.playing = false;
+    state.focused = false;
+    state.depth = 100;
+  }
+  renderUI();
+  if (state.playing) requestAnimationFrame(tick);
+}
+
+// Wire controls
+document.querySelector('[data-ctl="lang"]').addEventListener("click", (e) => {
+  const v = e.target.closest("button")?.dataset.v;
+  if (!v) return;
+  state.lang = v;
+  for (const b of e.currentTarget.querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.v === v));
+  renderUI();
+});
+document.getElementById("modeBtn").addEventListener("click", () => {
+  state.mode = state.mode === "dark" ? "light" : "dark";
+  renderUI();
+});
+document.querySelector('[data-ctl="chain"]').addEventListener("click", (e) => {
+  const v = e.target.closest("button")?.dataset.v;
+  if (!v) return;
+  state.chain = v;
+  state.pos = 40;
+  for (const b of e.currentTarget.querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.v === v));
+  renderUI();
+});
+document.querySelector('[data-ctl="rep"]').addEventListener("click", (e) => {
+  const v = e.target.closest("button")?.dataset.v;
+  if (!v) return;
+  state.rep = v;
+  for (const b of e.currentTarget.querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.v === v));
+  renderUI();
+});
+document.querySelector('[data-ctl="speed"]').addEventListener("click", (e) => {
+  const v = Number(e.target.closest("button")?.dataset.v);
+  if (!v) return;
+  state.speed = v;
+  for (const b of e.currentTarget.querySelectorAll("button")) b.setAttribute("aria-pressed", String(Number(b.dataset.v) === v));
+  renderUI();
+});
+document.querySelector('[data-ctl="preset"]').addEventListener("click", (e) => {
+  const v = e.target.closest("button")?.dataset.v;
+  if (!v) return;
+  for (const b of e.currentTarget.querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.v === v));
+  state.playing = false;
+  if (v === "full") { state.focused = false; state.depth = 100; state.pos = 40; }
+  if (v === "focus") { state.focused = true; state.depth = 45; state.pos = 64; }
+  if (v === "fr") { state.focused = true; state.depth = 45; state.pos = 40; }
+  renderUI();
+});
+document.getElementById("depthSlider").addEventListener("input", (e) => {
+  state.depth = Number(e.target.value);
+  renderUI();
+});
+document.getElementById("posSlider").addEventListener("input", (e) => {
+  state.playing = false;
+  state.pos = Number(e.target.value);
+  renderUI();
+});
+document.getElementById("playBtn").addEventListener("click", () => {
+  state.playing = !state.playing;
+  if (state.playing) {
+    if (state.pos >= 127) state.pos = 0;
+    state.lastTs = 0;
+    requestAnimationFrame(tick);
+  }
+  renderUI();
+});
+document.getElementById("followBtn").addEventListener("click", (e) => {
+  state.follow = !state.follow;
+  e.currentTarget.setAttribute("aria-pressed", String(state.follow));
+});
+document.getElementById("resetBtn").addEventListener("click", () => {
+  state.focused = false;
+  state.depth = 100;
+  renderUI();
+});
+document.getElementById("landmarkList").addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-jump]");
+  if (!btn) return;
+  state.playing = false;
+  state.pos = Number(btn.dataset.jump);
+  state.focused = true;
+  state.depth = 45;
+  renderUI();
+});
+document.getElementById("letters").addEventListener("click", (e) => {
+  const sp = e.target.closest("[data-imgt]");
+  if (!sp) return;
+  state.playing = false;
+  state.pos = Number(sp.dataset.imgt) - 1;
+  renderUI();
+});
+window.addEventListener("resize", () => { drawStage(); drawComparison(); });
+renderUI();
+</script>
+</body>
+</html>

@@ -8,6 +8,7 @@ import {
   type ActiveChain,
 } from "../data/types";
 import { kinds, lanes } from "../logic/hints";
+import { speeds } from "../logic/walk";
 import { useWalk } from "../WalkProvider";
 import "./WalkBar.css";
 
@@ -93,18 +94,41 @@ export function WalkBar() {
           {t("separator")}
           {domainName}
           {t("separator")}
-          {current.aa ? <b>{current.aa}</b> : t("noLetter")}
+          {current.fr ? (
+            <>
+              <b>{current.fr}</b>{" "}
+              <span className="fr-tag">{t("frameworkLetter")}</span>
+            </>
+          ) : current.aa ? (
+            <b>{current.aa}</b>
+          ) : (
+            t("noLetter")
+          )}
           {t("separator")}
           {t("residueCount", { n: current.n, total })}
         </p>
-        <button
-          className="btn"
-          type="button"
-          aria-pressed={state.follow}
-          onClick={() => dispatch({ type: "follow" })}
-        >
-          {t("follow")}
-        </button>
+        <div className="status-actions">
+          <button
+            className="btn"
+            type="button"
+            aria-pressed={state.follow}
+            onClick={() => dispatch({ type: "follow" })}
+          >
+            {t("follow")}
+          </button>
+          <div className="seg speed" role="group" aria-label={t("speed")}>
+            {speeds.map((speed) => (
+              <button
+                key={speed}
+                type="button"
+                aria-pressed={state.speed === speed}
+                onClick={() => dispatch({ type: "speed", speed })}
+              >
+                {speed}×
+              </button>
+            ))}
+          </div>
+        </div>
       </div>
       <div className="letters" aria-hidden="true">
         {Array.from({ length: 49 }, (_, i) => {
@@ -113,9 +137,15 @@ export function WalkBar() {
             <span
               key={i}
               className={i === 24 ? "cur" : ""}
-              data-kind={r ? (kinds(r)[0] ?? "") : ""}
+              data-kind={
+                r?.fr
+                  ? "fr"
+                  : r
+                    ? (kinds(r).find((kind) => kind !== "fr") ?? "")
+                    : ""
+              }
             >
-              {r ? (r.aa ?? "•") : ""}
+              {r ? (r.aa ?? r.fr ?? "•") : ""}
             </span>
           );
         })}

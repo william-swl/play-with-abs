@@ -68,10 +68,12 @@ def render_data() -> str:
                 "xyz": [round(v, 1) for v in place(res.find_atom("CA", "*").pos)],
                 "eu": r["eu"],
                 "imgt": r["imgt"],
-                # variable-region residue letters are never shown (docs/structures.md)
+                # Variable-region letters come from the human framework reference only.
                 "aa": None
                 if variable
                 else gemmi.find_tabulated_residue(res.name).one_letter_code.upper(),
+                "fr": r["fr"],
+                "motif": r["motif"],
                 "cdr": r["cdr"],
                 "sites": r["sites"],
                 "bond": r["bond"],

@@ -65,9 +65,23 @@ input[type="range"] {
 .status {
   grid-column: 1 / -1;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-sm);
+}
+.status-actions {
+  margin-inline-start: auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs);
+}
+.seg.speed button {
+  min-height: 28px;
+  padding-inline: var(--space-xs);
+  font-family: var(--font-outlier);
+  font-size: var(--text-xs);
 }
 .btn[aria-pressed="true"] {
   background: var(--color-accent-soft);
@@ -88,6 +102,14 @@ input[type="range"] {
 .readout b {
   font-family: var(--font-outlier);
   font-weight: 500;
+  color: var(--color-ink);
+}
+.fr-tag {
+  display: inline-block;
+  padding-inline: var(--space-2xs);
+  font-size: var(--text-xs);
+  border: var(--rule-hair) solid var(--color-fr);
+  border-radius: var(--radius-pill);
   color: var(--color-ink);
 }
 .letters {

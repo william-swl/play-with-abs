@@ -33,10 +33,10 @@ v1 完成须同时满足：
 只做**自由探索**，不做分步引导课程和自测题。一个页面，首屏以 3D 结构为中心。
 
 1. **3D 结构（首屏中央，占最大面积）**：完整人 IgG1（1HZH）。可旋转、缩放、点选、重置视角，不显示 Mol* 自带面板。线条（α 碳走线，默认，看链走向最清楚）、卡通、表面三种显示可即时切换，视角和着色规则保持不变。
-   - **链的走向**：选重链或轻链，从 N 端到 C 端按蓝到橙渐变着色，其他链作灰色背景。滑块或“播放”按钮让游标沿编号从小到大移动，走过的部分实色显示。“镜头跟随”开关（默认开，记住用户选择）打开时，播放进入一个结构域会自动拉近到它（保留用户选的视角方向），走到 C 端后拉回全貌；拉近时其他链（走重链时保留它自己的糖链）变为半透明，且不响应点选；拉近状态下拖滑块或点选，镜头同样跟随游标，“重置视角”退出。关闭开关立即拉回全貌、不打断播放。系统开启“减少动态效果”时不做过渡动画。
-   - 可变区用 IMGT 编号，恒定区用 EU 编号。链上标 N、C 端和编号为 50 倍数的残基；下方显示当前残基的编号、结构域、残基字母（仅恒定区）和从 N 端起的序号，附结构域标尺和序列条。
-   - **行进提示**：游标走到 CDR、二硫键（同时标出配对的半胱氨酸）、FcRn 结合位点、Fc 效应位点（Fcγ 受体、C1q、N297 糖基化）时在结构旁弹出提示和来源；滑块下方的轨道标出这些位置；播放时在位点处停留。规则见 [`docs/features.md`](../docs/features.md)。
-   - 结构上不标亚型差异点。选 IgG2–4 时，游标走到与 IgG1 不同的位置会在提示里说明；界面注明结构是 IgG1。
+   - **链的走向**：选择重链或轻链后，从 N 端到 C 端沿 OKLab 蓝→橙渐变着色，其余链以灰色显示。游标支持拖动与匀速播放，侧重以连续晕染辨认前沿；速率为 0.5×、1×、2×、4× 并记住选择。镜头跟随默认开启，播放进入结构域时沿当前观察方向拉近，其他链半透明，到 C 端停止并回到全貌。系统开启减少动态效果时采用直接着色与切换。
+   - **景深**：15%–100% 滑块同步裁切线条、卡通、表面和标签。选择结构域、单个残基或差异位点会自动聚焦并收紧裁剪；重置视角、关闭镜头跟随或播放到末端恢复全景深。
+   - 可变区用 IMGT 编号，恒定区用 EU 编号。链上标 N、C 端和编号为 50 倍数的残基。读数显示编号、结构域、从 N 端起的序号，以及恒定区字母或标注的人源框架参考字母，附结构域标尺和序列条。
+   - **行进提示**：覆盖 CDR、二硫键及其配对位点、FcRn、Fc 效应位点，以及人源 VH/Vκ 框架参考位和短序列示例。轨道标出相应位置，播放保持匀速。规则见 [功能和编号](../docs/features.md)，3D 与播放控件样式见 [双语原型](prototype/viewer-polish.html)。
 2. **亚型示意图（左栏）**：IgG1–4 四个小图并排成 2×2，画结构域、铰链、链间二硫键和 N297 糖链。
    - 铰链长度经压缩（保持长短顺序，不按比例，否则 IgG3 过长），二硫键按真实连接画，包括 IgG1 与其他亚型轻重链二硫键位置的差异。
    - IgG2 的 A/B 二硫键异构体可切换（A、A/B、B），不画放大图。IgG4 的 Fab 臂交换做成“交换前 / 半分子（链内二硫键）/ 交换后”三个状态，并附核心铰链放大图。
@@ -53,7 +53,7 @@ v1 完成须同时满足：
 ### 2.3 数据
 
 - **序列**：UniProt IGHG1–4（P01857、P01859、P01860、P01861）、IGKC（P01834）、IGLC2（P0DOY2），已入库于 `data/ref/`。
-- **结构**：只有 1HZH，见 [`docs/structures.md`](../docs/structures.md)。界面不出现抗体名；可变区不显示残基名和侧链。
+- **结构**：只有 1HZH，见 [`docs/structures.md`](../docs/structures.md)。界面隐藏抗体名与 1HZH 可变区个体序列，按 IMGT 对齐显示选定的人源框架参考字母。
 - **编号**：可变区 IMGT（ANARCII 生成），恒定区 EU；另给从 N 端起的残基序号（含结构中缺失的残基）。
 - **离线管线**：脚本和生成的数据文件都入库，网站运行时不依赖外网。
 
@@ -131,9 +131,9 @@ data/ref/fc_functions.json (新增)
 ### 3.4 应用结构
 
 - **组件**：`TopBar`（标题、语言、深浅色）、`SubclassRail`（四个 `SubclassDiagram`、IgG2 异构体切换、IgG4 换臂三态与核心铰链放大图）、`Stage`（`Viewer3D`、显示模式与缩放/重置、`Callout` 行进提示）、`WalkBar`（播放、滑块、`DomainRuler`、`SiteLanes`、`Readout`、`LetterStrip`、镜头跟随开关）、`InfoCard`、`DifferenceAlignment`、`FunctionTable`、`NarrowNotice`。
-- **纯逻辑**（全部有单元测试）：`hints.ts`（某残基该弹出哪些提示，含 IgG2–4 差异）、`walk.ts`（停留时长、到达 C 端、按结构域跳转）、`diagram.ts`（铰链压缩、二硫键连线、异构体与换臂状态）、`url.ts`、`viewer/trace.ts`、`viewer/focus.ts`。
+- **纯逻辑**（全部有单元测试）：`hints.ts`（某残基该弹出哪些提示，含 IgG2–4 差异）、`walk.ts`（匀速推进、晕染权重、到达 C 端、按结构域跳转）、`diagram.ts`（铰链压缩、二硫键连线、异构体与换臂状态）、`url.ts`、`viewer/trace.ts`、`viewer/focus.ts`、`viewer/color.ts`。
 - **联动**：所有选中都派发同一个 `select` action，reducer 统一更新 `sel / sub / chain / pos`；组件只读状态、不互相调用。规则沿用原型 `app.js` 的 `act()`，迁移时逐条写成 reducer 测试。
-- **URL**：参数为 `sub`、`chain`、`pos`、`rep`、`sel`、`iso`、`arms`。`pos` 存从 N 端起的残基序号（不是数组下标），数据更新后旧链接仍指向同一残基。非法值逐项回退默认值。默认亚型为 IgG1，无 `sel` 时说明卡为空。差异位点以 `sel=eu409` 等形式编码，只接受管线导出的 EU 列。语言、深浅色、镜头跟随存 localStorage，不进 URL；所有 localStorage 读写都包 try/catch。
+- **URL**：参数为 `sub`、`chain`、`pos`、`rep`、`sel`、`iso`、`arms`。`pos` 存从 N 端起的残基序号（不是数组下标），数据更新后旧链接仍指向同一残基。非法值逐项回退默认值。默认亚型为 IgG1，无 `sel` 时说明卡为空。差异位点以 `sel=eu409` 等形式编码，只接受管线导出的 EU 列。语言、深浅色、镜头跟随和播放速率存 localStorage，不进 URL；所有 localStorage 读写都包 try/catch。
 - **样式**：`web` 直接 `@import` `.specs/prototype/tokens.css`（Vite `server.fs.allow` 放行上级目录），不复制 tokens；组件样式从 `.specs/prototype/app.css` 拆分迁入，只用 tokens 取值。
 
 ## 4. 文档与测试
@@ -166,7 +166,9 @@ data/ref/fc_functions.json (新增)
 | IgG4 换臂三态 | `features.md`·IgG4 换臂示意 | `diagram.test.ts`、`subclasses.spec.ts` | 已有 |
 | 功能对比表 | `functions.md` | `test_functions.py`、`comparison.spec.ts` | 已有 |
 | 页面数据与管线一致 | `features.md`·页面数据 | `test_export.py::test_committed_files_are_current` | 已有 |
-| 行进提示与停留 | `features.md`·行进提示 | `hints.test.ts`、`walk.test.ts`、`state.test.ts` | 已有 |
+| 人源 VH/Vκ 框架参考 | `features.md`·可变区 Framework 保守位与边界 pattern | `test_features.py::test_framework_examples`、`test_export.py::test_export_hides_model_letters_in_variable_domains`、`hints.test.ts`、`walk.spec.ts` | 已有 |
+| 行进提示与匀速播放 | `features.md`·行进提示 | `hints.test.ts`、`walk.test.ts`、`state.test.ts`、`walk.spec.ts` | 已有 |
+| OKLab 晕染、景深裁剪与选点 | `features.md`·3D 晕染与景深 | `color.test.ts`、`focus.test.ts`、`trace.test.ts`、`walk.spec.ts` | 已有 |
 | URL 状态编解码 | 本文件 §3.4 | `url.test.ts` | 已有 |
 | 中英文 key 一致 | 本文件 §3.1 | `i18n.test.ts` | 已有 |
 | 正文对比度 WCAG AA | 本文件 §3.1 | `contrast.test.ts` | 已有 |
@@ -222,11 +224,11 @@ GitHub Actions 在 push 和 PR 上运行 lint、类型检查、测试和构建�
 
 - [x] `web/src/viewer/` 改为 TS（`trace`、`focus` 连同测试），由 Vite 构建；删掉向 `.specs/prototype/viewer.js` 写打包结果的 `build:prototype` 脚本，原型的 `viewer.js` 从此是冻结快照。
 - [x] 三种显示（线条默认 / 卡通 / 表面）即时切换，视角与着色不变；不显示 Mol* 面板，不显示可变区侧链。
-- [x] 链的走向：选重链/轻链，N→C 蓝到橙渐变，其他链灰色；滑块、播放/暂停；位点处停留；重链 K 的缺失残基画虚线。
+- [x] 链的走向：选重链/轻链，N→C 蓝到橙 OKLab 渐变、浅色阴影和细轮廓；滑块、播放/暂停，四档持久化倍速，连续晕染；重链 K 的缺失残基画虚线。
 - [x] 镜头跟随：进入结构域自动拉近（保留视角方向），其他链半透明且不响应点选，到 C 端拉回全貌；拖滑块或点选时镜头跟随游标；关闭开关立即拉回且不打断播放；“重置视角”退出拉近；`prefers-reduced-motion` 时无过渡动画。
-- [x] 标注 N/C 端与编号为 50 倍数的残基；读数（编号、结构域、恒定区残基字母、从 N 端起的序号）、结构域标尺、序列条、位点轨道。
-- [x] 行进提示：CDR、二硫键（含配对半胱氨酸及“1HZH 未记录 C229”）、FcRn、Fcγ 受体、C1q、N297，附来源链接。
-- [x] 点选 3D 残基 → 游标移到该残基（点在 K/M 上时映射到 H/L 的同一残基）。
+- [x] 标注 N/C 端与编号为 50 倍数的残基；读数（编号、结构域、恒定区字母或人源框架参考字母、从 N 端起的序号）、结构域标尺、序列条、位点轨道。
+- [x] 行进提示：CDR、二硫键（含配对半胱氨酸及“1HZH 未记录 C229”）、FcRn、Fcγ 受体、C1q、N297 和 VH/Vκ 框架示例，附来源链接。
+- [x] 点选 3D 残基或亚型差异可局部聚焦并收紧景深。点在 K/M 上时保留实际 3D 焦点，并将序列游标映射到 H/L。
 - [x] URL 编解码（`url.ts`）在本阶段落地，先覆盖 `chain`、`pos`、`rep`。
 - [x] **测试**：`hints`、`walk`、`trace`、`focus`、`url` 单元测试（含往返与非法值回退）；e2e：带 `?chain=L&pos=…&rep=cartoon` 打开后读数与显示模式正确。
 - [x] **验收**：Chromium 中对照首屏中部与走线条，检查中英 × 浅深四种组合、三种显示、播放与镜头跟随，并验证链接按残基序号恢复。

@@ -6,15 +6,22 @@ import {
   type ActiveChain,
   type Residue,
   type Site,
+  type Motif,
 } from "../data/types";
 
-export const lanes = ["cdr", "ss", "fcrn", "fx"] as const;
+export const lanes = ["cdr", "ss", "fcrn", "fx", "fr"] as const;
 type Kind = (typeof lanes)[number];
 type Partner = "intra" | "toLight" | "toHeavy" | "toPartnerHeavy";
 const cdrRanges = { CDR1: "27–38", CDR2: "56–65", CDR3: "105–117" };
 const siteKind = (site: Site) => (site === "fcrn" ? "fcrn" : "fx");
 
 type Hint =
+  | {
+      kind: "fr";
+      source: "fr";
+      motif: Motif;
+      key: `hint.fr.motifs.${Motif}.body`;
+    }
   | {
       kind: "cdr";
       source: "cdr";
@@ -45,6 +52,7 @@ export function kinds(residue: Residue): Kind[] {
   const out = new Set<Kind>();
   if (residue.cdr) out.add("cdr");
   if (residue.bond) out.add("ss");
+  if (residue.motif) out.add("fr");
   for (const site of residue.sites ?? []) out.add(siteKind(site));
   return [...out];
 }
@@ -83,6 +91,14 @@ export function hints(
   }
   for (const site of residue.sites ?? []) {
     out.push({ kind: siteKind(site), source: site, key: `hint.${site}.body` });
+  }
+  if (residue.motif) {
+    out.push({
+      kind: "fr",
+      source: "fr",
+      motif: residue.motif,
+      key: `hint.fr.motifs.${residue.motif}.body`,
+    });
   }
   if (chain === "H" && sub !== "IgG1") {
     const site = diff.find((d) => d.eu === residue.eu);

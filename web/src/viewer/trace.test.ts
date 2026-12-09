@@ -1,92 +1,121 @@
-import type { Domain, Point, Residue } from "../data/types";
-import assert from "node:assert/strict";
-import { test } from "vitest";
+import type { Point, Residue } from "../data/types";
+import { expect, test } from "vitest";
 import { drawTrace, nearest } from "./trace";
 
-const at = (n: number, x: number, z = 0, d: Domain = "VH"): Residue => ({
+const at = (n: number, x: number, z = 0): Residue => ({
   n,
-  d,
+  d: "VH",
   xyz: [x, 0, z],
 });
 const chains = {
-  H: [at(1, 0), at(2, 40), at(4, 80, 0, "CH1")],
+  H: [at(1, 0), at(2, 40), at(4, 80)],
   K: [at(1, 0, 1)],
 };
-const project = ([x, y, z]: Point): Point => [x, y, z]; // z is the nearness
+const project = ([x, y, z]: Point): Point => [x, y, z];
+const full = { back: -5, front: 5 };
 
-test("pick takes the closest residue, the front one when they overlap", () => {
-  assert.deepEqual(nearest(chains, project, 41, 3), { chain: "H", i: 1 });
-  assert.deepEqual(nearest(chains, project, 0, 0), { chain: "K", i: 0 });
-  assert.equal(nearest(chains, project, 40, 30), null);
+test("picks the closest visible residue and uses depth to break ties", () => {
+  expect(nearest(chains, project, 41, 3, full)).toEqual({ chain: "H", i: 1 });
+  expect(nearest(chains, project, 0, 0, full)).toEqual({ chain: "K", i: 0 });
+  expect(nearest(chains, project, 0, 0, { ...full, front: 0.5 })).toEqual({
+    chain: "H",
+    i: 0,
+  });
+  expect(nearest(chains, project, 40, 30, full)).toBeNull();
 });
 
-test("walked segments are solid, unwalked faded, gaps dashed", () => {
-  const strokes: {
-    alpha: number;
-    style: string | CanvasGradient | CanvasPattern;
-    dash: number[];
-  }[] = [];
-  let dash: number[] = [];
-  const ctx = traceContext((ctx) => {
-    strokes.push({ alpha: ctx.globalAlpha, style: ctx.strokeStyle, dash });
-  });
-  ctx.setLineDash = (d) => {
-    dash = [...d];
-  };
-  const colours = { paper: "paper", n: "n", c: "c", context: "context" };
-  drawTrace(ctx, chains, { chain: "H", pos: 1, domain: null }, project, {
-    colours,
-    scale: 1,
-    width: 1,
-    height: 1,
-  });
-  const ramp = strokes.filter((s) => s.style !== "paper");
-  assert.deepEqual(
-    ramp.map((s) => s.alpha),
-    [1, 0.28],
-  );
-  assert.deepEqual(
-    ramp.map((s) => s.dash.length),
-    [0, 2],
-  );
+const options = {
+  paper: "paper",
+  context: "context",
+  colour: (_index: number, weight: number) => String(weight),
+  scale: 1,
+  width: 100,
+  height: 100,
+  slice: full,
+  ghost: null,
+};
+const state = { chain: "H", progress: 0.5, feather: 1, domain: null } as const;
+
+test("the trace uses a fractional wash and leaves structural gaps dashed", () => {
+  const { ctx, strokes } = record();
+  drawTrace(ctx, chains, state, project, options);
+  expect(
+    strokes
+      .filter((s) => s.style !== "paper")
+      .map(({ style, dash }) => [style, dash]),
+  ).toEqual([
+    ["0.5", []],
+    ["0", [2, 5]],
+  ]);
 });
 
-test("zoomed in, the other chains are drawn see-through", () => {
-  const alphas = (faded: boolean) => {
-    const out: number[] = [];
-    const ctx = traceContext((ctx) => {
-      if (ctx.strokeStyle === "context") out.push(ctx.globalAlpha);
-    });
-    const colours = { paper: "paper", n: "n", c: "c", context: "context" };
-    const two = { H: chains.H, K: [at(1, 0), at(2, 40)] };
-    drawTrace(ctx, two, { chain: "H", pos: 1, domain: null }, project, {
-      colours,
-      scale: 1,
-      width: 1,
-      height: 1,
-      faded,
-    });
-    return out[0];
+test("clips both ends of a crossing segment and removes segments outside the slice", () => {
+  const { ctx, strokes } = record();
+  drawTrace(
+    ctx,
+    { H: [at(1, 0, -10), at(2, 40, 10), at(3, 80, 12)] },
+    state,
+    project,
+    options,
+  );
+  expect(
+    strokes
+      .filter((s) => s.style !== "paper")
+      .map(({ start, end }) => [start, end]),
+  ).toEqual([[10, 30]]);
+});
+
+test("context lines are dimmer in the distance and become translucent during focus", () => {
+  const { ctx, strokes } = record();
+  const context = {
+    K: [at(1, 0, -4), at(2, 40, -4)],
+    M: [at(1, 0, 4), at(2, 40, 4)],
   };
-  assert.ok(Math.abs(alphas(true) - 0.35 * alphas(false)) < 1e-9);
+  drawTrace(ctx, context, state, project, options);
+  expect(strokes[0].alpha).toBeLessThan(strokes[1].alpha);
+  drawTrace(ctx, context, state, project, { ...options, ghost: "H" });
+  expect(strokes[2].alpha).toBeCloseTo(strokes[0].alpha * 0.35, 8);
 });
 
 type TraceCanvas = Parameters<typeof drawTrace>[0];
-function traceContext(onStroke: (canvas: TraceCanvas) => void): TraceCanvas {
+function record() {
+  let start = 0;
+  let end = 0;
+  let dash: number[] = [];
+  const strokes: {
+    start: number;
+    end: number;
+    dash: number[];
+    style: string;
+    alpha: number;
+  }[] = [];
   const noop = () => {};
-  return {
+  const ctx: TraceCanvas = {
     fillStyle: "",
-    fillRect: noop,
     strokeStyle: "",
     lineWidth: 1,
     lineCap: "round",
     globalAlpha: 1,
+    fillRect: noop,
     beginPath: noop,
-    moveTo: noop,
-    lineTo: noop,
-    setLineDash: noop,
+    moveTo(x) {
+      start = x;
+    },
+    lineTo(x) {
+      end = x;
+    },
+    setLineDash(d) {
+      dash = Array.from(d);
+    },
     stroke() {
-      onStroke(this);
+      strokes.push({
+        start,
+        end,
+        dash,
+        style: String(this.strokeStyle),
+        alpha: this.globalAlpha,
+      });
     },
   };
+  return { ctx, strokes };
 }

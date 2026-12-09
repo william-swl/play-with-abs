@@ -40,7 +40,33 @@
 
 游标在 CDR 内时显示 IMGT 范围；位于二硫键的任一半胱氨酸时标注两端，并说明链内或链间连接。EU C229 的配对按参考 IgG1 显示，并注明 1HZH 未记录这条键。功能位点按上方表格标注，位于多个类别（如 EU 329）时各显示一条提示。轨道把 Fcγ、C1q 和糖基化归为“效应”。提示链接沿用上文对应来源。
 
-播放在二硫键或功能位点停留 900 ms，CDR 160 ms，其余残基 50 ms。镜头跟随进入新结构域时至少等待 800 ms；到 C 端停止并回到全貌。示例：重链序号 307 为 EU N297，显示糖基化提示并停留 900 ms；轻链序号 135 为 EU C134，显示与 EU C194 的域内键。测试见 `web/src/logic/{hints,walk}.test.ts` 与 `web/src/state.test.ts`。
+基准速度为每秒 20 个已建模残基。进度每帧增加 `经过秒数 × 20 × 速率`，速率为 0.5×、1×、2× 或 4×。读数取进度的整数部分。功能位点、CDR 和镜头切换都不暂停进度。到 C 端停止并恢复全貌。示例：重链序号 307 为 EU N297，显示糖基化提示；轻链序号 135 为 EU C134，显示与 EU C194 的域内键。测试见 `web/src/logic/{hints,walk}.test.ts` 与 `web/src/state.test.ts`。
+
+## 可变区 Framework 保守位与边界 pattern
+
+按 [IMGT V-DOMAIN 编号](https://www.imgt.org/IMGTScientificChart/Numbering/IMGTIGVLsuperfamily.html) 定位结构锚点。C23 和 C104 形成域内二硫键，W41 参与疏水核心，89 保守的是疏水性质，序列条将 L 标为示例。118 是 J 区锚点，VH 通常为 W，Vκ 通常为 F，属于 118–121 的 J motif。
+
+下表使用人源 VH 和 Vκ 的框架示例。位点号沿用结构的 IMGT 对齐，示例来自 [人源 IGHV 对齐](https://www.imgt.org/IMGTrepertoire/Proteins/protein/human/IGH/IGHV/Hu_IGHVallgenes.html)、[人源 IGHV/IGKV/IGLV 胚系图谱](https://pubmed.ncbi.nlm.nih.gov/10575277/)、[IMGT 编号的 VH/Vκ 框架示例](https://www.imgt.org/IMGTrepertoire/GenesClinical/humanized/bevacizumab/bevacizumab_ProteinDisplay.html) 与 [IGKJ 对齐](https://www.imgt.org/IMGTrepertoire/Proteins/protein/human/IGK/IGKJ/Hu_IGKJallgenes.html)。
+
+| IMGT | VH 示例 | Vκ 示例 |
+| --- | --- | --- |
+| FR1 起始 | 1–4 QVQL / EVQL | 1–8 DIQMTQSP / EIVLTQSP |
+| 23 | C23 | C23 |
+| 41–44 | WVRQ | WYQQ |
+| FR2 末段 | 50–54 LEWIG / LEWMG | 52–55 LLIY / LVIY |
+| 75–80 | — | RFSGSG |
+| 89 | 疏水位，例 L | 疏水位，例 L |
+| 102–104 | YYC | YYC |
+| 118–122 | WGxGT | FGxGT |
+| FR4 末段 | 125–128 TVSS | 123–127 KLEIK / KVEIK |
+
+字母只在教学清单列出的参考位点显示。变体字母保留圆点，例如 IMGT 120 的 `x`；CDR、插入位与其余可变区不填字母。导出字段 `fr` 记录参考字母，`motif` 记录提示键，`aa` 在可变区省略。测试见 `pipeline/tests/test_features.py::test_framework_examples`、`pipeline/tests/test_export.py::test_export_hides_model_letters_in_variable_domains` 与 `web/src/logic/hints.test.ts`。
+
+## 3D 晕染与景深
+
+按已建模残基的索引从 N 到 C 在 OKLab 中插值得到渐变色。游标前最多 12 个残基从渐变色过渡到未走过的灰色，混合权重为 `t²(3−2t)`，其中 `t = clamp(1 − (索引 − 进度) / 12, 0, 1)`。单步拖动保留过渡带。开启系统减少动态效果时，权重在当前残基之后直接归零。线条、卡通和表面共用此规则，测试见 `walk.test.ts`、`color.test.ts`、`trace.test.ts`。
+
+景深控制以相机目标为中心，前后对称裁切。最小半厚度为 4 Å 或焦点球半径的四分之一（取较大者，且不超过全景半厚度）。在 15% 到 100% 间按归一化深度值的平方插值到全景半厚度。结构域聚焦默认 60%，残基和差异位点默认 45%，退出聚焦恢复 100%。线条与标签使用 Mol* 同一组裁剪平面，超出切片的点不可选。测试见 `focus.test.ts`、`trace.test.ts`、`state.test.ts` 与 `e2e/walk.spec.ts`。
 
 ## 结构域与铰链边界
 

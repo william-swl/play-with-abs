@@ -26,7 +26,8 @@
     "cdr": "CDR",
     "ss": "二硫键",
     "fcrn": "FcRn",
-    "fx": "效应"
+    "fx": "效应",
+    "fr": "FR"
   },
   "hinge": "铰链",
   "chainChoice": "链",
@@ -62,7 +63,68 @@
     },
     "diff": "本亚型此处不同",
     "absent": "无此残基",
-    "difference": "IgG1 {{reference}} → {{sub}} {{residue}}"
+    "difference": "IgG1 {{reference}} → {{sub}} {{residue}}",
+    "fr": {
+      "title": "框架区参考",
+      "motifs": {
+        "vhStart": {
+          "pattern": "QVQL / EVQL",
+          "body": "人源重链可变区 FR1 的常见起始序列。"
+        },
+        "vlStart": {
+          "pattern": "DIQMTQSP / EIVLTQSP",
+          "body": "两种人源 κ 轻链可变区 FR1 起始序列。"
+        },
+        "cys23": {
+          "pattern": "C23",
+          "body": "FR1 的第一保守半胱氨酸位于 IMGT 23，与 C104 配对。"
+        },
+        "vhW41": {
+          "pattern": "WVRQ",
+          "body": "W41 参与免疫球蛋白折叠的疏水核心。WVRQ 是人源 VH 在 CDR1 后的 FR2 示例。"
+        },
+        "vlW41": {
+          "pattern": "WYQQ",
+          "body": "W41 参与免疫球蛋白折叠的疏水核心。WYQQ 是人源 Vκ 在 CDR1 后的 FR2 示例。"
+        },
+        "vhCdr2": {
+          "pattern": "LEWIG / LEWMG",
+          "body": "人源 VH 的 FR2 末段示例，位于 IMGT CDR2（56–65）之前。"
+        },
+        "vlCdr2": {
+          "pattern": "LLIY / LVIY",
+          "body": "人源 Vκ 的 FR2 末端示例，位于 IMGT CDR2（56–65）之前。"
+        },
+        "vlFr3": {
+          "pattern": "RFSGSG",
+          "body": "人源 Vκ 在 FR3 的 IMGT 75–80 位序列示例。"
+        },
+        "hydrophobic89": {
+          "pattern": "IMGT 89",
+          "body": "FR3 的 E 链保守疏水位，序列条中的 L 为参考示例。"
+        },
+        "cys104": {
+          "pattern": "YYC",
+          "body": "C104 与 C23 配对。YYC 是紧邻 CDR3（105–117）的框架区示例。"
+        },
+        "vhJ": {
+          "pattern": "WGxGT",
+          "body": "人源 VH 的 FR4 起始示例，W118 是 J 区锚点，x 代表可变位。"
+        },
+        "vlJ": {
+          "pattern": "FGxGT",
+          "body": "人源 Vκ 的 FR4 起始示例，F118 是 J 区锚点，x 代表可变位。"
+        },
+        "vhEnd": {
+          "pattern": "TVSS",
+          "body": "人源 VH 的常见 FR4 末端序列，随后接 CH1。"
+        },
+        "vlEnd": {
+          "pattern": "KLEIK / KVEIK",
+          "body": "人源 Vκ 在 FR4 C 端的 J 区序列示例。"
+        }
+      }
+    }
   },
   "subs": "亚型",
   "subsHint": "铰链长度经压缩，不按比例；蓝线是二硫键。点任一部分可在 3D 中找到它。",
@@ -106,12 +168,12 @@
     "VH": {
       "name": "VH",
       "body": "重链可变区，携带六个 CDR 中的三个。",
-      "more": "与亚型无关，因此本站不显示它的残基。"
+      "more": "序列条在部分 IMGT 框架区位点标注人源参考字母。"
     },
     "VL": {
       "name": "VL",
       "body": "轻链可变区，κ 或 λ。",
-      "more": "与亚型无关，因此本站不显示它的残基。"
+      "more": "序列条在部分 IMGT 框架区位点标注人源参考字母。"
     },
     "CH1": {
       "name": "CH1",
@@ -180,5 +242,9 @@
     "fcrn": "FcRn（pH 低于 6.5）",
     "halfLife": "半衰期（天）",
     "serumShare": "占血清 IgG"
-  }
+  },
+  "speed": "播放速度",
+  "depth": "景深",
+  "depthFull": "全景",
+  "frameworkLetter": "FR 参考"
 }

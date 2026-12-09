@@ -12,6 +12,21 @@ export type Display = "line" | "cartoon" | "surface";
 export type Point = [number, number, number];
 export type Site = "fcrn" | "fcgr" | "c1q" | "glycan";
 export type Cdr = "CDR1" | "CDR2" | "CDR3";
+export type Motif =
+  | "vhStart"
+  | "vlStart"
+  | "cys23"
+  | "vhW41"
+  | "vlW41"
+  | "vhCdr2"
+  | "vlCdr2"
+  | "vlFr3"
+  | "hydrophobic89"
+  | "cys104"
+  | "vhJ"
+  | "vlJ"
+  | "vhEnd"
+  | "vlEnd";
 export const domains = {
   H: ["VH", "CH1", "hinge", "CH2", "CH3"],
   L: ["VL", "CL"],
@@ -71,6 +86,8 @@ export interface Residue {
   eu?: number;
   imgt?: string;
   aa?: string;
+  fr?: string;
+  motif?: Motif;
   cdr?: Cdr;
   sites?: Site[];
   bond?: { chain: Chain; n: number; label: string; intra: boolean };

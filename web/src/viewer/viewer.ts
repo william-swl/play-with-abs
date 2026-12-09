@@ -1,5 +1,4 @@
-// 3D view on Mol*, without its UI, in three displays that share one camera: line (trace.js, drawn
-// over Mol*), cartoon and surface. Cartoon and surface are built once and only toggle visibility.
+// Three displays share the Mol* camera. Cartoon and surface geometry are built once.
 import { PluginContext } from "molstar/lib/mol-plugin/context";
 import { DefaultPluginSpec } from "molstar/lib/mol-plugin/spec";
 import { setSubtreeVisibility } from "molstar/lib/mol-plugin/behavior/static/state";
@@ -19,7 +18,9 @@ import { ParamDefinition as PD } from "molstar/lib/mol-util/param-definition";
 import { Color } from "molstar/lib/mol-util/color";
 import { Vec3, Vec4 } from "molstar/lib/mol-math/linear-algebra";
 import type { ColorTheme } from "molstar/lib/mol-theme/color";
-import { StateTransforms } from "molstar/lib/mol-plugin-state/transforms";
+import { SyncRuntimeContext } from "molstar/lib/mol-task/execution/synchronous";
+import { SsaoParams } from "molstar/lib/mol-canvas3d/passes/ssao";
+import { FxaaParams } from "molstar/lib/mol-canvas3d/passes/fxaa";
 import type { StructureRepresentationProps } from "molstar/lib/mol-plugin-state/helpers/structure-representation-params";
 import {
   chains,
@@ -31,36 +32,31 @@ import {
   type Point,
   type Residue,
 } from "../data/types";
-import { drawTrace, nearest, type Colours, type Project } from "./trace";
+import { washFeather, washWeight } from "../logic/walk";
+import { cssToOklab, mixOklab, oklabToRgb, washColor } from "./color";
+import {
+  domainSphere,
+  fullDepth,
+  residueSphere,
+  slabRadius,
+  type FocusTarget,
+} from "./focus";
+import { drawTrace, inSlice, nearest, type Project } from "./trace";
 
 export interface ViewerState {
   chain: ActiveChain;
   pos: number;
   domain: Domain | null;
   rep: Display;
+  mode: "light" | "dark";
+  focus: FocusTarget | null;
 }
 type OnPick = (chain: Chain, index: number) => void;
 
-import { domainSphere } from "./focus";
-
-// any CSS colour (the tokens are oklch) to RGB
-const probe = document
-  .createElement("canvas")
-  .getContext("2d", { willReadFrequently: true });
-function rgb(css: string): Point {
-  if (!probe) throw new Error("Canvas 2D unavailable");
-  probe.fillStyle = css;
-  probe.fillRect(0, 0, 1, 1);
-  const [r, g, b] = probe.getImageData(0, 0, 1, 1).data;
-  return [r, g, b];
-}
-const mix = (a: Point, b: Point, t: number): Point => {
-  const channel = (i: number) => Math.round(a[i] + (b[i] - a[i]) * t);
-  return [channel(0), channel(1), channel(2)];
-};
 const color = (c: Point) => Color.fromRgb(...c);
-// what stays opaque with each walked chain while zoomed in: the chain and its own glycan
-const OPAQUE = { H: ["H", "A"], L: ["L"] };
+const cssRgb = (c: Point) => `rgb(${c.join(" ")})`;
+// Keep the selected chain and its attached glycan opaque during focus.
+const OPAQUE = { H: ["H", "A"], K: ["K", "B"], L: ["L"], M: ["M"] };
 
 export async function createViewer(
   host: HTMLDivElement,
@@ -127,40 +123,125 @@ async function initViewer(
     pos: chains.H.length - 1,
     domain: null,
     rep: "cartoon",
+    mode: document.documentElement.dataset.mode === "light" ? "light" : "dark",
+    focus: null,
   };
-  let paint: (chain: Chain | null, index: number) => Color = () =>
-    Color(0x888888);
-  let colours: Colours;
-  let ghost: ActiveChain | null = null;
+  const motion = matchMedia("(prefers-reduced-motion: reduce)");
+  const feather = () => (motion.matches ? 0 : washFeather);
+  let progress = state.pos;
+  let ghost: Chain | null = null;
+  let paint: (chain: Chain | null, index: number) => Color;
+  let colors: ReturnType<typeof palette>;
+
   function palette() {
     const css = getComputedStyle(document.documentElement);
-    const get = (name: string) => rgb(css.getPropertyValue(name).trim());
-    const [n, c, context, paper, sugar] = [
-      "--color-n",
-      "--color-c",
-      "--color-context",
-      "--color-paper",
-      "--color-sugar",
-    ].map(get);
-    const faded = mix(context, paper, 0.1);
     const token = (name: string) => css.getPropertyValue(name).trim();
-    colours = {
-      n: token("--color-n"),
-      c: token("--color-c"),
-      context: token("--color-context"),
-      paper: token("--color-paper"),
-    };
+    const get = (name: string) => cssToOklab(token(name));
+    const n = get("--color-3d-n");
+    const c = get("--color-3d-c");
+    const unlit = get("--color-3d-unlit");
+    const context = get("--color-3d-context");
+    const paper = get("--color-paper");
+    const sugar = color(oklabToRgb(get("--color-3d-sugar")));
+    const outline = mixOklab(
+      paper,
+      get("--color-muted"),
+      state.mode === "light" ? 0.44 : 0.22,
+    );
+    const white = Color(0xffffff);
     canvas3d.setProps({
-      renderer: { backgroundColor: color(paper), ambientIntensity: 0.55 },
+      cameraFog: { name: "off", params: {} },
+      cameraClipping: { far: true },
+      renderer: {
+        backgroundColor: color(oklabToRgb(paper)),
+        ambientIntensity: 0.77,
+        exposure: 0.95,
+        light: [
+          { inclination: 143, azimuth: 315, color: white, intensity: 0.48 },
+          {
+            inclination: 125,
+            azimuth: 100,
+            color: Color(0xe7f2ff),
+            intensity: 0.22,
+          },
+        ],
+      },
+      postprocessing: {
+        occlusion: {
+          name: "on",
+          params: {
+            ...PD.getDefaultValues(SsaoParams),
+            color: color(
+              oklabToRgb(mixOklab(paper, get("--color-muted"), 0.38)),
+            ),
+            samples: 12,
+            radius: 3.5,
+            bias: 1.1,
+            resolutionScale: 0.5,
+          },
+        },
+        outline: {
+          name: "on",
+          params: {
+            scale: 1,
+            threshold: 0.48,
+            color: color(oklabToRgb(outline)),
+            includeTransparent: false,
+          },
+        },
+        bloom: { name: "off", params: {} },
+      },
     });
-    paint = (chain, i) => {
-      if (chain === null) return color(sugar);
-      if (chain !== state.chain) return color(faded);
-      const list = chains[chain];
-      const ramp = mix(n, c, i / (list.length - 1));
-      const lit = state.domain ? list[i].d === state.domain : i <= state.pos;
-      return color(lit ? ramp : mix(ramp, paper, 0.45));
+    const ramps = Object.fromEntries(
+      Object.entries(chains).map(([id, residues]) => [
+        id,
+        residues.map((_, i) => {
+          const lab = mixOklab(n, c, i / (residues.length - 1));
+          return { lab, rgb: oklabToRgb(lab) };
+        }),
+      ]),
+    );
+    const unwalked = oklabToRgb(unlit);
+    return {
+      context: oklabToRgb(context),
+      paper: token("--color-paper"),
+      sugar,
+      walk: (chain: Chain, i: number, weight: number) => {
+        const ramp = ramps[chain][i];
+        if (weight === 0) return unwalked;
+        if (weight === 1) return ramp.rgb;
+        return washColor(unlit, ramp.lab, weight);
+      },
     };
+  }
+
+  const activeChain = () =>
+    state.focus && "focusPos" in state.focus ? state.focus.chain : state.chain;
+  const activeProgress = () => {
+    const active = activeChain();
+    return active === state.chain
+      ? progress
+      : (index.get(active)!.get(chains[state.chain][state.pos].n) ?? 0);
+  };
+  function preparePaint() {
+    const active = activeChain();
+    const cursor = activeProgress();
+    const width = feather();
+    const activeColors = chains[active].map((r, i) =>
+      color(
+        colors.walk(
+          active,
+          i,
+          state.domain
+            ? Number(r.d === state.domain)
+            : washWeight(i, cursor, width),
+        ),
+      ),
+    );
+    const context = color(colors.context);
+    const { sugar } = colors;
+    paint = (chain, i) =>
+      chain === null ? sugar : chain === active ? activeColors[i] : context;
   }
 
   const theme: ColorTheme.Provider<
@@ -174,21 +255,24 @@ async function initViewer(
     getParams: () => ({ rev: PD.Numeric(0) }),
     defaultValues: { rev: 0 },
     isApplicable: () => true,
-    factory: (_, props) => ({
-      factory: theme.factory,
-      granularity: "groupInstance",
-      props,
-      description: "",
-      color: (location) => {
-        if (!StructureElement.Location.is(location)) return paint(null, 0);
-        const chain = P.chain.auth_asym_id(location) as Chain;
-        const i =
-          P.entity.type(location) === "polymer"
-            ? index.get(chain)?.get(P.residue.label_seq_id(location))
-            : undefined;
-        return i === undefined ? paint(null, 0) : paint(chain, i);
-      },
-    }),
+    factory: (_, props) => {
+      const lookup = paint;
+      return {
+        factory: theme.factory,
+        granularity: "groupInstance",
+        props,
+        description: "",
+        color: (location) => {
+          if (!StructureElement.Location.is(location)) return lookup(null, 0);
+          const chain = P.chain.auth_asym_id(location) as Chain;
+          const i =
+            P.entity.type(location) === "polymer"
+              ? index.get(chain)?.get(P.residue.label_seq_id(location))
+              : undefined;
+          return i === undefined ? lookup(null, 0) : lookup(chain, i);
+        },
+      };
+    },
   };
   plugin.representation.structure.themes.colorThemeRegistry.add(theme);
 
@@ -208,53 +292,76 @@ async function initViewer(
     component &&
     builders.structure.representation.addRepresentation(component, {
       type: plugin.representation.structure.registry.get(name),
-      typeParams,
+      typeParams: {
+        material: { metalness: 0, roughness: 0.68, bumpiness: 0 },
+        ...typeParams,
+      },
       color: theme,
     });
 
-  // The Mol* representation underneath the line canvas is the cartoon.
-  let shown: "cartoon" | "surface" = "cartoon";
-  palette();
+  let shown: Display = "cartoon";
+  colors = palette();
+  preparePaint();
   const reps = {
     cartoon: [
       await add(await part("polymer"), "cartoon", { sizeFactor: 0.32 }),
       await add(await part("branched"), "ball-and-stick"),
     ].filter((representation) => representation !== undefined),
     surface: [
-      await add(await part("all"), "molecular-surface", { quality: "medium" }),
+      await add(await part("all"), "molecular-surface", {
+        quality: "medium",
+        smoothColors: { name: "off", params: {} },
+      }),
     ].filter((representation) => representation !== undefined),
   };
   for (const r of reps.surface)
     setSubtreeVisibility(plugin.state.data, r.ref, true);
   canvas3d.setProps({
     camera: { helper: { axes: { name: "off", params: {} } } },
+    multiSample: { mode: "off" },
+    postprocessing: {
+      antialiasing: {
+        name: "fxaa",
+        params: { ...PD.getDefaultValues(FxaaParams), iterations: 5 },
+      },
+    },
   });
 
-  // recolour only what is visible; collapse requests that arrive while Mol* is still busy
+  // Refresh the visible mesh colors without updating the plugin state or rebuilding geometry.
   let rev = 0;
-  let busy = false;
+  let painting = false;
   let dirty = false;
   async function recolour() {
-    if (busy) return void (dirty = true);
-    busy = true;
-    do {
-      dirty = false;
-      rev += 1;
-      const update = plugin.build();
-      for (const r of reps[shown])
-        update
-          .to(r.ref)
-          .update(
-            StateTransforms.Representation.StructureRepresentation3D,
-            (old) => {
-              old.colorTheme = { name: "walk", params: { rev } };
-            },
-          );
-      await update.commit();
-    } while (dirty && !signal.aborted);
-    busy = false;
-    trace.hidden = state.rep !== "line"; // uncover Mol* only once its colours are current
+    if (painting || shown === "line") return;
+    painting = true;
+    try {
+      do {
+        dirty = false;
+        preparePaint();
+        const colorTheme = theme.factory({}, { rev: ++rev });
+        await Promise.all(
+          reps[shown].map((cell) => {
+            const repr = cell.obj!.data.repr;
+            repr.setTheme({ ...repr.theme, color: colorTheme });
+            return repr.createOrUpdate().runInContext(SyncRuntimeContext);
+          }),
+        );
+      } while (dirty && !signal.aborted && state.rep !== "line");
+    } finally {
+      painting = false;
+    }
+    if (!signal.aborted) canvas3d.requestDraw();
   }
+  function invalidate() {
+    if (signal.aborted) return;
+    if (shown === "line") {
+      canvas3d.requestDraw();
+    } else {
+      dirty = true;
+      void recolour();
+    }
+  }
+  motion.addEventListener("change", invalidate, { signal });
 
   // HTML labels pinned to alpha carbons
   const point = Vec4();
@@ -264,24 +371,27 @@ async function initViewer(
     const toTarget = Vec3.sub(Vec3(), target, position);
     const distance = Vec3.magnitude(toTarget);
     const forward = Vec3.normalize(Vec3(), toTarget);
-    const radius = canvas3d.boundingSphere.radius || 1;
     const project: Project = (xyz) => {
       const v = Vec3.create(...xyz);
       camera.project(point, v);
-      const depth = Vec3.dot(Vec3.sub(v, v, position), forward) - distance;
+      const depth = -Vec3.dot(Vec3.sub(v, v, target), forward);
       return [
         (point[0] / camera.viewport.width) * canvas.clientWidth,
         (1 - point[1] / camera.viewport.height) * canvas.clientHeight,
-        Math.max(0, Math.min(1, 0.5 - depth / (2 * radius))),
+        depth,
       ];
     };
     return {
       project,
+      slice: {
+        back: distance - camera.far / camera.scale,
+        front: distance - camera.near / camera.scale,
+      },
       scale: Vec3.distance(home.position, home.target) / distance,
     };
   }
   function place() {
-    const { project, scale } = projector();
+    const { project, scale, slice } = projector();
     if (state.rep === "line") {
       const [width, height, dpr] = [
         trace.clientWidth || canvas.clientWidth,
@@ -296,29 +406,51 @@ async function initViewer(
         trace.height = Math.round(height * dpr);
       }
       ink.setTransform(dpr, 0, 0, dpr, 0, 0);
-      drawTrace(ink, chains, state, project, {
-        colours,
-        scale,
-        width,
-        height,
-        faded: ghost !== null,
-      });
+      const chain = activeChain();
+      drawTrace(
+        ink,
+        chains,
+        {
+          chain,
+          progress: activeProgress(),
+          feather: feather(),
+          domain: state.domain,
+        },
+        project,
+        {
+          paper: colors.paper,
+          context: cssRgb(colors.context),
+          colour: (i, weight) => cssRgb(colors.walk(chain, i, weight)),
+          scale,
+          width,
+          height,
+          slice,
+          ghost,
+        },
+      );
     }
     for (const el of layer.querySelectorAll<HTMLElement>(".mark[data-at]")) {
-      const [x, y] = project(JSON.parse(el.dataset.at!));
+      const [x, y, depth] = project(JSON.parse(el.dataset.at!));
+      el.hidden = !inSlice(depth, slice);
       el.style.transform = `translate(${x}px, ${y}px)`;
     }
   }
 
   function labels() {
-    const list = chains[state.chain];
+    const chain = activeChain();
+    const list = chains[chain];
     const mark = (r: Residue, label: string, kind: string) =>
-      `<div class="mark ${kind}" data-at="[${r.xyz}]"><i></i><span>${label}</span></div>`;
+      `<div class="mark ${kind}" data-at="[${r.xyz}]" hidden><i></i><span>${label}</span></div>`;
     const every = list.filter((r) => {
       const v = r.eu ?? Number(r.imgt);
       return v && v % 50 === 0;
     });
-    const cur = list[state.pos];
+    const cur =
+      list[
+        state.focus && "focusPos" in state.focus
+          ? state.focus.focusPos
+          : state.pos
+      ];
     const bond = cur.bond;
     const partner = bond && chains[bond.chain].find((r) => r.n === bond.n);
     layer.innerHTML = [
@@ -328,7 +460,7 @@ async function initViewer(
       partner && bond ? mark(partner, `↔ ${bond.label}`, "is-partner") : "",
       mark(cur, numberOf(cur), "is-cursor"),
     ].join("");
-    place();
+    canvas3d.requestDraw();
   }
 
   plugin.behaviors.interaction.click.subscribe(({ current }) => {
@@ -358,11 +490,13 @@ async function initViewer(
         return;
       const box = canvas.getBoundingClientRect();
       const pickable = ghost ? { [ghost]: chains[ghost] } : chains; // see-through chains do not take clicks
+      const { project, slice } = projector();
       const hit = nearest(
         pickable,
-        projector().project,
+        project,
         e.clientX - box.left,
         e.clientY - box.top,
+        slice,
       );
       if (hit) onPick(hit.chain, hit.i);
     },
@@ -372,14 +506,12 @@ async function initViewer(
   const camera = () => canvas3d.camera.getSnapshot();
   const aim = (offset: Vec3, up?: Vec3) => {
     const s = camera();
-    canvas3d.requestCameraReset({
-      durationMs: 0,
-      snapshot: {
-        ...s,
-        position: Vec3.add(Vec3(), s.target, offset),
-        up: up ?? s.up,
-      },
+    canvas3d.camera.transition.inTransition = false;
+    canvas3d.camera.setState({
+      position: Vec3.add(Vec3(), s.target, offset),
+      up: up ?? s.up,
     });
+    canvas3d.requestDraw();
   };
   function zoom(factor: number) {
     const s = camera();
@@ -433,12 +565,15 @@ async function initViewer(
   frame();
   await new Promise((done) => requestAnimationFrame(() => done(undefined)));
   const home = camera();
+  home.radius = home.radiusMax = canvas3d.boundingSphere.radius + 1;
+  canvas3d.camera.setState(home);
+  canvas3d.setProps({ camera: { manualReset: true } });
   canvas3d.didDraw.subscribe(place);
   resize.observe(host);
 
   // while zoomed in, the other chains turn see-through so they do not hide the domain
   let fading = Promise.resolve();
-  function fade(chain: ActiveChain | null) {
+  function fade(chain: Chain | null) {
     if (chain === ghost) return;
     ghost = chain;
     fading = fading.then(async () => {
@@ -461,70 +596,115 @@ async function initViewer(
     });
   }
 
-  // zoom on one domain, or back out (domain null), keeping the viewing direction the user chose
+  // Retain the user's viewing direction and move both clipping planes with the focus target.
   let focused: string | null = null;
-  function focus(chain: ActiveChain, domain: Domain | null) {
-    const key = domain && `${chain}:${domain}`;
-    if (key === focused) return false;
+  let depth = fullDepth;
+  function focus(
+    chain: ActiveChain,
+    targetFocus: FocusTarget | null,
+    nextDepth: number,
+  ) {
+    const key =
+      targetFocus &&
+      ("domain" in targetFocus
+        ? `${chain}:${targetFocus.domain}`
+        : `${targetFocus.chain}:${targetFocus.focusPos}`);
+    if (key === focused && nextDepth === depth) return;
+    const moved = key !== focused;
     focused = key;
-    fade(domain && chain);
+    depth = nextDepth;
     const now = camera();
     const scene = canvas3d.boundingSphere;
-    const sphere = domain && domainSphere(chains[chain], domain);
+    const sphere =
+      targetFocus &&
+      ("domain" in targetFocus
+        ? domainSphere(chains[chain], targetFocus.domain)
+        : residueSphere(chains[targetFocus.chain], targetFocus.focusPos));
     const target = sphere
       ? Vec3.create(...sphere.center)
       : Vec3.clone(home.target);
-    const full = Vec3.distance(home.position, home.target);
-    const distance = sphere
-      ? full * Math.min(1, sphere.radius / (scene.radius * 0.84))
-      : full;
-    const offset = Vec3.setMagnitude(
-      Vec3(),
-      Vec3.sub(Vec3(), now.position, now.target),
-      distance,
-    );
-    // clipping planes follow `radius`: keep the whole antibody inside them although the target moved
-    const radius = sphere
-      ? scene.radius + Vec3.distance(target, scene.center)
-      : home.radius;
-    canvas3d.requestCameraReset({
-      durationMs: matchMedia("(prefers-reduced-motion: reduce)").matches
-        ? 0
-        : 600,
-      snapshot: {
-        ...now,
-        target,
-        position: Vec3.add(Vec3(), target, offset),
-        radius,
-        radiusMax: Math.max(radius, home.radiusMax),
-      },
-    });
-    return true;
+    const sceneExtent = scene.radius + Vec3.distance(target, scene.center) + 1;
+    const radius = slabRadius(sceneExtent, sphere?.radius ?? 0, depth);
+    const planes = { radius, radiusMax: sceneExtent, clipFar: true };
+    if (moved) {
+      fade(
+        targetFocus && ("domain" in targetFocus ? chain : targetFocus.chain),
+      );
+      const full = Vec3.distance(home.position, home.target);
+      const distance = sphere
+        ? full * Math.min(1, sphere.radius / (scene.radius * 0.84))
+        : full;
+      const offset = Vec3.setMagnitude(
+        Vec3(),
+        Vec3.sub(Vec3(), now.position, now.target),
+        distance,
+      );
+      if (motion.matches) canvas3d.camera.transition.inTransition = false;
+      canvas3d.camera.setState(
+        {
+          ...planes,
+          target,
+          position: Vec3.add(Vec3(), target, offset),
+        },
+        motion.matches ? 0 : 600,
+      );
+    } else {
+      canvas3d.camera.setState(planes);
+    }
+    canvas3d.requestDraw();
+  }
+
+  function setProgress(next: number, force = false) {
+    const changed =
+      feather() === 0
+        ? Math.floor(next) !== Math.floor(progress)
+        : next !== progress;
+    progress = next;
+    if (force || (changed && !state.domain)) invalidate();
   }
 
   return {
     dispose,
     focus,
-    show(next: ViewerState) {
-      const mesh = next.rep === "line" ? shown : next.rep;
-      if (mesh !== shown) {
-        shown = mesh;
+    show(next: ViewerState, nextProgress: number) {
+      const previous = state;
+      state = next;
+      const repChanged = shown !== state.rep;
+      const modeChanged = previous.mode !== state.mode;
+      const targetChanged = previous.focus !== state.focus;
+      const coloursChanged =
+        repChanged ||
+        modeChanged ||
+        previous.chain !== next.chain ||
+        previous.domain !== next.domain ||
+        targetChanged;
+      if (repChanged) {
+        shown = state.rep;
+        canvas3d.setProps({ postprocessing: { enabled: shown !== "line" } });
         for (const [name, list] of Object.entries(reps))
           for (const r of list)
             setSubtreeVisibility(plugin.state.data, r.ref, name !== shown);
       }
-      state = { ...next };
-      palette();
-      if (state.rep === "line") trace.hidden = false;
-      labels();
-      if (state.rep !== "line") void recolour();
+      if (modeChanged) colors = palette();
+      trace.hidden = state.rep !== "line";
+      setProgress(nextProgress, coloursChanged);
+      if (
+        previous.chain !== next.chain ||
+        previous.pos !== next.pos ||
+        targetChanged ||
+        repChanged
+      )
+        labels();
     },
+    setProgress,
     zoom,
     reset: () => {
       focused = null;
+      depth = fullDepth;
       fade(null);
-      place();
-      canvas3d.requestCameraReset({ durationMs: 0, snapshot: home });
+      canvas3d.camera.transition.inTransition = false;
+      canvas3d.camera.setState(home);
+      canvas3d.requestDraw();
     },
   };
 }

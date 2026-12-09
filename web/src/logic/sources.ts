@@ -3,6 +3,10 @@ export const sources = {
     "IMGT",
     "https://www.imgt.org/IMGTScientificChart/Numbering/IMGTIGVLsuperfamily.html",
   ],
+  fr: [
+    "IMGT",
+    "https://www.imgt.org/IMGTScientificChart/Numbering/IMGTIGVLsuperfamily.html",
+  ],
   ss: ["PDB 1HZH", "https://www.rcsb.org/structure/1HZH"],
   fcrn: ["Shields 2001", "https://doi.org/10.1074/jbc.M009483200"],
   fcgr: ["Shields 2001", "https://doi.org/10.1074/jbc.M009483200"],

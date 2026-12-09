@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
-  chains,
   domains,
   isDomain,
   type ActiveChain,
@@ -9,6 +8,7 @@ import {
 } from "../data/types";
 import type { Mode } from "../theme";
 import type { createViewer } from "../viewer/viewer";
+import { fullDepth, minDepth } from "../viewer/focus";
 import { useWalk } from "../WalkProvider";
 import { Callout } from "./Callout";
 import "./Viewer3D.css";
@@ -23,11 +23,11 @@ const displays: Display[] = ["line", "cartoon", "surface"];
 
 export function Viewer3D({ mode }: { mode: Mode }) {
   const { t } = useTranslation();
-  const { state, dispatch } = useWalk();
-  const { chain, pos, rep, sel, follow, zoomed } = state;
+  const { state, dispatch, progress } = useWalk();
+  const { chain, pos, rep, sel, focus, depth } = state;
   const domain =
     isDomain(sel) && domains[chain].some((item) => item === sel) ? sel : null;
-  const focus = follow && zoomed ? chains[chain][pos].d : null;
+  const depthLabel = depth === fullDepth ? t("depthFull") : `${depth}%`;
   const host = useRef<HTMLDivElement>(null);
   const [viewer, setViewer] = useState<Viewer>();
   const [failed, setFailed] = useState(false);
@@ -75,12 +75,16 @@ export function Viewer3D({ mode }: { mode: Mode }) {
   }, [dispatch]);
 
   useEffect(() => {
-    viewer?.show({ chain, pos, rep, domain });
-  }, [viewer, mode, chain, pos, rep, domain]);
+    if (viewer) return progress.subscribe((value) => viewer.setProgress(value));
+  }, [viewer, progress]);
 
   useEffect(() => {
-    viewer?.focus(chain, focus);
-  }, [viewer, chain, focus]);
+    viewer?.show({ chain, pos, rep, domain, mode, focus }, progress.get());
+  }, [viewer, mode, chain, pos, rep, domain, focus, progress]);
+
+  useEffect(() => {
+    viewer?.focus(chain, focus, depth);
+  }, [viewer, chain, focus, depth]);
 
   return (
     <>
@@ -114,6 +118,25 @@ export function Viewer3D({ mode }: { mode: Mode }) {
           <i />
           <span>{t("cEnd")}</span>
         </span>
+        <div className="depth-ctl">
+          <label htmlFor="viewer-depth">{t("depth")}</label>
+          <input
+            id="viewer-depth"
+            type="range"
+            min={minDepth}
+            max={fullDepth}
+            value={depth}
+            aria-valuetext={depthLabel}
+            disabled={!viewer}
+            onChange={(event) =>
+              dispatch({
+                type: "depth",
+                depth: event.currentTarget.valueAsNumber,
+              })
+            }
+          />
+          <output htmlFor="viewer-depth">{depthLabel}</output>
+        </div>
         <div className="seg">
           <button
             type="button"

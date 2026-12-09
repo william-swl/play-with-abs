@@ -10,7 +10,7 @@ test("alignment selection updates the 3D cursor, ruler, card and share link", as
   await expect(site).toHaveAttribute("aria-pressed", "true");
   await expect(page).toHaveURL(/sel=eu409/);
   await expect(page).toHaveURL(/pos=419/);
-  await expect(page.getByRole("slider")).toHaveAttribute(
+  await expect(page.getByRole("slider", { name: "Residue" })).toHaveAttribute(
     "aria-valuetext",
     "EU 409",
   );

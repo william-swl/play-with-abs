@@ -1,15 +1,24 @@
 import type { Domain, Residue } from "../data/types";
 
-export function dwell(residue: Residue) {
-  return residue.bond || residue.sites?.length ? 900 : residue.cdr ? 160 : 50;
+export const speeds = [0.5, 1, 2, 4] as const;
+export type Speed = (typeof speeds)[number];
+export const baseRate = 20;
+export const washFeather = 12;
+
+export function advance(
+  progress: number,
+  ms: number,
+  speed: Speed,
+  end: number,
+) {
+  return Math.min(end, progress + (Math.max(0, ms) / 1000) * baseRate * speed);
 }
 
-export function delay(
-  previous: Residue | undefined,
-  next: Residue,
-  zoomed: boolean,
-) {
-  return Math.max(dwell(next), zoomed && previous?.d !== next.d ? 800 : 0);
+export function washWeight(index: number, progress: number, feather: number) {
+  if (index <= progress) return 1;
+  if (feather <= 0 || index >= progress + feather) return 0;
+  const t = 1 - (index - progress) / feather;
+  return t * t * (3 - 2 * t);
 }
 
 export function domainEnd(residues: Residue[], domain: Domain) {

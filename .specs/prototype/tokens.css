@@ -37,3 +37,21 @@
   --color-cdr: oklch(72% 0.17 350); --color-ss: oklch(86% 0.16 100); --color-fcrn: oklch(75% 0.13 170); --color-fx: oklch(70% 0.17 30); }
 :root[data-mode="light"] { --color-n: oklch(45% 0.16 255); --color-c: oklch(62% 0.15 65); --color-context: oklch(60% 0.012 70); --color-sugar: oklch(60% 0.12 340);
   --color-cdr: oklch(52% 0.2 350); --color-ss: oklch(62% 0.13 95); --color-fcrn: oklch(52% 0.11 170); --color-fx: oklch(55% 0.19 30); }
+
+/* Viewer palette and variable-framework annotations */
+:root {
+  --color-fr: oklch(78% 0.11 210);
+  --color-3d-n: oklch(76% 0.14 248);
+  --color-3d-c: oklch(85% 0.145 78);
+  --color-3d-unlit: oklch(64% 0.025 250);
+  --color-3d-context: oklch(72% 0.012 250);
+  --color-3d-sugar: oklch(80% 0.11 345);
+}
+:root[data-mode="light"] {
+  --color-fr: oklch(52% 0.12 210);
+  --color-3d-n: oklch(64% 0.14 248);
+  --color-3d-c: oklch(76% 0.14 72);
+  --color-3d-unlit: oklch(88% 0.012 85);
+  --color-3d-context: oklch(86% 0.01 80);
+  --color-3d-sugar: oklch(74% 0.11 345);
+}

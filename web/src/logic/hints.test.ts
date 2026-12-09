@@ -63,3 +63,24 @@ test("subclass comparisons show substitutions and absent residues on the heavy c
     false,
   );
 });
+
+test("adds the reference motif and source without masking a disulfide or revealing a CDR letter", () => {
+  for (const [chain, j, nearCdr2] of [
+    ["H", "vhJ", "vhCdr2"],
+    ["L", "vlJ", "vlCdr2"],
+  ] as const) {
+    const at = (imgt: string) => chains[chain].find((r) => r.imgt === imgt)!;
+    expect(hints(at("23"), chain).map((hint) => hint.kind)).toEqual([
+      "ss",
+      "fr",
+    ]);
+    expect(hints(at("52"), chain)[0]).toMatchObject({
+      source: "fr",
+      motif: nearCdr2,
+    });
+    expect(hints(at("89"), chain)[0]).toMatchObject({ motif: "hydrophobic89" });
+    expect(hints(at("120"), chain)[0]).toMatchObject({ motif: j });
+    expect(at("120").fr).toBeUndefined();
+    expect(hints(at("56"), chain).map((hint) => hint.kind)).not.toContain("fr");
+  }
+});

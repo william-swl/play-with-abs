@@ -40,6 +40,11 @@ export function Callout() {
         return (
           <div className="tip" data-kind={hint.kind} key={hint.source}>
             <b>{title}</b>
+            {hint.kind === "fr" && (
+              <code className="motif">
+                {t(`hint.fr.motifs.${hint.motif}.pattern`)}
+              </code>
+            )}
             <p>
               {body}{" "}
               <a href={url} aria-label={t("sourceName", { name })}>
