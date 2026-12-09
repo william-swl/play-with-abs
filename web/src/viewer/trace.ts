@@ -12,6 +12,8 @@ type TraceCanvas = Pick<
   | "lineCap"
   | "globalAlpha"
   | "beginPath"
+  | "arc"
+  | "fill"
   | "moveTo"
   | "lineTo"
   | "stroke"
@@ -26,6 +28,7 @@ type TraceState = {
 type TraceOptions = {
   paper: string;
   context: string;
+  cursor: string;
   colour: (index: number, weight: number) => string;
   width: number;
   height: number;
@@ -38,6 +41,22 @@ export type Slice = { back: number; front: number };
 
 export function inSlice(z: number, { back, front }: Slice) {
   return z >= back && z <= front;
+}
+
+function interpolate(from: Point, to: Point, t: number): Point {
+  return [
+    from[0] + (to[0] - from[0]) * t,
+    from[1] + (to[1] - from[1]) * t,
+    from[2] + (to[2] - from[2]) * t,
+  ];
+}
+
+function depthWeight(z: number, { back, front }: Slice) {
+  return Math.max(0, Math.min(1, (z - back) / (front - back)));
+}
+
+function traceWidth(near: number, scale: number, active: boolean) {
+  return (active ? 3.6 : 2) * (0.7 + 0.6 * near) * Math.sqrt(scale);
 }
 
 function clip(
@@ -54,11 +73,7 @@ function clip(
     if (inSlice(p[2], slice)) return p;
     const plane = p[2] < slice.back ? slice.back : slice.front;
     const t = (plane - a[2]) / (b[2] - a[2]);
-    return project([
-      from[0] + (to[0] - from[0]) * t,
-      from[1] + (to[1] - from[1]) * t,
-      from[2] + (to[2] - from[2]) * t,
-    ]);
+    return project(interpolate(from, to, t));
   };
   return [endpoint(a), endpoint(b)];
 }
@@ -68,7 +83,17 @@ export function drawTrace(
   chains: TraceChains,
   state: TraceState,
   project: Project,
-  { paper, context, colour, scale, width, height, slice, ghost }: TraceOptions,
+  {
+    paper,
+    context,
+    cursor,
+    colour,
+    scale,
+    width,
+    height,
+    slice,
+    ghost,
+  }: TraceOptions,
 ) {
   ctx.fillStyle = paper;
   ctx.fillRect(0, 0, width, height);
@@ -101,11 +126,8 @@ export function drawTrace(
   ctx.lineCap = "round";
   for (const s of segments) {
     const active = s.id === state.chain;
-    const near = Math.max(
-      0,
-      Math.min(1, (s.z - slice.back) / (slice.front - slice.back)),
-    );
-    const w = (active ? 3.6 : 2) * (0.7 + 0.6 * near) * Math.sqrt(scale);
+    const near = depthWeight(s.z, slice);
+    const w = traceWidth(near, scale, active);
     const line = (style: string, lineWidth: number, alpha: number) => {
       ctx.globalAlpha = alpha;
       ctx.strokeStyle = style;
@@ -136,6 +158,26 @@ export function drawTrace(
   }
   ctx.setLineDash([]);
   ctx.globalAlpha = 1;
+
+  const residues = chains[state.chain];
+  const i = Math.floor(state.progress);
+  const current = residues?.[i];
+  if (!current) return;
+  const next = residues[i + 1];
+  const xyz =
+    state.feather !== 0 && next
+      ? interpolate(current.xyz, next.xyz, state.progress - i)
+      : current.xyz;
+  const [x, y, z] = project(xyz);
+  if (!inSlice(z, slice)) return;
+  const radius = traceWidth(depthWeight(z, slice), scale, true) * 0.8;
+  ctx.beginPath();
+  ctx.arc(x, y, radius, 0, Math.PI * 2);
+  ctx.strokeStyle = paper;
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+  ctx.fillStyle = cursor;
+  ctx.fill();
 }
 
 // Pick the closest visible alpha carbon, with the front one winning a tie.

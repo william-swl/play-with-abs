@@ -48,8 +48,6 @@ export function WalkBar() {
   const { state, dispatch } = useWalk();
   const residues = chains[state.chain];
   const current = residues[state.pos];
-  const domainName = current.d === "hinge" ? t("hinge") : current.d;
-  const total = residues[residues.length - 1].n;
   const selected = selectedDifference(state.sel)?.d ?? state.sel;
 
   return (
@@ -88,25 +86,27 @@ export function WalkBar() {
         />
         <SiteLanes chain={state.chain} />
       </div>
-      <div className="status">
-        <p className="readout">
-          <strong>{numberOf(current)}</strong>
-          {t("separator")}
-          {domainName}
-          {t("separator")}
-          {current.fr ? (
-            <>
-              <b>{current.fr}</b>{" "}
-              <span className="fr-tag">{t("frameworkLetter")}</span>
-            </>
-          ) : current.aa ? (
-            <b>{current.aa}</b>
-          ) : (
-            t("noLetter")
-          )}
-          {t("separator")}
-          {t("residueCount", { n: current.n, total })}
-        </p>
+      <div className="walk-bottom">
+        <div className="letters" aria-hidden="true">
+          {Array.from({ length: 49 }, (_, i) => {
+            const r = residues[state.pos + i - 24];
+            return (
+              <span
+                key={i}
+                className={i === 24 ? "cur" : ""}
+                data-kind={
+                  r?.fr
+                    ? "fr"
+                    : r
+                      ? (kinds(r).find((kind) => kind !== "fr") ?? "")
+                      : ""
+                }
+              >
+                {r ? (r.aa ?? r.fr ?? "•") : ""}
+              </span>
+            );
+          })}
+        </div>
         <div className="status-actions">
           <button
             className="btn"
@@ -129,26 +129,6 @@ export function WalkBar() {
             ))}
           </div>
         </div>
-      </div>
-      <div className="letters" aria-hidden="true">
-        {Array.from({ length: 49 }, (_, i) => {
-          const r = residues[state.pos + i - 24];
-          return (
-            <span
-              key={i}
-              className={i === 24 ? "cur" : ""}
-              data-kind={
-                r?.fr
-                  ? "fr"
-                  : r
-                    ? (kinds(r).find((kind) => kind !== "fr") ?? "")
-                    : ""
-              }
-            >
-              {r ? (r.aa ?? r.fr ?? "•") : ""}
-            </span>
-          );
-        })}
       </div>
     </div>
   );

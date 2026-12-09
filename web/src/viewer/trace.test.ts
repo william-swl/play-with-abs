@@ -27,6 +27,7 @@ test("picks the closest visible residue and uses depth to break ties", () => {
 const options = {
   paper: "paper",
   context: "context",
+  cursor: "cursor",
   colour: (_index: number, weight: number) => String(weight),
   scale: 1,
   width: 100,
@@ -77,6 +78,51 @@ test("context lines are dimmer in the distance and become translucent during foc
   expect(strokes[2].alpha).toBeCloseTo(strokes[0].alpha * 0.35, 8);
 });
 
+test("draws a solid outlined cursor at the interpolated 3D point", () => {
+  const { ctx, dots } = record();
+  const perspective = ([x, y, z]: Point): Point => [x / (5 - z), y, z];
+  drawTrace(
+    ctx,
+    { H: [at(1, 0, -2), at(2, 40, 2)] },
+    { ...state, domain: "VH" },
+    perspective,
+    options,
+  );
+  expect(dots).toHaveLength(1);
+  expect(dots[0]).toMatchObject({
+    x: 4,
+    y: 0,
+    fill: "cursor",
+    outline: "paper",
+    alpha: 1,
+  });
+  expect(dots[0].radius).toBeCloseTo(2.88, 8);
+  expect(dots[0].outlineWidth).toBeCloseTo(2.5, 8);
+});
+
+test.each([
+  { progress: 0.9, feather: 0, x: 0 },
+  { progress: 1.25, feather: 0, x: 40 },
+  { progress: 2, feather: 1, x: 80 },
+])(
+  "lands on residue x=$x at progress=$progress, feather=$feather",
+  ({ progress, feather, x }) => {
+    const { ctx, dots } = record();
+    drawTrace(ctx, chains, { ...state, progress, feather }, project, options);
+    expect(dots.map((dot) => dot.x)).toEqual([x]);
+  },
+);
+
+test("clips the interpolated cursor independently of its visible segment", () => {
+  const { ctx, dots, strokes } = record();
+  const crossing = { H: [at(1, 0, -10), at(2, 40, 10)] };
+  drawTrace(ctx, crossing, { ...state, progress: 0.875 }, project, options);
+  expect(strokes).toHaveLength(2);
+  expect(dots).toHaveLength(0);
+  drawTrace(ctx, crossing, { ...state, progress: 0.75 }, project, options);
+  expect(dots.map((dot) => dot.x)).toEqual([30]);
+});
+
 type TraceCanvas = Parameters<typeof drawTrace>[0];
 function record() {
   let start = 0;
@@ -89,6 +135,16 @@ function record() {
     style: string;
     alpha: number;
   }[] = [];
+  const dots: {
+    x: number;
+    y: number;
+    radius: number;
+    fill: string;
+    outline: string;
+    outlineWidth: number;
+    alpha: number;
+  }[] = [];
+  let dot: (typeof dots)[number] | undefined;
   const noop = () => {};
   const ctx: TraceCanvas = {
     fillStyle: "",
@@ -97,7 +153,9 @@ function record() {
     lineCap: "round",
     globalAlpha: 1,
     fillRect: noop,
-    beginPath: noop,
+    beginPath() {
+      dot = undefined;
+    },
     moveTo(x) {
       start = x;
     },
@@ -107,7 +165,23 @@ function record() {
     setLineDash(d) {
       dash = Array.from(d);
     },
+    arc(x: number, y: number, radius: number) {
+      dot = { x, y, radius, fill: "", outline: "", outlineWidth: 0, alpha: 0 };
+    },
+    fill() {
+      if (!dot) throw new Error("Expected a circular path");
+      dots.push({
+        ...dot,
+        fill: String(this.fillStyle),
+        alpha: this.globalAlpha,
+      });
+    },
     stroke() {
+      if (dot) {
+        dot.outline = String(this.strokeStyle);
+        dot.outlineWidth = this.lineWidth;
+        return;
+      }
       strokes.push({
         start,
         end,
@@ -117,5 +191,5 @@ function record() {
       });
     },
   };
-  return { ctx, strokes };
+  return { ctx, strokes, dots };
 }

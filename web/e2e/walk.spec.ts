@@ -6,18 +6,27 @@ test("restores a shared chain, residue and display while the structure is unavai
   await page.route("**/igg1.cif", (route) => route.fulfill({ status: 503 }));
   await page.goto("./?chain=L&pos=135&rep=cartoon");
   const slider = page.getByRole("slider", { name: "Residue" });
-  await expect(slider).toHaveAttribute("aria-valuetext", "EU 134");
-  await expect(page.locator(".readout")).toHaveText(
-    "EU 134, CL, C, residue 135 of 215",
+  const readout = page.locator(".view .readout");
+  await expect(page.getByRole("alert")).toHaveText(
+    "The structure did not load.",
   );
+  await expect(slider).toHaveAttribute("aria-valuetext", "EU 134");
+  await expect(readout).toHaveText("EU 134 CL C residue 135 of 215");
+  await expect(page.locator(".walk .readout")).toHaveCount(0);
   await expect(
     page.getByRole("button", { name: "Cartoon", pressed: true }),
   ).toBeVisible();
   await expect(
     page.getByText(/EU 134 ↔ EU 194, within this domain/),
   ).toBeVisible();
+  const annotated = await readout.boundingBox();
+  const tip = await page.locator(".view .tip").boundingBox();
+  expect(tip!.y + tip!.height).toBeLessThan(annotated!.y);
   await slider.press("ArrowRight");
   await expect(slider).toHaveAttribute("aria-valuetext", "EU 135");
+  await expect(readout).toHaveText("EU 135 CL L residue 136 of 215");
+  await expect(page.locator(".view .tip")).toHaveCount(0);
+  expect(await readout.boundingBox()).toEqual(annotated);
   await expect(page).toHaveURL(/pos=136/);
 });
 
@@ -25,25 +34,72 @@ test("switches all three displays and keeps the selected residue", async ({
   page,
 }) => {
   test.setTimeout(60_000);
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("./?chain=H&pos=307");
+  await page.emulateMedia({ reducedMotion: "reduce", colorScheme: "dark" });
+  await page.addInitScript(() => {
+    // Detect a fresh mesh color upload without relying on lighting or screenshots.
+    const gl = WebGL2RenderingContext.prototype;
+    const upload = gl.texImage2D;
+    gl.texImage2D = function (...args: unknown[]) {
+      const pixels = args.at(-1);
+      if (pixels instanceof Uint8Array) {
+        for (let i = 0; i + 2 < pixels.length; i += 3) {
+          if (
+            pixels[i] === 254 &&
+            pixels[i + 1] === 18 &&
+            pixels[i + 2] === 167
+          ) {
+            document.documentElement.dataset.cursorUploaded = "true";
+            break;
+          }
+        }
+      }
+      Reflect.apply(upload, this, args);
+    };
+  });
+  await page.goto("./?chain=H&pos=22");
   const structure = page.getByRole("img", { name: /Rotatable IgG1 structure/ });
-  const retry = page.getByRole("button", { name: "Load again" });
-  await expect(structure.or(retry)).toBeVisible({ timeout: 45_000 });
+  await expect(structure).toBeVisible({ timeout: 45_000 });
   const trace = page.locator("canvas.trace");
-  const rendered = await structure.isVisible();
-  if (rendered) await expect(trace).toBeVisible();
+  const point = page.locator(".mark.surface-point");
+  const residue = page.getByRole("slider", { name: "Residue" });
+  const depth = page.getByRole("slider", { name: "Depth" });
+  await expect(trace).toBeVisible();
   for (const name of ["Cartoon", "Surface", "Line"]) {
     const display = page.getByRole("button", { name, exact: true });
     await display.click();
     await expect(display).toHaveAttribute("aria-pressed", "true");
-    await expect(page.getByRole("slider", { name: "Residue" })).toHaveAttribute(
-      "aria-valuetext",
-      "EU 297",
-    );
-    const visible = rendered && name === "Line";
-    if (visible) await expect(trace).toBeVisible();
+    await expect(residue).toHaveAttribute("aria-valuetext", "IMGT 23");
+    if (name === "Line") await expect(trace).toBeVisible();
     else await expect(trace).toBeHidden();
+    if (name === "Surface") {
+      await expect(point.locator("i")).toBeVisible();
+      await expect(point.locator("span")).toHaveCount(0);
+    } else {
+      await expect(point).toHaveCount(0);
+    }
+    await expect(page.locator(".mark.is-cursor")).toHaveCount(0);
+    await expect(page.locator(".mark.is-partner span")).toHaveText(
+      "↔ IMGT 104",
+    );
+    await expect(page.locator(".mark.is-end span")).toHaveText(["N", "C"]);
+    await expect(page.locator(".mark.is-tick").first()).toHaveText("IMGT 50");
+    if (name === "Surface") {
+      await residue.fill("0");
+      await depth.fill("15");
+      await expect(point).toHaveAttribute("hidden", "");
+      await depth.fill("100");
+      await expect(point.locator("i")).toBeVisible();
+      await residue.fill("21");
+      await expect(residue).toHaveAttribute("aria-valuetext", "IMGT 23");
+      await page.addStyleTag({
+        content: ':root[data-mode="light"] { --color-3d-cursor: #fe12a7; }',
+      });
+      await page.getByRole("button", { name: "Light", exact: true }).click();
+      await expect(page.locator("html")).toHaveAttribute(
+        "data-cursor-uploaded",
+        "true",
+      );
+    }
   }
 });
 
@@ -93,6 +149,8 @@ test("speed settings drive uniform progress and persist across reloads", async (
 test("shows human framework letters and both kinds of variable-region hints", async ({
   page,
 }) => {
+  await page.setViewportSize({ width: 1024, height: 800 });
+  await page.emulateMedia({ colorScheme: "dark" });
   await page.route("**/igg1.cif", (route) => route.fulfill({ status: 503 }));
   await page.goto("./?chain=H&pos=22");
   const residue = page.getByRole("slider", { name: "Residue" });
@@ -112,9 +170,26 @@ test("shows human framework letters and both kinds of variable-region hints", as
   );
 
   await page.goto("./?chain=L&pos=36");
-  await page.getByRole("button", { name: "中文" }).click();
-  await expect(page.locator(".readout")).toContainText("FR 参考");
-  await expect(page.locator(".tip[data-kind=fr] .motif")).toHaveText("WYQQ");
+  for (const [language, marker, light, dark] of [
+    ["EN", "FR reference", "Light", "Dark"],
+    ["中文", "FR 参考", "浅色", "深色"],
+  ]) {
+    await page.getByRole("button", { name: language, exact: true }).click();
+    for (const theme of [light, dark]) {
+      await page.getByRole("button", { name: theme, exact: true }).click();
+      await expect(page.locator(".readout")).toContainText(marker);
+      await expect(page.locator(".tip[data-kind=fr] .motif")).toHaveText(
+        "WYQQ",
+      );
+      const readout = (await page.locator(".readout").boundingBox())!;
+      const view = (await page.locator(".view").boundingBox())!;
+      expect(readout.x).toBeGreaterThan(view.x);
+      expect(readout.x + readout.width).toBeLessThan(view.x + view.width / 2);
+      expect(view.y + view.height - (readout.y + readout.height)).toBeCloseTo(
+        8,
+      );
+    }
+  }
 });
 
 test("depth cuts the scene and labels, and focus restores the correct depth", async ({
@@ -142,12 +217,34 @@ test("depth cuts the scene and labels, and focus restores the correct depth", as
   await page.getByRole("button", { name: "VH", exact: true }).click();
   await expect(depth).toHaveValue("60");
   await expect(residue).toHaveAttribute("aria-valuetext", "IMGT 128");
-  const cursor = page.locator(".mark.is-cursor");
-  await expect(cursor.locator("i")).toBeVisible();
-  const position = await cursor.evaluate((el) => {
-    const dot = el.querySelector("i")!.getBoundingClientRect();
-    return { x: dot.x + dot.width / 2, y: dot.y + dot.height / 2 };
-  });
+  const cursorPosition = () =>
+    trace.evaluate((canvas: HTMLCanvasElement) => {
+      const ctx = canvas.getContext("2d")!;
+      const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      const sample = document.createElement("canvas").getContext("2d")!;
+      sample.fillStyle =
+        getComputedStyle(canvas).getPropertyValue("--color-3d-cursor");
+      sample.fillRect(0, 0, 1, 1);
+      const [red, green, blue] = sample.getImageData(0, 0, 1, 1).data;
+      let n = 0;
+      let x = 0;
+      let y = 0;
+      for (let i = 0; i < data.length; i += 4) {
+        if (data[i] !== red || data[i + 1] !== green || data[i + 2] !== blue)
+          continue;
+        x += ((i / 4) % canvas.width) + 0.5;
+        y += Math.floor(i / 4 / canvas.width) + 0.5;
+        n++;
+      }
+      if (n === 0) return null;
+      const box = canvas.getBoundingClientRect();
+      return {
+        x: box.x + (x / n / canvas.width) * box.width,
+        y: box.y + (y / n / canvas.height) * box.height,
+      };
+    });
+  await expect.poll(cursorPosition).not.toBeNull();
+  const position = (await cursorPosition())!;
   await page.mouse.click(position.x, position.y);
   await expect(depth).toHaveValue("45");
   await expect(residue).toHaveAttribute("aria-valuetext", "IMGT 128");

@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { parse, wcagContrast } from "culori";
+import { displayable, parse, wcagContrast } from "culori";
 import { expect, test } from "vitest";
 
 const css = readFileSync(
@@ -48,3 +48,21 @@ test.each([
     ).toBeGreaterThanOrEqual(3);
   }
 });
+
+test.each([
+  { mode: "dark", tokens: dark, geometry: "3d-unlit" },
+  { mode: "light", tokens: light, geometry: "3d-n" },
+])(
+  "$mode cursor is displayable and contrasts with the scene",
+  ({ tokens, geometry }) => {
+    const cursor = parse(tokens.get("3d-cursor") ?? "");
+    expect(cursor).toBeDefined();
+    expect(displayable(cursor!)).toBe(true);
+    for (const background of ["paper", geometry]) {
+      expect(
+        wcagContrast(cursor!, tokens.get(background)!),
+        background,
+      ).toBeGreaterThanOrEqual(3);
+    }
+  },
+);
