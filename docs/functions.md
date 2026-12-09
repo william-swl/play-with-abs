@@ -1,13 +1,15 @@
-# IgG 亚型功能对比表
+**English** | [中文](zh/functions.md)
 
-## 来源与转录
+# IgG Subclass Function Comparison Table
 
-功能表沿用原型选取的项目，按 IgG1、IgG2、IgG3、IgG4 的列顺序，从原文 Table 1 转录 Fcγ 受体、C1q、FcRn、半衰期和血清 IgG 亚型占比。每行在 `data/ref/fc_functions.json` 记录来源。Fcγ 受体采用原表的定性结合强度，原表的单价缔合常数另列。加号越多表示该行相对结合或活性越强，减号表示未检出或很弱。 [Vidarsson 2014，Table 1](https://www.frontiersin.org/journals/immunology/articles/10.3389/fimmu.2014.00520/full#T1)
+## Sources and Transcription
 
-对照原型，定性结合和血清占比的转录值一致。半衰期保持原表的 IgG1 21 天与 IgG3 7 天或约 21 天，界面将 IgG3 简写为 `7–21` 并注明取决于同种异型。IgG3 的铰链长度、重链间二硫键数及 FcRn 结合也随同种异型变化。血清相对占比依次为 60%、32%、4%、4%。
+Following the entries selected in the prototype, the function table orders columns as IgG1, IgG2, IgG3, and IgG4 and transcribes Fcγ receptor binding, C1q binding, FcRn binding, serum half-life, and relative serum IgG abundance from Table 1 of [Vidarsson 2014, Table 1](https://www.frontiersin.org/journals/immunology/articles/10.3389/fimmu.2014.00520/full#T1). Each row records its citation in `data/ref/fc_functions.json`. Fcγ receptor rows use the qualitative binding scale from the source table (monovalent association constants appear separately in the paper). More plus signs indicate stronger relative binding or activity within a row; a minus sign indicates weak or undetected binding.
 
-## 计算与验证
+Transcribed qualitative ratings and serum percentages match the prototype. Half-life preserves the paper's 21 days for IgG1 and 7 days or ~21 days for IgG3; the UI abbreviates IgG3 as `7–21` with a note that half-life depends on allotype. IgG3 hinge length, inter-heavy disulfide count, and FcRn binding also vary by allotype. Relative serum shares are 60%, 32%, 4%, and 4%.
 
-铰链残基数取参考序列的铰链长度，重链间二硫键数使用管线计算的 `hhBonds`。四个亚型分别为 15/12/62/12 个残基和 2/4/11/2 条键。IgG2 表中四条键对应 A/A 构型。参考序列、边界和计数规则见 [编号与提示位点](features.md#亚型铰链和差异位点)。
+## Computed Rows and Validation
 
-`pipeline/src/abs_pipeline/functions.py` 验证每行有四个值和来源，值采用加号、减号、斜线分隔的强度、整数、范围或百分数。`export.py` 将计算行与原文行一起输出至 `web/src/data/igg.json`。已知答案和无效值用例见 `pipeline/tests/test_functions.py`，入库文件一致性见 `pipeline/tests/test_export.py::test_committed_files_are_current`。
+Hinge residue counts are derived from the reference hinge sequences, and inter-heavy disulfide counts use the pipeline-computed `hhBonds`: 15/12/62/12 residues and 2/4/11/2 bonds across IgG1–4 respectively (the IgG2 value of 4 corresponds to the A/A isoform). See [Numbering and Annotated Sites](features.md#subclass-hinges-and-difference-sites) for reference sequences, boundaries, and counting rules.
+
+`pipeline/src/abs_pipeline/functions.py` validates that every row has four values and a source, allowing plus/minus/slash qualitative ratings, integers, ranges, or percentages. `export.py` combines the computed rows with the transcribed rows when writing `web/src/data/igg.json`. Known-answer and invalid-input cases are tested in `pipeline/tests/test_functions.py`, and committed-file parity is checked by `pipeline/tests/test_export.py::test_committed_files_are_current`.

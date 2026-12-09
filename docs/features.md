@@ -1,99 +1,101 @@
-# 编号与提示位点
+**English** | [中文](zh/features.md)
 
-记录日期：2026-12-07。范围见 [`.specs/roadmap.md`](../.specs/roadmap.md)。实现：`pipeline/src/abs_pipeline/{imgt,features,subclasses}.py`。
+# Numbering and Annotated Sites
 
-## 编号
+Recorded: 2026-12-07. See [`.specs/roadmap.md`](../.specs/roadmap.md) for overall project scope. Implementation: `pipeline/src/abs_pipeline/{imgt,features,subclasses}.py`.
 
-| 区域 | 体系 | 规则 |
+## Numbering
+
+| Region | Scheme | Rule |
 |---|---|---|
-| VH、VL | IMGT | 用 [ANARCII](https://github.com/oxpig/ANARCII) 对 1HZH 全长链序列编号，插入位带字母（如 111A）。结果入库为 `data/ref/1HZH_imgt.json` |
-| 恒定区 | EU | 由保守锚点定位后顺序推算（`chains.py`） |
+| VH, VL | IMGT | Full-length 1HZH chain sequences are numbered with [ANARCII](https://github.com/oxpig/ANARCII); insertions carry suffix letters (e.g. `111A`). Output is committed as `data/ref/1HZH_imgt.json`. |
+| Constant regions | EU | Anchored on conserved motifs and incremented sequentially (`chains.py`). |
 
-重新生成 IMGT 编号：`cd pipeline && uv run --group numbering python -m abs_pipeline.imgt`。
-测试核对保守位：IMGT 23 为 Cys、41 为 Trp、104 为 Cys、118 为 Trp（VH）或 Phe（VL）。
+To regenerate IMGT numbering: `cd pipeline && uv run --group numbering python -m abs_pipeline.imgt`.
+Tests verify conserved anchors: IMGT 23 is Cys, 41 is Trp, 104 is Cys, and 118 is Trp (VH) or Phe (VL).
 
-## CDR
+## CDRs
 
-按 [IMGT 定义](https://www.imgt.org/IMGTScientificChart/Numbering/IMGTIGVLsuperfamily.html)：CDR1 = 27–38，CDR2 = 56–65，CDR3 = 105–117。
+Per the [IMGT definition](https://www.imgt.org/IMGTScientificChart/Numbering/IMGTIGVLsuperfamily.html): CDR1 = 27–38, CDR2 = 56–65, CDR3 = 105–117.
 
-## 功能位点（人 IgG1，EU，重链）
+## Functional Sites (Human IgG1, EU, Heavy Chain)
 
-| 类别 | 位点 | 来源 |
+| Category | Positions | Source |
 |---|---|---|
-| FcRn 结合 | 253、254、310、435、436 | [Shields 2001](https://doi.org/10.1074/jbc.M009483200)；253/310/435 另见 [PMC9568614](https://pmc.ncbi.nlm.nih.gov/articles/PMC9568614) |
-| Fcγ 受体结合 | 234–237、265、327、329 | [Shields 2001](https://doi.org/10.1074/jbc.M009483200) |
-| C1q 结合 | 270、322、329、331 | [Idusogie 2000](https://doi.org/10.4049/jimmunol.164.8.4178) |
-| N297 糖基化 | 297 | [Vidarsson 2014](https://pmc.ncbi.nlm.nih.gov/articles/PMC4202688/) |
+| FcRn binding | 253, 254, 310, 435, 436 | [Shields 2001](https://doi.org/10.1074/jbc.M009483200); 253/310/435 also in [PMC9568614](https://pmc.ncbi.nlm.nih.gov/articles/PMC9568614) |
+| Fcγ receptor binding | 234–237, 265, 327, 329 | [Shields 2001](https://doi.org/10.1074/jbc.M009483200) |
+| C1q binding | 270, 322, 329, 331 | [Idusogie 2000](https://doi.org/10.4049/jimmunol.164.8.4178) |
+| N297 glycosylation | 297 | [Vidarsson 2014](https://pmc.ncbi.nlm.nih.gov/articles/PMC4202688/) |
 
-这是**代表性位点，不是完整的接触面**。核对状态：Shields 2001 和 Idusogie 2000 的原文页面在整理时无法打开，位点依据检索摘要和二次引用核对，未逐一对照原文。位点按 IgG1 标注；其他亚型的结合强弱见页面的功能表。
+These are **representative sites, not complete contact interfaces**. Verification status: full-text pages for Shields 2001 and Idusogie 2000 could not be opened during curation; positions were cross-checked from abstracts and secondary citations and have not yet been verified line-by-line against the original papers. Positions are annotated for IgG1; relative binding across subclasses is shown in the site's function comparison table.
 
-## 二硫键
+## Disulfide Bonds
 
-| 链 | 配对 |
+| Chain | Pairings |
 |---|---|
-| 重链 | IMGT 23–104；EU 144–200、261–321、367–425（链内）；220 → 轻链 214；226、229 → 另一条重链同号 |
-| κ 轻链 | IMGT 23–104；EU 134–194（链内）；214 → 重链 220 |
+| Heavy chain | IMGT 23–104; EU 144–200, 261–321, 367–425 (intra-chain); 220 → light chain 214; 226, 229 → same position on the other heavy chain |
+| κ light chain | IMGT 23–104; EU 134–194 (intra-chain); 214 → heavy chain 220 |
 
-测试要求：文件里记录的每条二硫键都在上表中；上表比文件多出的只有 C229 一条。
+Test invariant: every disulfide recorded in 1HZH appears in the table above, and the only entry absent from the structure file is C229.
 
-## 行进提示
+## Walk Hints and Readout
 
-游标在 CDR 内时显示 IMGT 范围；位于二硫键的任一半胱氨酸时标注两端，并说明链内或链间连接。EU C229 的配对按参考 IgG1 显示，并注明 1HZH 未记录这条键。功能位点按上方表格标注，位于多个类别（如 EU 329）时各显示一条提示。轨道把 Fcγ、C1q 和糖基化归为“效应”。提示链接沿用上文对应来源。
+When the cursor is inside a CDR, the readout displays its IMGT range; on either cysteine of a disulfide bond, it shows both endpoints and whether the bond is intra-domain or inter-chain. EU C229 pairing is shown from the IgG1 reference with a note that 1HZH does not record this bond. Functional sites follow the table above, and residues belonging to multiple categories (such as EU 329) display one hint per category. The site lanes group Fcγ, C1q, and glycosylation under "Effector". Hint source links reuse the references listed above.
 
-3D 视图左下角始终显示当前残基的 IMGT 或 EU 编号、结构域、氨基酸字母或 FR 参考标记（其余可变区显示隐藏提示），以及 N 端起算序号和全链总数。加载中或结构加载失败时，读数仍随滑块更新。位点注释在固定读数栏上方叠放，内容超出可用高度时可滚动。序列条、镜头跟随和播放速率集中在播放栏底部。布局和回退状态见 `web/e2e/walk.spec.ts`。
+The lower-left corner of the 3D stage permanently shows the current residue's IMGT or EU number, domain, amino-acid letter or FR reference badge (other variable-region positions display a hidden-residue notice), and N-to-C residue index out of total chain length. While loading or if structure loading fails, the readout still tracks the slider. Site annotations stack above the pinned readout and scroll when taller than the available space. The sequence strip, camera follow toggle, and playback speed live along the bottom of the walk bar. Layout and fallback states are verified in `web/e2e/walk.spec.ts`.
 
-基准速度为每秒 20 个已建模残基。进度每帧增加 `经过秒数 × 20 × 速率`，速率为 0.5×、1×、2× 或 4×。读数取进度的整数部分。功能位点、CDR 和镜头切换都不暂停进度。到 C 端停止并恢复全貌。示例：重链序号 307 为 EU N297，显示糖基化提示；轻链序号 135 为 EU C134，显示与 EU C194 的域内键。测试见 `web/src/logic/{hints,walk}.test.ts` 与 `web/src/state.test.ts`。
+Base playback speed is 20 modeled residues per second. Progress advances each frame by `elapsed_seconds × 20 × speed`, with selectable rates of 0.5×, 1×, 2×, and 4×. The readout uses the integer floor of progress. Functional sites, CDRs, and camera transitions never pause playback; playback stops at the C-terminus and restores the full overview. Examples: heavy-chain residue index 307 is EU N297 and triggers the glycosylation hint; light-chain residue index 135 is EU C134 and shows its intra-domain bond to EU C194. Tests live in `web/src/logic/{hints,walk}.test.ts` and `web/src/state.test.ts`.
 
-## 可变区 Framework 保守位与边界 pattern
+## Variable-Region Framework Conserved Positions and Boundary Patterns
 
-按 [IMGT V-DOMAIN 编号](https://www.imgt.org/IMGTScientificChart/Numbering/IMGTIGVLsuperfamily.html) 定位结构锚点。C23 和 C104 形成域内二硫键，W41 参与疏水核心，89 保守的是疏水性质，序列条将 L 标为示例。118 是 J 区锚点，VH 通常为 W，Vκ 通常为 F，属于 118–121 的 J motif。
+Structural anchors follow [IMGT V-DOMAIN numbering](https://www.imgt.org/IMGTScientificChart/Numbering/IMGTIGVLsuperfamily.html). C23 and C104 form the intra-domain disulfide, W41 packs into the hydrophobic core, position 89 conserves hydrophobic character (illustrated with L on the sequence strip), and 118 is the J-region anchor—typically W in VH and F in Vκ—within the 118–121 J motif.
 
-下表使用人源 VH 和 Vκ 的框架示例。位点号沿用结构的 IMGT 对齐，示例来自 [人源 IGHV 对齐](https://www.imgt.org/IMGTrepertoire/Proteins/protein/human/IGH/IGHV/Hu_IGHVallgenes.html)、[人源 IGHV/IGKV/IGLV 胚系图谱](https://pubmed.ncbi.nlm.nih.gov/10575277/)、[IMGT 编号的 VH/Vκ 框架示例](https://www.imgt.org/IMGTrepertoire/GenesClinical/humanized/bevacizumab/bevacizumab_ProteinDisplay.html) 与 [IGKJ 对齐](https://www.imgt.org/IMGTrepertoire/Proteins/protein/human/IGK/IGKJ/Hu_IGKJallgenes.html)。
+The table below lists human VH and Vκ framework examples. Positions follow the structure's IMGT alignment, drawing from the [human IGHV alignment](https://www.imgt.org/IMGTrepertoire/Proteins/protein/human/IGH/IGHV/Hu_IGHVallgenes.html), [human IGHV/IGKV/IGLV germline map](https://pubmed.ncbi.nlm.nih.gov/10575277/), [IMGT-numbered VH/Vκ framework display](https://www.imgt.org/IMGTrepertoire/GenesClinical/humanized/bevacizumab/bevacizumab_ProteinDisplay.html), and [human IGKJ alignment](https://www.imgt.org/IMGTrepertoire/Proteins/protein/human/IGK/IGKJ/Hu_IGKJallgenes.html).
 
-| IMGT | VH 示例 | Vκ 示例 |
+| IMGT | VH example | Vκ example |
 | --- | --- | --- |
-| FR1 起始 | 1–4 QVQL / EVQL | 1–8 DIQMTQSP / EIVLTQSP |
+| FR1 start | 1–4 QVQL / EVQL | 1–8 DIQMTQSP / EIVLTQSP |
 | 23 | C23 | C23 |
 | 41–44 | WVRQ | WYQQ |
-| FR2 末段 | 50–54 LEWIG / LEWMG | 52–55 LLIY / LVIY |
+| FR2 end | 50–54 LEWIG / LEWMG | 52–55 LLIY / LVIY |
 | 75–80 | — | RFSGSG |
-| 89 | 疏水位，例 L | 疏水位，例 L |
+| 89 | hydrophobic, e.g. L | hydrophobic, e.g. L |
 | 102–104 | YYC | YYC |
 | 118–122 | WGxGT | FGxGT |
-| FR4 末段 | 125–128 TVSS | 123–127 KLEIK / KVEIK |
+| FR4 end | 125–128 TVSS | 123–127 KLEIK / KVEIK |
 
-字母只在教学清单列出的参考位点显示。变体字母保留圆点，例如 IMGT 120 的 `x`；CDR、插入位与其余可变区不填字母。导出字段 `fr` 记录参考字母，`motif` 记录提示键，`aa` 在可变区省略。测试见 `pipeline/tests/test_features.py::test_framework_examples`、`pipeline/tests/test_export.py::test_export_hides_model_letters_in_variable_domains` 与 `web/src/logic/hints.test.ts`。
+Letters appear only at the reference positions listed above. Variable positions keep a placeholder dot (such as `x` at IMGT 120); CDRs, insertions, and all other variable-region positions display no letter. The exported field `fr` stores the reference letter, `motif` stores the hint key, and `aa` is omitted in variable domains. Verified in `pipeline/tests/test_features.py::test_framework_examples`, `pipeline/tests/test_export.py::test_export_hides_model_letters_in_variable_domains`, and `web/src/logic/hints.test.ts`.
 
-## 3D 晕染与景深
+## 3D Wash Gradient and Depth Clipping
 
-按已建模残基的索引从 N 到 C 在 OKLab 中插值得到渐变色。游标前最多 12 个残基从渐变色过渡到未走过的灰色，混合权重为 `t²(3−2t)`，其中 `t = clamp(1 − (索引 − 进度) / 12, 0, 1)`。单步拖动保留过渡带。开启系统减少动态效果时，权重在当前残基之后直接归零。线条、卡通和表面共用此规则，测试见 `walk.test.ts`、`color.test.ts`、`trace.test.ts`。
+Modeled residues are colored along an N-to-C gradient interpolated in OKLab. Up to 12 residues ahead of the cursor blend from the gradient into unvisited gray using the smoothstep weight `t²(3 − 2t)`, where `t = clamp(1 − (index − progress) / 12, 0, 1)`. Single-step scrubbing preserves this transition band. When the OS `prefers-reduced-motion` setting is enabled, the weight drops directly to zero past the current residue. Line, cartoon, and surface modes all share this rule. Tests: `walk.test.ts`, `color.test.ts`, `trace.test.ts`.
 
-景深控制以相机目标为中心，前后对称裁切。最小半厚度为 4 Å 或焦点球半径的四分之一（取较大者，且不超过全景半厚度）。在 15% 到 100% 间按归一化深度值的平方插值到全景半厚度。结构域聚焦默认 60%，残基和差异位点默认 45%，退出聚焦恢复 100%。线条与标签使用 Mol* 同一组裁剪平面，超出切片的点不可选。测试见 `focus.test.ts`、`trace.test.ts`、`state.test.ts` 与 `e2e/walk.spec.ts`。
+Depth clipping slices symmetrically in front of and behind the camera target. Minimum half-thickness is `max(4 Å, focus_sphere_radius / 4)`, clamped not to exceed the full-view half-thickness. Between 15% and 100%, the normalized depth value is squared to interpolate up to the full-view half-thickness. Focusing a domain defaults to 60% depth, focusing a residue or difference site defaults to 45%, and leaving focus restores 100%. Lines and labels share the same clipping planes as Mol*, and points outside the slab cannot be picked. Tests: `focus.test.ts`, `trace.test.ts`, `state.test.ts`, and `e2e/walk.spec.ts`.
 
-- **线条**：取连续进度的小数部分作为相邻 α 碳坐标的线性插值权重，先在 3D 空间插值，再投影到画布。端点、选中残基聚焦和系统减少动态效果时落在对应整数残基。圆点半径是同一深度和缩放下活跃链线宽的 0.8 倍，外沿有 1.25 px 背景色细边。插值点在切片外时不绘制。
-- **卡通**：在 Mol* 飘带上为当前整数残基着色，高亮随几何一起受光、遮挡和裁剪。
-- **表面**：在 Mol* 分子表面上为归属当前残基的斑块着色，并在其 α 碳投影画无文字的 8 px 提示点。提示点可透过几何继续指示背面的位点，并与景深切片同步隐藏。
+- **Line**: uses the fractional part of continuous progress to linearly interpolate between adjacent α-carbon positions in 3D space before projecting onto the canvas. At chain endpoints, focused residue selections, or under reduced motion, the cursor snaps to the integer residue. Dot radius is 0.8× the active chain's stroke width at the same depth and zoom, outlined with a 1.25 px background-colored halo. No dot is drawn when the interpolated point lies outside the clipping slab.
+- **Cartoon**: highlights the current integer residue directly on the Mol* ribbon so it receives scene lighting, occlusion, and clipping with the mesh.
+- **Surface**: highlights the surface patch belonging to the current residue in Mol* and overlays an unlabeled 8 px marker dot at its projected α-carbon so back-facing sites remain visible through geometry while still hiding when clipped.
 
-三种游标共享深浅主题的 `--color-3d-cursor`，二硫键配对、链的 N/C 端与 50 倍数刻度继续显示。卡通和表面在残基或主题变化时更新颜色并同步到 WebGL。测试见 `trace.test.ts`（插值、实心点与裁剪）、`contrast.test.ts`（主题颜色）和 `e2e/walk.spec.ts`（模式、标签、点击聚焦和网格换色）。
+All three cursors share `--color-3d-cursor` for light and dark themes, while disulfide pairings, N/C termini, and every-50th-residue ticks remain visible. Cartoon and surface meshes refresh colors and sync to WebGL whenever the active residue or theme changes. Tests: `trace.test.ts` (interpolation, dot, and clipping), `contrast.test.ts` (theme colors), and `e2e/walk.spec.ts` (modes, labels, click focus, and mesh recoloring).
 
-## 结构域与铰链边界
+## Domain and Hinge Boundaries
 
-按 [IMGT 可变区编号](https://www.imgt.org/IMGTScientificChart/Numbering/IMGTIGVLsuperfamily.html) 与 EU 恒定区编号划分，保守序列锚点见 `pipeline/src/abs_pipeline/chains.py`。1HZH 重链 H 的 VH 末端为 IMGT 128，CH1 为 EU 118–215、铰链为 EU 216–230、CH2 为 EU 231–340、CH3 为 EU 341–447。轻链 L 的 VL 末端为 IMGT 127，Cκ 为 EU 108–214。H 链上 CH1、铰链、CH2、CH3 首位的 N 端顺序号依次为 128、226、241、351；L 链 Cκ 从序号 109 开始。测试见 `pipeline/tests/test_export.py::test_exported_domain_boundaries`。
+Boundaries follow [IMGT variable-domain numbering](https://www.imgt.org/IMGTScientificChart/Numbering/IMGTIGVLsuperfamily.html) and EU constant-region numbering using conserved sequence anchors in `pipeline/src/abs_pipeline/chains.py`. On 1HZH heavy chain H, VH ends at IMGT 128, CH1 spans EU 118–215, the hinge spans EU 216–230, CH2 spans EU 231–340, and CH3 spans EU 341–447. On light chain L, VL ends at IMGT 127 and Cκ spans EU 108–214. N-terminal residue indices on chain H for the starts of CH1, hinge, CH2, and CH3 are 128, 226, 241, and 351; Cκ on chain L starts at index 109. Verified in `pipeline/tests/test_export.py::test_exported_domain_boundaries`.
 
-## IgG2 二硫键异构体
+## IgG2 Disulfide Isoforms
 
-A（A/A）两侧都有直接的轻链–重链二硫键，铰链含四条重链间键。A/B 的一侧、B（B/B）的两侧改为 Fab 与上铰链相连，分别保留三条、两条重链间键。图只表示连接类别和受影响的侧数，具体半胱氨酸配对以原文为准。示例：A/B 保留一侧直接 H–L 键，另一侧画两条连向上铰链的线。来源：[Wypych 2008](https://pubmed.ncbi.nlm.nih.gov/18339624/)、[Dillon 2008](https://pubmed.ncbi.nlm.nih.gov/18339626/)。测试见 `web/src/logic/diagram.test.ts`。
+In isoform A (A/A), both Fab arms form direct light-to-heavy disulfide bonds and the hinge contains four inter-heavy bonds. In A/B (one arm) and B (B/B, both arms), Fab disulfides link to the upper hinge instead, leaving three and two inter-heavy bonds respectively. The schematic depicts connection topology and the number of shifted arms; consult the primary papers for exact cysteine pairings. Example: A/B retains one direct H–L bond on one side and draws two connections into the upper hinge on the other. Sources: [Wypych 2008](https://pubmed.ncbi.nlm.nih.gov/18339624/), [Dillon 2008](https://pubmed.ncbi.nlm.nih.gov/18339626/). Tests: `web/src/logic/diagram.test.ts`.
 
-## IgG4 换臂示意
+## IgG4 Fab-Arm Exchange Schematic
 
-交换前：两条重链间二硫键（C226、C229）。半分子：同一条链的 C226 与 C229 成链内键，链间无键。交换后：与另一个 IgG4 的半分子组合，重链间二硫键型与交换前相同。S228 使链内键容易形成，R409 使 CH3 间作用变弱。来源：[Vidarsson 2014](https://pmc.ncbi.nlm.nih.gov/articles/PMC4202688/)。图为示意。测试见 `web/src/logic/diagram.test.ts`。
+Before exchange: two inter-heavy disulfide bonds (C226, C229). Half-molecule: C226 and C229 form an intra-chain disulfide within each heavy chain, leaving no inter-heavy bonds. After exchange: recombination with a half-molecule from another IgG4 restores the same inter-heavy bond pattern as before exchange. S228 facilitates intra-chain bond formation, and R409 weakens CH3–CH3 association. Source: [Vidarsson 2014](https://pmc.ncbi.nlm.nih.gov/articles/PMC4202688/). The diagram is schematic. Tests: `web/src/logic/diagram.test.ts`.
 
-## 亚型铰链和差异位点
+## Subclass Hinges and Difference Sites
 
-铰链是 UniProt 序列中 CH1（98 个残基）之后、EU 231 之前的一段。差异位点是铰链以外、IGHG1–4 与 IgG1 REM 之间不全相同的 EU 位置。重链间二硫键数取参考铰链的 Cys 数，IgG1 扣除连轻链的 C220，得 2/4/11/2（IgG2 对应 A/A）。示意图中铰链高度使用 `14 + 1.7 × 残基数`，保留长短顺序并压缩比例。选其他亚型时，只在重链游标的 EU 位点给出与 IgG1 参考序列的差异，例如 IgG4 K409→R 或 IgG2 缺失 G236；3D 仍采用 1HZH。测试见 `pipeline/tests/test_export.py`、`web/src/logic/diagram.test.ts` 和 `web/src/logic/hints.test.ts`。
+The hinge is the UniProt segment following CH1 (98 residues) and preceding EU 231. Difference sites are EU positions outside the hinge where IGHG1–4 and the IgG1 REM allotype are not all identical. Inter-heavy disulfide counts equal the number of cysteines in the reference hinge minus C220 (light-chain pairing) for IgG1, giving 2/4/11/2 (with IgG2 representing the A/A isoform). Schematic hinge height is `14 + 1.7 × residue_count`, preserving length order while compressing scale. When another subclass is selected, heavy-chain cursor hints report differences against the IgG1 reference at that EU position—for example IgG4 K409→R or the IgG2 deletion at G236—while the 3D view continues displaying 1HZH. Tests: `pipeline/tests/test_export.py`, `web/src/logic/diagram.test.ts`, and `web/src/logic/hints.test.ts`.
 
-差异对齐沿用管线的 EU 结构域边界，按 CH1、CH2、CH3 分组。每列显示 IgG1（KDL 参考）、IgG2–4 与 IgG1 REM，与 KDL 不同处着色，缺失残基以减号表示。示例：EU 131 属于 CH1、IgG2 缺失的 EU 236 属于 CH2、EU 409 属于 CH3。点击一列后把重链游标定位到 1HZH 的同一 EU 编号，保留当前比较亚型。测试见 `pipeline/tests/test_export.py::test_difference_groups_use_eu_domain_boundaries` 和 `web/e2e/comparison.spec.ts`。
+The difference alignment reuses the pipeline's EU domain boundaries to group columns into CH1, CH2, and CH3. Each column displays IgG1 (KDL reference), IgG2–4, and IgG1 REM, highlighting residues that differ from KDL and marking deletions with a hyphen. Examples: EU 131 belongs to CH1, the IgG2 deletion at EU 236 belongs to CH2, and EU 409 belongs to CH3. Clicking a column moves the heavy-chain cursor to that EU position on 1HZH while keeping the active subclass selection. Tests: `pipeline/tests/test_export.py::test_difference_groups_use_eu_domain_boundaries` and `web/e2e/comparison.spec.ts`.
 
-## 页面数据
+## Exported Site Data
 
-在 `pipeline/` 下运行 `uv run python -m abs_pipeline.export`，生成 `web/src/data/igg.json`（残基、编号、位点、铰链及亚型差异）和 `web/public/igg1.cif`（重新定向的 1HZH 坐标，Fc 在下、Fab 分列两侧）。两份文件分别采用纯 JSON 和 mmCIF 格式。`test_export.py::test_committed_files_are_current` 逐文件对比入库内容与管线输出。
+Running `uv run python -m abs_pipeline.export` inside `pipeline/` generates `web/src/data/igg.json` (per-residue numbering, domains, sites, disulfides, hinges, subclass differences, Cκ/Cλ sequences, and function table) and `web/public/igg1.cif` (reoriented 1HZH coordinates with Fc at the bottom and Fab arms left and right). The two outputs are plain JSON and mmCIF respectively. `test_export.py::test_committed_files_are_current` verifies byte-for-byte that the committed files match fresh pipeline output.

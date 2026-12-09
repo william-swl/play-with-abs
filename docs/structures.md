@@ -1,26 +1,28 @@
-# 结构清单（v1）
+**English** | [中文](zh/structures.md)
 
-记录日期：2026-12-07。范围见 [`.specs/roadmap.md`](../.specs/roadmap.md)。
+# Structure Inventory (v1)
 
-## 唯一结构：1HZH
+Recorded: 2026-12-07. See [`.specs/roadmap.md`](../.specs/roadmap.md) for overall project scope.
 
-| PDB | 内容 | 分辨率 | 用途 |
+## Sole Structure: 1HZH
+
+| PDB | Contents | Resolution | Role |
 |---|---|---|---|
-| [1HZH](https://www.rcsb.org/structure/1HZH) | 完整人 IgG1κ | 2.7 Å | 首屏主视图：看链的走向和位点在整个 IgG 上的位置 |
+| [1HZH](https://www.rcsb.org/structure/1HZH) | Intact human IgG1κ | 2.7 Å | Primary above-the-fold 3D view: trace chain topology and locate sites across the full IgG |
 
-选它的理由：被广泛引用的完整人 IgG1 晶体结构，带铰链和 N297 糖链。[Saphire 2001, Science, PMID 11498595](https://pubmed.ncbi.nlm.nih.gov/11498595/)
+Why 1HZH: a widely cited crystal structure of an intact human IgG1 including the hinge and N297 glycans ([Saphire 2001, Science, PMID 11498595](https://pubmed.ncbi.nlm.nih.gov/11498595/)).
 
-## 使用时要知道的事实
+## Key Facts When Using 1HZH
 
-- 链：重链 H、K，轻链 L、M。
-- 重链 H 没有缺失残基。重链 K 缺 EU 132–138 和 223–225，C 端只建到 EU 444。缺口画虚线，不建模。
-- 与 UniProt P01857 的差异：恒定区只有 EU 215（结构为 A，UniProt 为 V）。同种异型为 KDL 型（K214/D356/L358）。UniProt 主序列是膜结合型，比较时按分泌型在 EU 446–447 处以 GK 结束。
-- 铰链二硫键：文件只记录了 C226–C226；IgG1 的第二条（C229–C229）页面按序列知识给出，并注明结构未记录。
-- N297 糖链：一条链为 G1F，另一条未建出岩藻糖。
-- 这是 IgG1 的结构。显示其他亚型时只按 EU 编号标出对应位置，不代表它们的真实空间形态。
-- 可变区来自一个具体抗体。界面隐藏 1HZH 对应的抗体名、可变区残基身份与体细胞突变；序列条和读数仅在指定 IMGT 位置显示独立的人源 VH/Vκ 框架参考字母。标注规则见 [Framework 保守位与边界 pattern](features.md#可变区-framework-保守位与边界-pattern)。卡通模式不画侧链，表面外形由全部原子决定。
-- 页面读取的坐标由管线导出：去掉水和文件元数据，旋转到 Fc 朝下、两臂分居左右。
+- Chains: heavy chains H and K, light chains L and M.
+- Heavy chain H has no missing residues. Heavy chain K lacks EU 132–138 and 223–225, and its C-terminus is modeled only through EU 444. Gaps are drawn as dashed segments without modeling missing coordinates.
+- Differences from UniProt P01857: in the constant region, only EU 215 differs (A in 1HZH vs. V in UniProt). The allotype is KDL (K214/D356/L358). Because the canonical UniProt entry represents the membrane-bound isoform, comparisons use the secreted C-terminus ending in GK at EU 446–447.
+- Hinge disulfides: the deposition records only C226–C226; the second IgG1 inter-heavy disulfide (C229–C229) is shown from sequence knowledge with a note that 1HZH does not record it.
+- N297 glycans: one chain carries G1F, while the other lacks modeled fucose.
+- This is an IgG1 structure. When another subclass is selected, positions are mapped by EU numbering onto 1HZH rather than representing that subclass's native 3D conformation.
+- The variable regions belong to a specific antibody. The UI hides the antibody name, 1HZH variable-region residue identities, and somatic mutations; the sequence strip and readout show independent human VH/Vκ framework reference letters only at designated IMGT positions. See [Framework conserved positions and boundary patterns](features.md#variable-region-framework-conserved-positions-and-boundary-patterns). Cartoon mode hides side chains; molecular surface geometry is computed from all atoms.
+- Coordinates loaded by the site are exported by the offline pipeline: waters and deposition metadata are stripped, and the model is rotated so that Fc sits at the bottom with the two Fab arms extending left and right.
 
-## 对应测试
+## Corresponding Tests
 
-以上事实和 EU 编号的已知答案由 `pipeline/tests/test_1hzh.py` 核对。
+The facts above and known-answer EU numbering checks are verified in `pipeline/tests/test_1hzh.py`.
