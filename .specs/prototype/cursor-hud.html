@@ -1,0 +1,421 @@
+<!doctype html>
+<html lang="en" data-mode="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3D cursor and residue readout</title>
+<link rel="stylesheet" href="./app.css">
+<style>
+  .bar { height: auto; min-height: 56px; flex-wrap: wrap; gap: var(--space-xs); padding: var(--space-xs) var(--space-md); }
+  .bar h1 { max-width: none; }
+  .bar > .seg { display: inline-flex; }
+  .bar > .btn { display: inline-block; }
+  main { max-width: var(--container); margin-inline: auto; padding: var(--space-md); }
+  .preview-controls { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs); margin-bottom: var(--space-sm); }
+  label { color: var(--color-ink-2); font-size: var(--text-sm); }
+  select.btn { padding-inline-end: var(--space-xs); }
+  .preview { border: var(--rule-hair) solid var(--color-rule); border-radius: var(--radius-card); overflow: hidden; }
+  .tools { justify-content: flex-start; gap: var(--space-xs) var(--space-md); border-bottom: var(--rule-hair) solid var(--color-rule); }
+  .legend { margin-inline-end: auto; }
+  .legend i { background: linear-gradient(90deg in oklab, var(--color-3d-n), var(--color-3d-c)); }
+  .depth-ctl { display: flex; align-items: center; gap: var(--space-xs); min-height: 32px; }
+  .depth-ctl input { width: var(--space-2xl); margin: 0; }
+  .depth-ctl output { min-width: var(--space-xl); color: var(--color-ink-2); font: var(--text-xs) var(--font-outlier); }
+  .view { height: clamp(360px, 58svh, 550px); isolation: isolate; }
+  .view canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .mark.surface-point i { width: 8px; height: 8px; background: var(--color-3d-cursor); border: var(--rule-hair) solid var(--color-paper); }
+  .callout {
+    bottom: var(--space-xs);
+    left: var(--space-sm);
+    width: clamp(15rem, calc(50% - 2 * var(--space-sm)), 20rem);
+    max-width: calc(100% - 2 * var(--space-sm));
+    max-height: calc(100% - 2 * var(--space-xs));
+    grid-template-rows: minmax(0, auto) auto;
+    pointer-events: none;
+  }
+  .tips { min-height: 0; overflow-y: auto; display: grid; gap: var(--space-2xs); }
+  .tip { pointer-events: auto; }
+  .tip p { max-width: none; }
+  .motif, .fr-tag {
+    display: inline-block;
+    padding-inline: var(--space-2xs);
+    border: var(--rule-hair) solid var(--color-fr);
+    border-radius: var(--radius-pill);
+    color: var(--color-ink);
+    font-size: var(--text-xs);
+  }
+  .motif { margin-inline-start: var(--space-2xs); font-family: var(--font-outlier); }
+  .readout {
+    grid-row: 2;
+    padding: var(--space-2xs) var(--space-xs);
+    border: var(--rule-hair) solid var(--color-rule);
+    border-radius: var(--radius-pill);
+    background: var(--color-paper-2);
+    font-variant-numeric: tabular-nums;
+  }
+  .readout-main { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-xs); }
+  .readout-main > span { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2xs); }
+  .residue-count { display: block; color: var(--color-muted); font-size: var(--text-xs); }
+  .walk { grid-template-columns: auto minmax(0, 1fr); }
+  .ruler button { min-width: 0; }
+  .walk-bottom { grid-column: 1 / -1; display: flex; align-items: center; gap: var(--space-xs) var(--space-sm); }
+  .letters { flex: 1; min-width: 0; }
+  .status-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-xs); }
+  .speed button { min-height: 28px; padding-inline: var(--space-xs); font: var(--text-xs) var(--font-outlier); }
+  .note { margin-top: var(--space-xs); color: var(--color-muted); font-size: var(--text-xs); }
+  @media (max-width: 520px) {
+    .view { height: 390px; }
+    .seg button { padding-inline: var(--space-xs); }
+    .play { min-width: 0; }
+    .walk-bottom { flex-direction: column; align-items: stretch; }
+  }
+</style>
+</head>
+<body>
+<header class="bar">
+  <h1 data-t="title">3D cursor and residue readout</h1>
+  <div class="seg" role="group" data-aria="language">
+    <button type="button" data-lang="en" aria-pressed="true">EN</button>
+    <button type="button" data-lang="zh" aria-pressed="false">中文</button>
+  </div>
+  <button class="btn" type="button" id="theme">Light</button>
+</header>
+<main>
+  <div class="preview-controls">
+    <label for="example" data-t="example">Preview state</label>
+    <select id="example" class="btn">
+      <option value="ordinary" data-t="ordinary">Ordinary residue</option>
+      <option value="annotated" data-t="annotated">Single annotation</option>
+      <option value="multiple" data-t="multiple">Multiple annotations</option>
+      <option value="framework" data-t="framework">FR reference</option>
+      <option value="variable" data-t="variable">Variable residue</option>
+      <option value="failed" data-t="failed">3D load failure</option>
+    </select>
+  </div>
+  <div class="preview">
+    <div class="tools">
+      <div class="seg" role="group" data-aria="display">
+        <button type="button" data-rep="line" data-t="line" aria-pressed="false">Line</button>
+        <button type="button" data-rep="cartoon" data-t="cartoon" aria-pressed="true">Cartoon</button>
+        <button type="button" data-rep="surface" data-t="surface" aria-pressed="false">Surface</button>
+      </div>
+      <span class="legend" aria-hidden="true">N<i></i>C</span>
+      <button class="btn" id="rotate" type="button" aria-pressed="false" data-t="reverse">Reverse view</button>
+      <div class="depth-ctl">
+        <label for="depth" data-t="depth">Depth</label>
+        <input id="depth" type="range" min="15" max="100" value="100">
+        <output id="depth-value" for="depth">Full</output>
+      </div>
+    </div>
+    <div class="view">
+      <canvas id="model" aria-hidden="true"></canvas>
+      <div class="marks" aria-hidden="true"></div>
+      <div class="over" id="failure" role="status" hidden><p data-t="error">The structure did not load.</p></div>
+      <div class="callout">
+        <div class="tips" aria-live="polite"></div>
+        <p class="readout">
+          <span class="readout-main">
+            <strong id="number"></strong><span id="domain"></span>
+            <span><b id="letter"></b><span class="fr-tag" data-t="framework" hidden>FR reference</span><span id="hidden-letter" data-t="noLetter" hidden>variable-region residue not shown</span></span>
+          </span>
+          <span class="residue-count" id="count"></span>
+        </p>
+      </div>
+    </div>
+    <div class="walk">
+      <button class="btn play" id="play" type="button" data-t="play">Play</button>
+      <div class="track">
+        <div class="ruler"></div>
+        <input id="position" type="range" min="0" step="1" data-aria="residue">
+      </div>
+      <div class="walk-bottom">
+        <div class="letters" aria-hidden="true"></div>
+        <div class="status-actions">
+          <button class="btn" id="follow" type="button" aria-pressed="true" data-t="follow">Follow camera</button>
+          <div class="seg speed" role="group" data-aria="speed">
+            <button type="button" data-speed="0.5" aria-pressed="false">0.5×</button>
+            <button type="button" data-speed="1" aria-pressed="true">1×</button>
+            <button type="button" data-speed="2" aria-pressed="false">2×</button>
+            <button type="button" data-speed="4" aria-pressed="false">4×</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p class="note" data-t="note">Illustrative rendering from IgG1 backbone coordinates.</p>
+</main>
+<script src="./data.js"></script>
+<script>
+  const copy = {
+    en: {
+      title: "3D cursor and residue readout", language: "Language", light: "Light", dark: "Dark",
+      example: "Preview state", ordinary: "Ordinary residue", annotated: "Single annotation",
+      multiple: "Multiple annotations", framework: "FR reference", variable: "Variable residue", failed: "3D load failure",
+      display: "Display mode", line: "Line", cartoon: "Cartoon", surface: "Surface", reverse: "Reverse view",
+      depth: "Depth", full: "Full", error: "The structure did not load.", residue: "Residue", hinge: "Hinge",
+      noLetter: "variable-region residue not shown", count: (n, total) => `residue ${n} of ${total}`,
+      play: "Play", pause: "Pause", follow: "Follow camera", speed: "Playback speed",
+      fcrn: "FcRn binding site", fcrnBody: "Binds at pH 6 and releases at pH 7.4, which sets half-life.",
+      diff: "Differs in this subclass", diffBody: "IgG1 H → IgG3 R", fr: "Framework reference",
+      frBody: "W41 contributes to the Ig-fold core. WVRQ is one human VH example in FR2 after CDR1.",
+      cdrBody: "Loop that contacts antigen.", ss: "Disulfide bond",
+      note: "Illustrative rendering from IgG1 backbone coordinates.",
+    },
+    zh: {
+      title: "3D 游标与残基读数", language: "语言", light: "浅色", dark: "深色",
+      example: "预览状态", ordinary: "普通残基", annotated: "单条注释",
+      multiple: "多条注释", framework: "FR 参考", variable: "可变区残基", failed: "3D 加载失败",
+      display: "显示模式", line: "线条", cartoon: "卡通", surface: "表面", reverse: "反向视图",
+      depth: "景深", full: "全深度", error: "结构加载失败。", residue: "残基", hinge: "铰链",
+      noLetter: "可变区残基不显示", count: (n, total) => `第 ${n} / ${total} 个残基`,
+      play: "播放", pause: "暂停", follow: "镜头跟随", speed: "播放速度",
+      fcrn: "FcRn 结合位点", fcrnBody: "pH 6 时结合、pH 7.4 时释放，决定半衰期。",
+      diff: "本亚型此处不同", diffBody: "IgG1 H → IgG3 R", fr: "框架区参考",
+      frBody: "W41 参与构成 Ig 折叠核心。WVRQ 是 CDR1 后人源 VH FR2 的一种示例。",
+      cdrBody: "接触抗原的环。", ss: "二硫键",
+      note: "依据 IgG1 主链坐标绘制的视觉示意。",
+    },
+  };
+  const { chains } = window.DATA;
+  const residues = chains.H;
+  const examples = { ordinary: 434, annotated: 436, multiple: 435, framework: 41, variable: 45, failed: 434 };
+  const $ = (selector) => document.querySelector(selector);
+  const position = $("#position");
+  const canvas = $("#model");
+  const ctx = canvas.getContext("2d");
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  const numberOf = (r) => r.eu === undefined ? `IMGT ${r.imgt}` : `EU ${r.eu}`;
+  const stop = () => { cancelAnimationFrame(frame); frame = 0; };
+  const state = { lang: "en", theme: "dark", rep: "cartoon", example: "ordinary", speed: 1, follow: true, reversed: false };
+  let progress = residues.findIndex((r) => r.eu === examples.ordinary);
+  let domain = residues[progress].d;
+  let frame = 0;
+  let last = 0;
+  position.max = residues.length - 1;
+  for (const d of ["VH", "CH1", "hinge", "CH2", "CH3"]) {
+    const start = residues.findIndex((r) => r.d === d);
+    const button = document.createElement("button");
+    button.type = "button";
+    button.dataset.domain = d;
+    button.style.flex = residues.filter((r) => r.d === d).length;
+    button.onclick = () => { stop(); progress = start; domain = d; render(); };
+    $(".ruler").append(button);
+  }
+
+  function draw(index) {
+    $(".marks").replaceChildren();
+    const { width, height } = canvas.getBoundingClientRect();
+    const pixelRatio = devicePixelRatio || 1;
+    const pixelWidth = Math.round(width * pixelRatio);
+    const pixelHeight = Math.round(height * pixelRatio);
+    if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
+      canvas.width = pixelWidth;
+      canvas.height = pixelHeight;
+    }
+    ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+    ctx.clearRect(0, 0, width, height);
+    if (state.example === "failed") return;
+    const style = getComputedStyle(document.documentElement);
+    const token = (name) => style.getPropertyValue(`--color-${name}`).trim();
+    const paper = token("paper");
+    const cursor = token("3d-cursor");
+    const context = token("3d-context");
+    const surface = state.rep === "surface";
+    const line = state.rep === "line";
+    const focus = residues.filter((r) => r.d === domain);
+    const bounds = [0, 1, 2].map((axis) => {
+      const values = focus.map((r) => r.xyz[axis]);
+      return [Math.min(...values), Math.max(...values)];
+    });
+    const center = bounds.map(([min, max]) => (min + max) / 2);
+    const diameter = Math.max(...bounds.map(([min, max]) => max - min));
+    const scale = Math.min(width * 0.69, height * 0.76) / diameter;
+    const angle = 2.1 + (state.reversed ? Math.PI : 0);
+    const project = ([x, y, z]) => {
+      const dx = x - center[0];
+      const dz = z - center[2];
+      return [width * 0.52 + (dx * Math.cos(angle) + dz * Math.sin(angle)) * scale,
+        height * 0.45 - (y - center[1]) * scale, dz * Math.cos(angle) - dx * Math.sin(angle)];
+    };
+    const depth = Number($("#depth").value);
+    const inSlab = (z) => depth === 100 || Math.abs(z) <= diameter * depth / 180;
+    const stroke = (a, b, size, color) => {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = size;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(...a.slice(0, 2));
+      ctx.lineTo(...b.slice(0, 2));
+      ctx.stroke();
+    };
+    const disc = (point, radius, fill) => {
+      ctx.fillStyle = fill;
+      ctx.beginPath();
+      ctx.arc(point[0], point[1], radius, 0, Math.PI * 2);
+      ctx.fill();
+    };
+    const mix = (a, b, weight) => `color-mix(in oklab, ${a} ${weight}%, ${b})`;
+    const points = Object.entries(chains).flatMap(([chain, rs]) => {
+      const projected = rs.map((r) => project(r.xyz));
+      return rs.flatMap((r, i) => {
+        const a = projected[i];
+        const b = projected[i + 1];
+        if (Math.hypot(a[0] - width * 0.52, a[1] - height * 0.45) > diameter * scale * 0.78) return [];
+        return [{ chain, i, a, b: rs[i + 1]?.n === r.n + 1 ? b : null }];
+      });
+    });
+    points.sort((p, q) => p.a[2] - q.a[2]);
+    for (const { chain, i, a, b } of points) {
+      if (!inSlab(a[2])) continue;
+      const active = chain === "H";
+      const selected = active && i === index && !line;
+      const walked = i <= progress;
+      const color = selected ? cursor : active
+        ? walked ? mix(token("3d-c"), token("3d-n"), (100 * i / (residues.length - 1)).toFixed(1)) : token("3d-unlit")
+        : mix(context, paper, 60);
+      if (surface) {
+        const radius = scale * (2.9 + 0.5 * Math.sin(i * 2.4));
+        const shade = ctx.createRadialGradient(a[0] - radius * 0.25, a[1] - radius * 0.3, 0, a[0], a[1], radius);
+        shade.addColorStop(0, mix("white", color, 17));
+        shade.addColorStop(0.58, color);
+        shade.addColorStop(1, mix("black", color, 24));
+        disc(a, radius, shade);
+      } else if (b && inSlab(b[2])) {
+        const size = line ? (active ? 3.6 : 2) : scale * 0.99;
+        stroke(a, b, size + (line ? 2 : 2.5), line ? paper : mix(paper, color, 69));
+        stroke(a, b, size, color);
+        if (!line) {
+          stroke([a[0] - 1, a[1] - 1], [b[0] - 1, b[1] - 1], Math.max(0.8, size * 0.23), mix("white", color, 20));
+        }
+      }
+    }
+    function mark(point, label, kind) {
+      if (!inSlab(point[2])) return;
+      const marker = document.createElement("div");
+      marker.className = `mark ${kind}`;
+      marker.style.transform = `translate(${point[0]}px, ${point[1]}px)`;
+      marker.append(document.createElement("i"));
+      if (label) {
+        const span = document.createElement("span");
+        span.textContent = label;
+        marker.append(span);
+      }
+      $(".marks").append(marker);
+    }
+    for (const r of focus) {
+      if ((r.eu ?? Number(r.imgt)) % 50 === 0) mark(project(r.xyz), numberOf(r), "is-tick");
+    }
+    for (const [r, label] of [[residues[0], "N"], [residues.at(-1), "C"]]) {
+      if (r.d === domain) mark(project(r.xyz), label, "is-end");
+    }
+    const bond = residues[index].bond;
+    const partner = bond && chains[bond.chain].find((r) => r.n === bond.n);
+    if (partner) mark(project(partner.xyz), `↔ ${bond.label}`, "is-partner");
+    if (surface) mark(project(residues[index].xyz), "", "surface-point");
+    if (line) {
+      const ahead = reduced.matches ? index : Math.floor(progress);
+      const a = residues[ahead].xyz;
+      const b = residues[Math.min(ahead + 1, residues.length - 1)].xyz;
+      const ratio = reduced.matches ? 0 : progress - ahead;
+      const point = project(a.map((value, axis) => value + (b[axis] - value) * ratio));
+      if (inSlab(point[2])) {
+        disc(point, 4.25, paper);
+        disc(point, 3, cursor);
+      }
+    }
+  }
+
+  let previousTips = "";
+  function render() {
+    const t = copy[state.lang];
+    const index = Math.floor(progress);
+    const residue = residues[index];
+    const fr = residue.imgt === "41" ? "W" : "";
+    if (state.follow) domain = residue.d;
+    document.documentElement.lang = state.lang;
+    document.documentElement.dataset.mode = state.theme;
+    document.title = t.title;
+    $("#theme").textContent = t[state.theme === "dark" ? "light" : "dark"];
+    $("#play").dataset.t = frame ? "pause" : "play";
+    document.querySelectorAll("[data-t]").forEach((el) => { el.textContent = t[el.dataset.t]; });
+    document.querySelectorAll("[data-aria]").forEach((el) => el.setAttribute("aria-label", t[el.dataset.aria]));
+    for (const name of ["lang", "rep", "speed", "domain"]) {
+      document.querySelectorAll(`button[data-${name}]`).forEach((button) => {
+        button.setAttribute("aria-pressed", button.dataset[name] === String(name === "domain" ? domain : state[name]));
+        if (name === "domain") button.textContent = t[button.dataset.domain] ?? button.dataset.domain;
+      });
+    }
+    $("#number").textContent = numberOf(residue);
+    $("#domain").textContent = t[residue.d] ?? residue.d;
+    $("#letter").textContent = residue.aa ?? fr;
+    $("#letter").hidden = !(residue.aa || fr);
+    $(".fr-tag").hidden = !fr;
+    $("#hidden-letter").hidden = Boolean(residue.aa || fr);
+    $("#count").textContent = t.count(residue.n, residues.at(-1).n);
+    $("#failure").hidden = state.example !== "failed";
+    $("#depth-value").value = $("#depth").value === "100" ? t.full : `${$("#depth").value}%`;
+    $("#rotate").setAttribute("aria-pressed", state.reversed);
+    $("#follow").setAttribute("aria-pressed", state.follow);
+    position.value = index;
+    position.setAttribute("aria-valuetext", numberOf(residue));
+    const tip = (kind, title, body, source, url, motif = "") =>
+      `<div class="tip" data-kind="${kind}"><b>${title}</b>${motif}<p>${body} <a href="${url}">${source}</a></p></div>`;
+    const tips = [
+      residue.cdr && tip("cdr", `H-${residue.cdr}`, t.cdrBody, "IMGT", "https://www.imgt.org/IMGTScientificChart/Numbering/IMGTIGVLsuperfamily.html"),
+      residue.bond && tip("ss", t.ss, `${numberOf(residue)} ↔ ${residue.bond.label}`, "PDB 1HZH", "https://www.rcsb.org/structure/1HZH"),
+      residue.sites?.includes("fcrn") && tip("fcrn", t.fcrn, t.fcrnBody, "Shields 2001", "https://doi.org/10.1074/jbc.M009483200"),
+      state.example === "multiple" && residue.eu === 435 && tip("diff", t.diff, t.diffBody, "UniProt", "https://www.uniprot.org/uniprotkb/P01857"),
+      fr && tip("fr", t.fr, t.frBody, "IMGT", "https://www.imgt.org/IMGTScientificChart/Numbering/IMGTIGVLsuperfamily.html", '<code class="motif">WVRQ</code>'),
+    ].filter(Boolean).join("");
+    if (tips !== previousTips) $(".tips").innerHTML = previousTips = tips;
+    $(".letters").innerHTML = Array.from({ length: 49 }, (_, i) => {
+      const r = residues[index + i - 24];
+      return `<span class="${i === 24 ? "cur" : ""}" data-kind="${r?.cdr ? "cdr" : r?.bond ? "ss" : ""}">${r ? (r.aa ?? (r.imgt === "41" ? "W" : "•")) : ""}</span>`;
+    }).join("");
+    draw(index);
+  }
+
+  function play(now) {
+    progress = Math.min(residues.length - 1, progress + Math.min(60, now - last) * state.speed / 125);
+    last = now;
+    frame = progress < residues.length - 1 ? requestAnimationFrame(play) : 0;
+    render();
+  }
+
+  for (const key of ["lang", "rep", "speed"]) {
+    document.querySelectorAll(`button[data-${key}]`).forEach((button) => {
+      button.onclick = () => {
+        state[key] = key === "speed" ? Number(button.dataset[key]) : button.dataset[key];
+        render();
+      };
+    });
+  }
+  $("#theme").onclick = () => { state.theme = state.theme === "dark" ? "light" : "dark"; render(); };
+  $("#rotate").onclick = () => { state.reversed = !state.reversed; render(); };
+  $("#follow").onclick = () => { state.follow = !state.follow; render(); };
+  $("#depth").oninput = render;
+  $("#example").onchange = (event) => {
+    stop();
+    state.example = event.target.value;
+    state.reversed = false;
+    const target = examples[state.example];
+    progress = residues.findIndex((r) => (r.eu ?? Number(r.imgt)) === target);
+    domain = residues[progress].d;
+    render();
+  };
+  position.oninput = () => { stop(); progress = position.valueAsNumber; render(); };
+  $("#play").onclick = () => {
+    if (frame) stop();
+    else {
+      if (progress === residues.length - 1) progress = 0;
+      last = performance.now();
+      frame = requestAnimationFrame(play);
+    }
+    render();
+  };
+  reduced.addEventListener("change", render);
+  new ResizeObserver(render).observe(canvas);
+  render();
+</script>
+</body>
+</html>

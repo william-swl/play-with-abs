@@ -205,6 +205,8 @@ async function initViewer(
     return {
       context: oklabToRgb(context),
       paper: token("--color-paper"),
+      cursor: token("--color-3d-cursor"),
+      cursorMesh: color(oklabToRgb(get("--color-3d-cursor"))),
       sugar,
       walk: (chain: Chain, i: number, weight: number) => {
         const ramp = ramps[chain][i];
@@ -217,27 +219,22 @@ async function initViewer(
 
   const activeChain = () =>
     state.focus && "focusPos" in state.focus ? state.focus.chain : state.chain;
-  const activeProgress = () => {
-    const active = activeChain();
-    return active === state.chain
-      ? progress
-      : (index.get(active)!.get(chains[state.chain][state.pos].n) ?? 0);
-  };
+  const residueFocus = () =>
+    state.focus && "focusPos" in state.focus ? state.focus.focusPos : null;
+  const activePosition = () => residueFocus() ?? state.pos;
+  const activeProgress = () => residueFocus() ?? progress;
   function preparePaint() {
     const active = activeChain();
     const cursor = activeProgress();
+    const position = activePosition();
     const width = feather();
-    const activeColors = chains[active].map((r, i) =>
-      color(
-        colors.walk(
-          active,
-          i,
-          state.domain
-            ? Number(r.d === state.domain)
-            : washWeight(i, cursor, width),
-        ),
-      ),
-    );
+    const activeColors = chains[active].map((r, i) => {
+      if (i === position) return colors.cursorMesh;
+      const weight = state.domain
+        ? Number(r.d === state.domain)
+        : washWeight(i, cursor, width);
+      return color(colors.walk(active, i, weight));
+    });
     const context = color(colors.context);
     const { sugar } = colors;
     paint = (chain, i) =>
@@ -340,17 +337,18 @@ async function initViewer(
         preparePaint();
         const colorTheme = theme.factory({}, { rev: ++rev });
         await Promise.all(
-          reps[shown].map((cell) => {
+          reps[shown].map(async (cell) => {
             const repr = cell.obj!.data.repr;
             repr.setTheme({ ...repr.theme, color: colorTheme });
-            return repr.createOrUpdate().runInContext(SyncRuntimeContext);
+            await repr.createOrUpdate().runInContext(SyncRuntimeContext);
+            // Plugin-owned representations normally sync through state changes.
+            if (!signal.aborted) canvas3d.update(repr, true);
           }),
         );
       } while (dirty && !signal.aborted && state.rep !== "line");
     } finally {
       painting = false;
     }
-    if (!signal.aborted) canvas3d.requestDraw();
   }
   function invalidate() {
     if (signal.aborted) return;
@@ -420,6 +418,7 @@ async function initViewer(
         {
           paper: colors.paper,
           context: cssRgb(colors.context),
+          cursor: colors.cursor,
           colour: (i, weight) => cssRgb(colors.walk(chain, i, weight)),
           scale,
           width,
@@ -440,17 +439,12 @@ async function initViewer(
     const chain = activeChain();
     const list = chains[chain];
     const mark = (r: Residue, label: string, kind: string) =>
-      `<div class="mark ${kind}" data-at="[${r.xyz}]" hidden><i></i><span>${label}</span></div>`;
+      `<div class="mark ${kind}" data-at="[${r.xyz}]" hidden><i></i>${label ? `<span>${label}</span>` : ""}</div>`;
     const every = list.filter((r) => {
       const v = r.eu ?? Number(r.imgt);
       return v && v % 50 === 0;
     });
-    const cur =
-      list[
-        state.focus && "focusPos" in state.focus
-          ? state.focus.focusPos
-          : state.pos
-      ];
+    const cur = list[activePosition()];
     const bond = cur.bond;
     const partner = bond && chains[bond.chain].find((r) => r.n === bond.n);
     layer.innerHTML = [
@@ -458,7 +452,7 @@ async function initViewer(
       mark(list[0], "N", "is-end"),
       mark(list[list.length - 1], "C", "is-end"),
       partner && bond ? mark(partner, `↔ ${bond.label}`, "is-partner") : "",
-      mark(cur, numberOf(cur), "is-cursor"),
+      state.rep === "surface" ? mark(cur, "", "surface-point") : "",
     ].join("");
     canvas3d.requestDraw();
   }
@@ -660,7 +654,7 @@ async function initViewer(
         ? Math.floor(next) !== Math.floor(progress)
         : next !== progress;
     progress = next;
-    if (force || (changed && !state.domain)) invalidate();
+    if (force || (changed && (shown === "line" || !state.domain))) invalidate();
   }
 
   return {
@@ -676,6 +670,7 @@ async function initViewer(
         repChanged ||
         modeChanged ||
         previous.chain !== next.chain ||
+        previous.pos !== next.pos ||
         previous.domain !== next.domain ||
         targetChanged;
       if (repChanged) {
