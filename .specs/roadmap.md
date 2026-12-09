@@ -109,7 +109,8 @@ web/                       正式网站（Vite + React + TS）
   src/logic/               纯函数：提示、播放节奏、示意图几何、URL 编解码
   src/components/          界面组件
   e2e/                     Playwright 冒烟测试
-docs/                      科学文档（规则、来源、示例），与测试一一对应
+docs/                      科学文档（规则、来源、示例），英文在 docs/，中文在 docs/zh/，与测试一一对应
+README.md / README.zh-CN.md 中英文项目说明，附 GitHub Pages 链接与开发命令
 .github/workflows/ci.yml
 ```
 
@@ -173,7 +174,7 @@ data/ref/fc_functions.json (新增)
 | 中英文 key 一致 | 本文件 §3.1 | `i18n.test.ts` | 已有 |
 | 正文对比度 WCAG AA | 本文件 §3.1 | `contrast.test.ts` | 已有 |
 
-表中文档均在 `docs/` 下。
+表中文档均在 `docs/`（英文）与 `docs/zh/`（中文）双语同步维护。
 
 ## 5. CI / CD
 
@@ -287,3 +288,4 @@ GitHub Actions 在 push 和 PR 上运行 lint、类型检查、测试和构建�
 - 核心铰链放大图只给 IgG4 画，IgG2 不画（§2.2）。
 - 功能对比表不逐格人工复核，发现错误再修（§4、M4）。
 - M1 复用现有 `createViewer` 并默认显示线条，React 卸载时释放观察器、监听器和 Mol* 实例。`web` 直接引用原型的 `tokens.css` 和 `base.css`，窄屏提示同时显示中英文。Pages 由 `web` 负责上传，`deploy` 负责发布，分支保护的必需检查为 `pipeline` 和 `web`。
+- 文档与仓库主页（2026-12-09）：新增中英文 `README.md` / `README.zh-CN.md`，`docs/` 改为英文主路径并在 `docs/zh/` 保留中文同步版，GitHub About 已配置 GitHub Pages 链接、简介与主题标签。
