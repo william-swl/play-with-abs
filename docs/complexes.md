@@ -23,7 +23,7 @@ The deposited mmCIF files are archived in `data/raw/` under the [wwPDB CC0 polic
 
 ## Browser behavior and verification
 
-**Binding partner** loads a separate CIF from `web/public/partners/` after selection and keeps successfully built surfaces in the viewer cache. File sizes are 49–79 KB after gzip. Switching reuses cached geometry, cancels a pending request and hides the previous surface. A failed request leaves the IgG1 viewer available for retry. The partner view supports line, cartoon and surface displays. Selecting a landmark moves the residue readout within the interface camera frame.
+**Binding partner** loads a separate CIF from `web/public/partners/` after selection and keeps successfully built surfaces in the viewer cache. File sizes are 49–79 KB after gzip. Switching reuses cached geometry, cancels a pending request and hides the previous surface. A failed request leaves the IgG1 viewer available for retry. The partner view supports line, cartoon and surface displays. Selecting a landmark moves the residue readout within the interface camera frame. The landmark label sits below its marker, and the engineering label sits above its marker.
 
 Share links restore the `partner` value (`fcrn`, `fcgr3a` or `c1q`), Fc position and optional IgG1 engineering preset. An IgG1 partner selection returns the view to IgG1. Switching to another subclass, starting a chain walk or opening Ig-fold isolation leaves the partner view.
 
