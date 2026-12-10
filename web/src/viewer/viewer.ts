@@ -25,18 +25,27 @@ import type { StructureRepresentationProps } from "molstar/lib/mol-plugin-state/
 import {
   chains,
   engineering,
+  folds,
   numberOf,
   type ActiveChain,
   type Chain,
   type Display,
   type Domain,
   type EngineeringId,
+  type FoldDomain,
   type Point,
   type Residue,
 } from "../data/types";
 import { siteLabel } from "../logic/engineering";
 import { washFeather, washWeight } from "../logic/walk";
-import { cssToOklab, mixOklab, oklabToRgb, washColor } from "./color";
+import {
+  cssToOklab,
+  foldColor,
+  foldFace,
+  mixOklab,
+  oklabToRgb,
+  washColor,
+} from "./color";
 import {
   domainSphere,
   fullDepth,
@@ -54,6 +63,7 @@ export interface ViewerState {
   mode: "light" | "dark";
   focus: FocusTarget | null;
   eng: EngineeringId | null;
+  fold: FoldDomain | null;
 }
 type OnPick = (chain: Chain, index: number) => void;
 
@@ -130,11 +140,13 @@ async function initViewer(
     mode: document.documentElement.dataset.mode === "light" ? "light" : "dark",
     focus: null,
     eng: null,
+    fold: null,
   };
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
   const feather = () => (motion.matches ? 0 : washFeather);
   let progress = state.pos;
   let ghost: Chain | null = null;
+  let isolated: FoldDomain | null = null;
   let paint: (chain: Chain | null, index: number) => Color;
   let colors: ReturnType<typeof palette>;
 
@@ -213,6 +225,13 @@ async function initViewer(
       cursor: token("--color-3d-cursor"),
       cursorMesh: color(oklabToRgb(get("--color-3d-cursor"))),
       engineering: color(oklabToRgb(get("--color-accent"))),
+      fold: {
+        first: oklabToRgb(get("--color-n")),
+        second: oklabToRgb(get("--color-c")),
+        loop: unwalked,
+        cys: oklabToRgb(get("--color-ss")),
+        trp: oklabToRgb(get("--color-accent")),
+      },
       sugar,
       walk: (chain: Chain, i: number, weight: number) => {
         const ramp = ramps[chain][i];
@@ -234,7 +253,14 @@ async function initViewer(
     const cursor = activeProgress();
     const position = activePosition();
     const width = feather();
+    const model = state.fold ? folds[state.fold] : null;
     const activeColors = chains[active].map((r, i) => {
+      if (model && r.d === state.fold) {
+        const role = foldColor(model, r.n);
+        return i === position && role !== "trp" && role !== "cys"
+          ? colors.cursorMesh
+          : color(colors.fold[role]);
+      }
       if (i === position) return colors.cursorMesh;
       const weight = state.domain
         ? Number(r.d === state.domain)
@@ -405,6 +431,7 @@ async function initViewer(
   }
   function place() {
     const { project, scale, slice } = projector();
+    const model = state.fold ? folds[state.fold] : null;
     if (state.rep === "line") {
       const [width, height, dpr] = [
         trace.clientWidth || canvas.clientWidth,
@@ -428,13 +455,19 @@ async function initViewer(
           progress: activeProgress(),
           feather: feather(),
           domain: state.domain,
+          isolated: state.fold,
         },
         project,
         {
           paper: colors.paper,
           context: cssRgb(colors.context),
           cursor: colors.cursor,
-          colour: (i, weight) => cssRgb(colors.walk(chain, i, weight)),
+          colour: (i, weight) => {
+            if (!model) return cssRgb(colors.walk(chain, i, weight));
+            const face = foldFace(model, chains[chain][i].n);
+            const previous = foldFace(model, chains[chain][i - 1].n);
+            return cssRgb(colors.fold[face === previous ? face : "loop"]);
+          },
           scale,
           width,
           height,
@@ -442,6 +475,21 @@ async function initViewer(
           ghost,
         },
       );
+    }
+    if (model) {
+      const bridge = layer.querySelector<SVGSVGElement>(".fold-bridge");
+      const line = bridge?.firstElementChild;
+      if (bridge && line) {
+        const [start, end] = model.bridge.map(project);
+        bridge.toggleAttribute(
+          "hidden",
+          !inSlice(start[2], slice) || !inSlice(end[2], slice),
+        );
+        line.setAttribute("x1", String(start[0]));
+        line.setAttribute("y1", String(start[1]));
+        line.setAttribute("x2", String(end[0]));
+        line.setAttribute("y2", String(end[1]));
+      }
     }
     for (const el of layer.querySelectorAll<HTMLElement>(".mark[data-at]")) {
       const [x, y, depth] = project(JSON.parse(el.dataset.at!));
@@ -455,6 +503,25 @@ async function initViewer(
     const list = chains[chain];
     const mark = (r: Residue, label: string, kind: string) =>
       `<div class="mark ${kind}" data-at="[${r.xyz}]" hidden><i></i>${label ? `<span>${label}</span>` : ""}</div>`;
+    if (state.fold) {
+      const model = folds[state.fold];
+      const anchors = [...model.bond, model.trp];
+      layer.innerHTML =
+        '<svg class="fold-bridge" aria-hidden="true"><line /></svg>' +
+        anchors
+          .map((n, i) => {
+            const r = list.find((item) => item.n === n)!;
+            const label = (i === 2 ? "W" : "C") + (r.eu ?? r.imgt);
+            return mark(
+              r,
+              label,
+              i === 2 ? "fold-trp" : `fold-cys${i === 1 ? " is-second" : ""}`,
+            );
+          })
+          .join("");
+      canvas3d.requestDraw();
+      return;
+    }
     const every = list.filter((r) => {
       const v = r.eu ?? Number(r.imgt);
       return v && v % 50 === 0;
@@ -486,7 +553,12 @@ async function initViewer(
     if (!location || P.entity.type(location) !== "polymer") return;
     const chain = P.chain.auth_asym_id(location) as Chain;
     const i = index.get(chain)?.get(P.residue.label_seq_id(location));
-    if (i !== undefined && (!ghost || chain === ghost)) onPick(chain, i);
+    if (
+      i !== undefined &&
+      (!ghost || chain === ghost) &&
+      (!state.fold || chains[chain][i].d === state.fold)
+    )
+      onPick(chain, i);
   });
 
   // in the line display, pick what is drawn rather than the hidden Mol* geometry
@@ -514,6 +586,8 @@ async function initViewer(
         e.clientX - box.left,
         e.clientY - box.top,
         slice,
+        12,
+        state.fold,
       );
       if (hit) onPick(hit.chain, hit.i);
     },
@@ -590,25 +664,43 @@ async function initViewer(
 
   // while zoomed in, the other chains turn see-through so they do not hide the domain
   let fading = Promise.resolve();
-  function fade(chain: Chain | null) {
-    if (chain === ghost) return;
+  function fade(chain: Chain | null, fold: FoldDomain | null = null) {
+    if (chain === ghost && fold === isolated) return;
     ghost = chain;
+    isolated = fold;
+    const current = () =>
+      !signal.aborted && chain === ghost && fold === isolated;
     fading = fading.then(async () => {
-      if (signal.aborted || chain !== ghost) return;
+      if (!current()) return;
       const { components } =
         plugin.managers.structure.hierarchy.current.structures[0];
       await clearStructureTransparency(plugin, components);
-      if (!chain || signal.aborted || chain !== ghost) return;
+      if (!chain || !current()) return;
       const id = MS.struct.atomProperty.macromolecular.auth_asym_id();
-      const others = MS.struct.generator.atomGroups({
+      let others = MS.struct.generator.atomGroups({
         "chain-test": MS.core.logic.and(
           OPAQUE[chain].map((c) => MS.core.rel.neq([id, c])),
         ),
       });
-      await setStructureTransparency(plugin, components, 0.8, async (s) =>
-        StructureSelection.toLociWithSourceUnits(
-          Script.getStructureSelection(others, s),
-        ),
+      if (fold) {
+        const records = chains[chain].filter((r) => r.d === fold);
+        const n = MS.struct.atomProperty.macromolecular.label_seq_id();
+        const inDomain = MS.core.logic.and([
+          MS.core.rel.eq([id, chain]),
+          MS.core.rel.inRange([n, records[0].n, records.at(-1)!.n]),
+        ]);
+        others = MS.struct.generator.atomGroups({
+          "residue-test": MS.core.logic.not([inDomain]),
+        });
+      }
+      await setStructureTransparency(
+        plugin,
+        components,
+        fold ? 1 : 0.8,
+        async (s) =>
+          StructureSelection.toLociWithSourceUnits(
+            Script.getStructureSelection(others, s),
+          ),
       );
     });
   }
@@ -620,7 +712,12 @@ async function initViewer(
     chain: ActiveChain,
     targetFocus: FocusTarget | null,
     nextDepth: number,
+    fold: FoldDomain | null = null,
   ) {
+    fade(
+      targetFocus && ("domain" in targetFocus ? chain : targetFocus.chain),
+      fold,
+    );
     const key =
       targetFocus &&
       ("domain" in targetFocus
@@ -644,9 +741,6 @@ async function initViewer(
     const radius = slabRadius(sceneExtent, sphere?.radius ?? 0, depth);
     const planes = { radius, radiusMax: sceneExtent, clipFar: true };
     if (moved) {
-      fade(
-        targetFocus && ("domain" in targetFocus ? chain : targetFocus.chain),
-      );
       const full = Vec3.distance(home.position, home.target);
       const distance = sphere
         ? full * Math.min(1, sphere.radius / (scene.radius * 0.84))
@@ -690,6 +784,7 @@ async function initViewer(
       const modeChanged = previous.mode !== state.mode;
       const targetChanged = previous.focus !== state.focus;
       const engineeringChanged = previous.eng !== next.eng;
+      const foldChanged = previous.fold !== next.fold;
       const coloursChanged =
         repChanged ||
         modeChanged ||
@@ -697,7 +792,8 @@ async function initViewer(
         previous.pos !== next.pos ||
         previous.domain !== next.domain ||
         targetChanged ||
-        engineeringChanged;
+        engineeringChanged ||
+        foldChanged;
       if (repChanged) {
         shown = state.rep;
         canvas3d.setProps({ postprocessing: { enabled: shown !== "line" } });
@@ -713,7 +809,8 @@ async function initViewer(
         previous.pos !== next.pos ||
         targetChanged ||
         repChanged ||
-        engineeringChanged
+        engineeringChanged ||
+        foldChanged
       )
         labels();
     },

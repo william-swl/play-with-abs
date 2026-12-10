@@ -24,6 +24,7 @@ type TraceState = {
   progress: number;
   feather: number;
   domain: Domain | null;
+  isolated?: Domain | null;
 };
 type TraceOptions = {
   paper: string;
@@ -99,8 +100,14 @@ export function drawTrace(
   ctx.fillRect(0, 0, width, height);
   const segments = [];
   for (const [id, list] of Object.entries(chains)) {
+    if (state.isolated && id !== state.chain) continue;
     const points = list.map((r) => project(r.xyz));
     for (let i = 1; i < list.length; i++) {
+      if (
+        state.isolated &&
+        (list[i].d !== state.isolated || list[i - 1].d !== state.isolated)
+      )
+        continue;
       const segment = clip(
         points[i - 1],
         points[i],
@@ -188,10 +195,12 @@ export function nearest(
   y: number,
   slice: Slice,
   reach = 12,
+  isolated?: Domain | null,
 ) {
   let best: { chain: Chain; i: number; d: number; near: number } | undefined;
   for (const chain of ["H", "K", "L", "M"] as const) {
     for (const [i, residue] of (chains[chain] ?? []).entries()) {
+      if (isolated && residue.d !== isolated) continue;
       const [px, py, near] = project(residue.xyz);
       const d = Math.hypot(px - x, py - y);
       if (

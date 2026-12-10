@@ -92,3 +92,14 @@ test("reuses the select and pick actions and restores the same focused result", 
     expect(createWalkState(encodeView(next).toString(), false)).toEqual(next);
   }
 });
+
+test("Kabat prefixes keep their insertion labels and open a dual-number readout", () => {
+  const [hit] = searchResidues("ＫＡＢＡＴ 100a");
+  expect(hit).toMatchObject({ chain: "H", kind: "residue", kabat: true });
+  expect(chains.H[hit.index]).toMatchObject({ imgt: "111B", kabat: "100A" });
+  expect(searchAction(hit, "IgG1")).toMatchObject({
+    type: "pick",
+    num: "both",
+    selection: "jump-residue",
+  });
+});

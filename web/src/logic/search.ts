@@ -17,7 +17,7 @@ export type SearchHit = Location &
     | { kind: "domain"; domain: Domain }
     | { kind: "cdr"; cdr: Cdr }
     | { kind: "bond" }
-    | { kind: "residue" }
+    | { kind: "residue"; kabat?: true }
   );
 
 const representatives = {
@@ -122,7 +122,18 @@ const residues = activeChains.flatMap((chain) =>
     ]),
   ),
 );
-const index = [...sites, ...bonds, ...regions, ...residues];
+const kabat = activeChains.flatMap((chain) =>
+  chains[chain].flatMap((r, index) =>
+    r.kabat
+      ? [
+          entry({ kind: "residue", chain, index, kabat: true }, [
+            `Kabat ${r.kabat}`,
+          ]),
+        ]
+      : [],
+  ),
+);
+const index = [...sites, ...bonds, ...regions, ...residues, ...kabat];
 const suggested = [
   sites.find(({ hit }) => hit.kind === "site" && hit.site === "glycan"),
   residues.find(
@@ -164,6 +175,12 @@ export function searchAction(hit: SearchHit, sub: Subclass): Action {
     case "bond":
       return { type: "pick", chain, index, selection: "jump-ss" };
     case "residue":
-      return { type: "pick", chain, index, selection: "jump-residue" };
+      return {
+        type: "pick",
+        chain,
+        index,
+        selection: "jump-residue",
+        ...(hit.kabat ? { num: "both" } : {}),
+      };
   }
 }

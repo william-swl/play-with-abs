@@ -56,7 +56,7 @@ v1 完成须同时满足：
 
 - **序列**：UniProt IGHG1–4（P01857、P01859、P01860、P01861）、IGKC（P01834）、IGLC2（P0DOY2），已入库于 `data/ref/`。
 - **结构**：只有 1HZH，见 [`docs/structures.md`](../docs/structures.md)。界面隐藏抗体名与 1HZH 可变区个体序列，按 IMGT 对齐显示选定的人源框架参考字母。
-- **编号**：可变区 IMGT（ANARCII 生成），恒定区 EU；另给从 N 端起的残基序号（含结构中缺失的残基）。
+- **编号**：可变区支持 IMGT、Kabat 或并列读数（ANARCII 离线生成），恒定区使用 EU。另给从 N 端起的残基序号（含结构中缺失的残基）。
 - **离线管线**：脚本和生成的数据文件都入库，网站运行时不依赖外网。
 
 ### 2.4 v2 范围
@@ -181,7 +181,7 @@ data/ref/fc_functions.json (新增)
 | 位点检索、分组与跳转 | `features.md`·快速跳转 | `search.test.ts`、`state.test.ts`、`url.test.ts`、`search-glossary.spec.ts` | 已有 |
 | 双语术语定义、来源与浮层交互 | `features.md`·术语浮层 | `glossary.test.ts`、`i18n.test.ts`、`contrast.test.ts`、`search-glossary.spec.ts` | 已有 |
 | 工程预设位点、方向和适用亚型 | `engineering.md` | `test_engineering.py`、`state.test.ts`、`url.test.ts`、`diagram.test.ts`、`engineering.spec.ts` | 已有 |
-| Kabat 编号、CDR 边界与 Ig 折叠拓扑 | `features.md`·编号对照与 Ig 折叠 | 管线已知答案测试、`search.test.ts`、`color.test.ts`、`url.test.ts`、编号与折叠 e2e | M8 计划 |
+| Kabat 编号、CDR 边界与 Ig 折叠拓扑 | `features.md`·编号对照与 Ig 折叠 | `test_numbering_fold.py`、`numbering.test.ts`、`search.test.ts`、`color.test.ts`、`url.test.ts`、`numbering-fold.spec.ts` | 已有 |
 | 参考复合物选型、RMSD、界面接触及按需加载 | `complexes.md` | 管线叠合与导出一致性测试、伙伴 e2e | M9 计划 |
 | 演示布局、PNG 合成与独立 SVG 序列化 | `features.md`·演示与导出 | 导出单测及演示与下载 e2e | M10 计划 |
 
@@ -292,11 +292,13 @@ M6–M10 按序推进，每个里程碑单独开分支和 PR。先确认对应�
 - [x] 确认[工程预设原型](prototype/engineering.html)。
 - [x] 校验四组预设的 EU 位点、适用亚型、功能方向与临床案例来源。
 - [x] 联动 3D、亚型示意图、功能对比、说明卡和分享链接，完成双语文档、中英 × 浅深核对及本地测试。
+- [x] 验收：PR #11 合并，main 的 pipeline、web 和 Pages 部署通过。线上复验 S228P 锁定态、3D 与分享链接，以及 LALA-PG 多位点和功能表叠加。
 
 #### M8 编号体系对照与 Ig 折叠
 
-- [ ] 确认编号与折叠原型；离线生成 Kabat 编号和各结构域折叠拓扑。
-- [ ] 接入检索、读数、CDR 边界对照和 3D 折叠配色；完成双语文档与验收。
+- [x] 确认[编号与折叠原型](prototype/numbering-igfold.html)。
+- [x] 为 1HZH 四条链离线生成 Kabat 编号；校验六个结构域的 β 折叠片段、链内二硫键和核心 Trp。
+- [x] 接入 Kabat 检索、双编号读数、CDR 边界对照与可分享的 3D 折叠模式；更新双语文档，通过本地管线、前端单元和浏览器测试。
 
 #### M9 受体结合界面示意
 
@@ -322,7 +324,7 @@ M6–M10 按序推进，每个里程碑单独开分支和 PR。先确认对应�
 
 ## 8. 待确认与已确认
 
-待确认：M8–M10 的界面原型。
+待确认：M9–M10 的界面原型。
 
 已确认（2026-12-10）：M6 原型，先推进 M6–M10，再处理 M5 发版。
 

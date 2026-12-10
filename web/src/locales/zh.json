@@ -379,5 +379,36 @@
         "caseNote": "奥妥珠单抗采用低核心岩藻糖含量的糖型。"
       }
     }
+  },
+  "numbering": {
+    "system": "读数编号体系",
+    "choices": {
+      "imgt": "IMGT",
+      "kabat": "Kabat",
+      "both": "并列"
+    },
+    "compare": "CDR 边界对照",
+    "compareDomain": "选择用于对照的可变域",
+    "compareAction": "对照 {{domain}}",
+    "core": "保守位",
+    "alignment": "每列对应结构中一个有坐标的残基。点击编号可在结构中定位。",
+    "source": "IMGT 编号对照"
+  },
+  "fold": {
+    "toggle": "Ig 折叠",
+    "domain": "结构域",
+    "first": "第一片",
+    "second": "第二片",
+    "disulfide": "域内二硫键",
+    "tryptophan": "核心色氨酸",
+    "deposited": "着色依据该结构域在 1HZH 中提交的 β 折叠片段。",
+    "v": {
+      "title": "V-set Ig 折叠",
+      "body": "{{count}} 条命名 β 链构成夹层。A 链的一段可作为 A′，延伸至对侧。"
+    },
+    "c1": {
+      "title": "C1-set Ig 折叠",
+      "body": "典型恒定域的夹层由 {{count}} 条命名 β 链构成。"
+    }
   }
 }

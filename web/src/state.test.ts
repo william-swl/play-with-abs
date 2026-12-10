@@ -246,3 +246,37 @@ test("presets clear on incompatible subclass changes and the glycan focuses EU N
   ).toBeNull();
   expect(reduce(lowFucose, { type: "iso", iso: "B" }).eng).toBeNull();
 });
+
+test("fold focus stays on its domain when a matching residue is picked", () => {
+  const inspected = reduce(play(initial), { type: "fold", domain: "VH" });
+  expect(inspected).toMatchObject({
+    fold: "VH",
+    sel: "VH",
+    chain: "H",
+    depth: 60,
+    playing: false,
+    focus: { domain: "VH" },
+  });
+  expect(chains.H[inspected.pos].imgt).toBe("41");
+  const index = chains.H.findIndex((r) => r.imgt === "104");
+  const picked = reduce(inspected, {
+    type: "pick",
+    chain: "H",
+    index,
+    selection: "jump-residue",
+    num: "both",
+  });
+  expect(picked).toMatchObject({
+    fold: "VH",
+    pos: index,
+    depth: 60,
+    num: "both",
+    focus: { domain: "VH" },
+  });
+  expect(reduce(picked, { type: "select", domain: "CH2" }).fold).toBe("CH2");
+  expect(reduce(picked, { type: "display", rep: "surface" }).fold).toBeNull();
+  expect(reduce(picked, { type: "engineering", eng: "yte" }).fold).toBeNull();
+  expect(
+    reduce(picked, { type: "pick", chain: "L", index: 0 }).fold,
+  ).toBeNull();
+});

@@ -18,6 +18,16 @@
 
 按 [IMGT 定义](https://www.imgt.org/IMGTScientificChart/Numbering/IMGTIGVLsuperfamily.html)：CDR1 = 27–38，CDR2 = 56–65，CDR3 = 105–117。
 
+## Kabat 编号与 CDR 对照
+
+可变区读数可切换 **IMGT**、**Kabat** 和**并列**，恒定区使用 EU。分享参数 `num` 保存显示方式。搜索时用体系名前缀消除歧义，例如 `Kabat 100A` 会定位到 H 链的 Kabat 100A、IMGT 111B，并显示两种编号。
+
+CDR 对照的上下两行按 1HZH 全链残基序号对齐。每组显示两套 CDR 定义的并集及两端各最多两个有坐标的残基。点击编号可移动游标。VH 的 Kabat 范围是 31–35、50–65、95–102，Vκ 的范围是 24–34、50–56、89–97。插入位点按其数字部分归入对应范围。保守位一行中，IMGT C23、W41、C104 在 VH 对应 Kabat C22、W36、C92，在 Vκ 对应 C23、W35、C88。[IMGT 与 Kabat 对照](https://www.imgt.org/IMGTScientificChart/Numbering/IMGT-Kabat_part1.html) · [IMGT 编号](https://www.imgt.org/IMGTScientificChart/Numbering/IMGTIGVLsuperfamily.html)
+
+在 `pipeline/` 运行 `uv run --locked --group numbering python -m abs_pipeline.numbering` 可重新生成 `data/ref/1HZH_kabat.json`。锁定版本的 ANARCII 将 1HZH 中各条已编号的链转换成 Kabat，并保留全链残基序号。离线导出校验 H、K、L、M 两种体系覆盖的序号一致。可变域继续使用位点编号及指定的人源框架参考字母。[ANARCII 论文](https://doi.org/10.1038/s42003-026-10186-z)
+
+`pipeline/tests/test_numbering_fold.py` 和 `web/src/logic/numbering.test.ts` 验证已知编号与对照范围。`search.test.ts`、`url.test.ts` 和 `numbering-fold.spec.ts` 覆盖检索、分享链接及浏览器交互。
+
 ## 功能位点（人 IgG1，EU，重链）
 
 | 类别 | 位点 | 来源 |
@@ -77,6 +87,23 @@
 - **表面**：在 Mol* 分子表面上为归属当前残基的斑块着色，并在其 α 碳投影画无文字的 8 px 提示点。提示点可透过几何继续指示背面的位点，并与景深切片同步隐藏。
 
 三种游标共享深浅主题的 `--color-3d-cursor`，二硫键配对、链的 N/C 端与 50 倍数刻度继续显示。卡通和表面在残基或主题变化时更新颜色并同步到 WebGL。测试见 `trace.test.ts`（插值、实心点与裁剪）、`contrast.test.ts`（主题颜色）和 `e2e/walk.spec.ts`（模式、标签、点击聚焦和网格换色）。
+
+## Ig 折叠解剖
+
+开启 **Ig 折叠**并选择结构域后，线条或卡通视图用两种颜色区分 β 折叠片。镜头聚焦该域，游标落在核心色氨酸，并标记成键的两个半胱氨酸及其硫原子之间的连线。在同一域内移动游标可继续查看折叠。选择表面显示或工程预设时切换为相应视图。`fold=CH2` 等分享参数可还原结构域和焦点。
+
+典型 V-set 有 9 条命名 β 链，第一片是 A、B、E、D，第二片是 G、F、C、C′、C″ 和 A 的 A′ 片段。典型 C1-set 有 7 条命名 β 链，第一片是 A、B、E、D，第二片是 G、F、C。结构着色使用实际提交的片段，因此一个命名 β 链可以对应多段结构，或出现短的附加片段。[IMGT 结构域说明](https://www.imgt.org/IMGTindex/Domain.php) · [Ig 折叠综述](https://pmc.ncbi.nlm.nih.gov/articles/PMC4022342/)
+
+| 结构域 | 1HZH 参考链 | 第一片 / 第二片的 PDB sheet ID | 二硫键 / 核心色氨酸 |
+|---|---|---|---|
+| VH | H | A、C / B | IMGT C23–C104 / W41 |
+| Vκ | L | R / S | IMGT C23–C104 / W41 |
+| CH1 | H | D / E | EU C144–C200 / W158 |
+| CH2 | H | F / G | EU C261–C321 / W277 |
+| CH3 | H | H / I | EU C367–C425 / W381 |
+| Cκ | L | T / U | EU C134–C194 / W148 |
+
+管线将 `_struct_sheet_range` 中提交的作者编号匹配到有坐标的链序号，合并重复区间。核对 Cys、Trp 的残基身份及 1.8–2.4 Å 的硫原子距离后，应用与 3D 视图相同的旋转和位移。`test_numbering_fold.py`、`color.test.ts`、`state.test.ts`、`url.test.ts` 和 `numbering-fold.spec.ts` 分别验证保守位、折叠片、硫原子距离、着色以及可分享的域焦点。[PDB 1HZH](https://www.rcsb.org/structure/1hzh)
 
 ## 结构域与铰链边界
 

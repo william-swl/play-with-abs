@@ -5,31 +5,35 @@ import {
   engineering,
   hinge,
   isCard,
-  numberOf,
   searchSelectionAt,
   selectedDifference,
   subclasses,
   type ActiveChain,
   type EngineeringId,
+  type Numbering,
   type Residue,
   type SearchSelection,
 } from "../data/types";
 import { siteLabel } from "../logic/engineering";
+import { readoutNumber } from "../logic/numbering";
 import { hints } from "../logic/hints";
 import { cdrName } from "../logic/search";
 import { isoformSource, sources, subclassReferences } from "../logic/sources";
 import { useWalk } from "../WalkProvider";
 import { GlossaryText } from "./Term";
+import { FoldInfo } from "./FoldInfo";
 import "./InfoCard.css";
 
 function PositionInfo({
   selection,
   chain,
   residue,
+  num,
 }: {
   selection: SearchSelection;
   chain: ActiveChain;
   residue: Residue;
+  num: Numbering;
 }) {
   const { t } = useTranslation();
   const note = hints(residue, chain).find(
@@ -43,7 +47,7 @@ function PositionInfo({
         ? t("hint.ss")
         : note?.kind === "fcrn" || note?.kind === "fx"
           ? t(`search.site.${note.source}`)
-          : numberOf(residue);
+          : readoutNumber(residue, num);
   const body = !note
     ? t("search.residueBody", { chain, domain: t(`cards.${residue.d}.name`) })
     : note.kind === "ss"
@@ -106,7 +110,7 @@ function EngineeringInfo({ id }: { id: EngineeringId }) {
 export function InfoCard() {
   const { t } = useTranslation();
   const {
-    state: { sub, sel, chain, pos, eng },
+    state: { sub, sel, chain, pos, eng, fold, num },
   } = useWalk();
   const site = selectedDifference(sel);
   const card = isCard(sel) ? sel : null;
@@ -118,7 +122,9 @@ export function InfoCard() {
   return (
     <aside className="details-rail">
       <div className="panel card" aria-live="polite">
-        {eng ? (
+        {fold ? (
+          <FoldInfo domain={fold} />
+        ) : eng ? (
           <EngineeringInfo id={eng} />
         ) : (
           <>
@@ -179,15 +185,18 @@ export function InfoCard() {
                 selection={position}
                 chain={chain}
                 residue={residue}
+                num={num}
               />
             )}
             {!site && !card && !position && <p>{t("emptyCard")}</p>}
           </>
         )}
       </div>
-      <p className="hint">
-        {t(eng === "afucosylation" ? "engineering.glycanNote" : "viewNote")}
-      </p>
+      {!fold && (
+        <p className="hint">
+          {t(eng === "afucosylation" ? "engineering.glycanNote" : "viewNote")}
+        </p>
+      )}
     </aside>
   );
 }

@@ -12,10 +12,13 @@ import {
   type Selection,
   type Display,
   type EngineeringId,
+  type FoldDomain,
+  type Numbering,
   type Isoform,
   type Subclass,
 } from "../data/types";
 import { engineeringId, engineeringTarget } from "./engineering";
+import { foldTarget, isFoldDomain, numberingChoices } from "./numbering";
 
 export interface SharedView {
   chain: ActiveChain;
@@ -26,6 +29,8 @@ export interface SharedView {
   iso: Isoform;
   arms: Arms;
   eng: EngineeringId | null;
+  fold: FoldDomain | null;
+  num: Numbering;
 }
 
 export function decodeView(search: string): SharedView {
@@ -43,6 +48,8 @@ export function decodeView(search: string): SharedView {
   const eng = engineeringId(params.get("eng"));
   const sub = subclasses.find((item) => item === params.get("sub"));
   const target = eng ? engineeringTarget(eng) : null;
+  const requestedFold = params.get("fold");
+  const fold = !eng && isFoldDomain(requestedFold) ? requestedFold : null;
   const view: SharedView = {
     chain,
     pos,
@@ -61,7 +68,20 @@ export function decodeView(search: string): SharedView {
         ? "own"
         : (armStates.find((arms) => arms === params.get("arms")) ?? "own"),
     eng,
+    fold,
+    num:
+      numberingChoices.find((value) => value === params.get("num")) ?? "imgt",
   };
+  if (fold) {
+    const defaults = foldTarget(fold);
+    const sameDomain =
+      found >= 0 && chain === defaults.chain && list[found].d === fold;
+    return {
+      ...view,
+      ...(sameDomain ? { sel: view.sel ?? fold } : defaults),
+      rep: view.rep === "surface" ? "cartoon" : view.rep,
+    };
+  }
   return target && (found < 0 || sub !== target.sub)
     ? { ...view, ...target }
     : view;
@@ -77,6 +97,10 @@ export function encodeView(view: SharedView, search = "") {
   params.set("arms", view.arms);
   if (view.eng === null) params.delete("eng");
   else params.set("eng", view.eng);
+  if (view.fold === null) params.delete("fold");
+  else params.set("fold", view.fold);
+  if (view.num === "imgt") params.delete("num");
+  else params.set("num", view.num);
   if (view.sel === null) params.delete("sel");
   else params.set("sel", view.sel);
   return params;

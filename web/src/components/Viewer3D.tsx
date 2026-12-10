@@ -2,10 +2,12 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   domains,
+  chains,
   isDomain,
   type ActiveChain,
   type Display,
 } from "../data/types";
+import { foldDomains, isFoldDomain } from "../logic/numbering";
 import type { Mode } from "../theme";
 import type { createViewer } from "../viewer/viewer";
 import { fullDepth, minDepth } from "../viewer/focus";
@@ -25,9 +27,15 @@ const displays: Display[] = ["line", "cartoon", "surface"];
 export function Viewer3D({ mode }: { mode: Mode }) {
   const { t } = useTranslation();
   const { state, dispatch, progress } = useWalk();
-  const { chain, pos, rep, sel, focus, depth, eng } = state;
+  const { chain, pos, rep, sel, focus, depth, eng, fold } = state;
   const domain =
-    isDomain(sel) && domains[chain].some((item) => item === sel) ? sel : null;
+    fold ??
+    (isDomain(sel) && domains[chain].some((item) => item === sel) ? sel : null);
+  const currentDomain = focus
+    ? chains[chain][pos].d
+    : chain === "H"
+      ? "VH"
+      : "VL";
   const depthLabel = depth === fullDepth ? t("depthFull") : `${depth}%`;
   const host = useRef<HTMLDivElement>(null);
   const [viewer, setViewer] = useState<Viewer>();
@@ -80,12 +88,15 @@ export function Viewer3D({ mode }: { mode: Mode }) {
   }, [viewer, progress]);
 
   useEffect(() => {
-    viewer?.show({ chain, pos, rep, domain, mode, focus, eng }, progress.get());
-  }, [viewer, mode, chain, pos, rep, domain, focus, eng, progress]);
+    viewer?.show(
+      { chain, pos, rep, domain, mode, focus, eng, fold },
+      progress.get(),
+    );
+  }, [viewer, mode, chain, pos, rep, domain, focus, eng, fold, progress]);
 
   useEffect(() => {
-    viewer?.focus(chain, focus, depth);
-  }, [viewer, chain, focus, depth]);
+    viewer?.focus(chain, focus, depth, fold);
+  }, [viewer, chain, focus, depth, fold]);
 
   return (
     <>
@@ -114,11 +125,52 @@ export function Viewer3D({ mode }: { mode: Mode }) {
             </button>
           ))}
         </div>
-        <span className="legend">
-          <span>{t("nEnd")}</span>
-          <i />
-          <span>{t("cEnd")}</span>
-        </span>
+        {!fold && (
+          <span className="legend">
+            <span>{t("nEnd")}</span>
+            <i />
+            <span>{t("cEnd")}</span>
+          </span>
+        )}
+        <div className="fold-tools">
+          {fold && (
+            <label className="fold-domain">
+              {t("fold.domain")}
+              <select
+                className="btn"
+                value={fold}
+                onChange={(event) => {
+                  const value = event.currentTarget.value;
+                  if (isFoldDomain(value))
+                    dispatch({ type: "fold", domain: value });
+                }}
+              >
+                {foldDomains.map((domain) => (
+                  <option key={domain} value={domain}>
+                    {domain === "VL" ? "Vκ" : domain === "CL" ? "Cκ" : domain}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          <button
+            type="button"
+            className="btn"
+            aria-pressed={fold !== null}
+            onClick={() =>
+              dispatch({
+                type: "fold",
+                domain: fold
+                  ? null
+                  : isFoldDomain(currentDomain)
+                    ? currentDomain
+                    : "VH",
+              })
+            }
+          >
+            {t("fold.toggle")}
+          </button>
+        </div>
         <div className="depth-ctl">
           <label htmlFor="viewer-depth">{t("depth")}</label>
           <input

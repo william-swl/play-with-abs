@@ -1,5 +1,5 @@
 import { clampRgb, converter, type Oklab } from "culori";
-import type { Point } from "../data/types";
+import type { FoldModel, Point } from "../data/types";
 
 const toOklab = converter("oklab");
 const toRgb = converter("rgb");
@@ -26,4 +26,18 @@ export function mixOklab(from: Oklab, to: Oklab, weight: number): Oklab {
 
 export function washColor(unlit: Oklab, ramp: Oklab, weight: number): Point {
   return oklabToRgb(mixOklab(unlit, ramp, weight));
+}
+
+export function foldFace(model: FoldModel, position: number) {
+  const contains = (face: FoldModel["sheets"][number]) =>
+    face.some(([start, end]) => start <= position && position <= end);
+  if (contains(model.sheets[0])) return "first";
+  if (contains(model.sheets[1])) return "second";
+  return "loop";
+}
+
+export function foldColor(model: FoldModel, position: number) {
+  if (model.bond.includes(position)) return "cys";
+  if (model.trp === position) return "trp";
+  return foldFace(model, position);
 }
