@@ -1,4 +1,4 @@
-"""Download the experimental mmCIF file listed in docs/structures.md into data/raw/."""
+"""Download experimental mmCIF references listed in docs/structures.md and docs/complexes.md."""
 
 import subprocess
 import sys
@@ -6,7 +6,7 @@ from pathlib import Path
 
 RAW_DIR = Path(__file__).resolve().parents[3] / "data" / "raw"
 
-PDB_IDS = ["1HZH"]  # docs/structures.md
+PDB_IDS = ["1HZH", "4N0U", "3SGJ", "6FCZ"]
 
 
 def fetch(pdb_id: str, out_dir: Path = RAW_DIR) -> Path:

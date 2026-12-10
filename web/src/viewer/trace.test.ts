@@ -78,6 +78,30 @@ test("context lines are dimmer in the distance and become translucent during foc
   expect(strokes[2].alpha).toBeCloseTo(strokes[0].alpha * 0.35, 8);
 });
 
+test("a partner overlay emphasizes both Fc chains and keeps the surface canvas visible", () => {
+  const { ctx, strokes } = record();
+  let cleared = false;
+  ctx.clearRect = () => {
+    cleared = true;
+  };
+  const fc = (n: number, x: number): Residue => ({ ...at(n, x), d: "CH2" });
+  drawTrace(
+    ctx,
+    {
+      H: [at(1, 0), at(2, 20), fc(3, 40), fc(4, 60)],
+      K: [fc(3, 10), fc(4, 30)],
+    },
+    state,
+    project,
+    { ...options, interfaceColor: "fc" },
+  );
+  expect(cleared).toBe(true);
+  expect(strokes.filter(({ style }) => style === "fc")).toHaveLength(3);
+  expect(strokes.find(({ style }) => style === "context")?.alpha).toBeLessThan(
+    0.25,
+  );
+});
+
 test("draws a solid outlined cursor at the interpolated 3D point", () => {
   const { ctx, dots } = record();
   const perspective = ([x, y, z]: Point): Point => [x / (5 - z), y, z];
@@ -153,6 +177,7 @@ function record() {
     lineCap: "round",
     globalAlpha: 1,
     fillRect: noop,
+    clearRect: noop,
     beginPath() {
       dot = undefined;
     },

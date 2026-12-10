@@ -4,8 +4,10 @@ import {
   domains,
   chains,
   isDomain,
+  partners,
   type ActiveChain,
   type Display,
+  type PartnerId,
 } from "../data/types";
 import { foldDomains, isFoldDomain } from "../logic/numbering";
 import type { Mode } from "../theme";
@@ -14,6 +16,7 @@ import { fullDepth, minDepth } from "../viewer/focus";
 import { useWalk } from "../WalkProvider";
 import { Callout } from "./Callout";
 import { EngineeringBar } from "./EngineeringBar";
+import { PartnerToggle } from "./PartnerToggle";
 import "./Viewer3D.css";
 
 type Viewer = Awaited<ReturnType<typeof createViewer>>;
@@ -27,7 +30,7 @@ const displays: Display[] = ["line", "cartoon", "surface"];
 export function Viewer3D({ mode }: { mode: Mode }) {
   const { t } = useTranslation();
   const { state, dispatch, progress } = useWalk();
-  const { chain, pos, rep, sel, focus, depth, eng, fold } = state;
+  const { chain, pos, rep, sel, focus, depth, eng, fold, partner } = state;
   const domain =
     fold ??
     (isDomain(sel) && domains[chain].some((item) => item === sel) ? sel : null);
@@ -40,6 +43,18 @@ export function Viewer3D({ mode }: { mode: Mode }) {
   const host = useRef<HTMLDivElement>(null);
   const [viewer, setViewer] = useState<Viewer>();
   const [failed, setFailed] = useState(false);
+  const [attempt, retryPartner] = useState(0);
+  const [result, setResult] = useState<{
+    id: PartnerId;
+    attempt: number;
+    phase: "ready" | "error";
+  } | null>(null);
+  if (result && result.id !== partner) setResult(null);
+  const phase =
+    partner && result?.id === partner && result.attempt === attempt
+      ? result.phase
+      : "loading";
+  const ready = phase === "ready" ? partner : null;
 
   useEffect(() => {
     const container = host.current!;
@@ -84,19 +99,50 @@ export function Viewer3D({ mode }: { mode: Mode }) {
   }, [dispatch]);
 
   useEffect(() => {
+    if (!viewer) return;
+    let current = true;
+    void viewer.setPartner(partner).then(
+      () => {
+        if (current && partner)
+          setResult({ id: partner, attempt, phase: "ready" });
+      },
+      (error: unknown) => {
+        if (!current || !partner) return;
+        if (import.meta.env.DEV) console.error(error);
+        setResult({ id: partner, attempt, phase: "error" });
+      },
+    );
+    return () => {
+      current = false;
+    };
+  }, [viewer, partner, attempt]);
+
+  useEffect(() => {
     if (viewer) return progress.subscribe((value) => viewer.setProgress(value));
   }, [viewer, progress]);
 
   useEffect(() => {
     viewer?.show(
-      { chain, pos, rep, domain, mode, focus, eng, fold },
+      { chain, pos, rep, domain, mode, focus, eng, fold, partner: ready },
       progress.get(),
     );
-  }, [viewer, mode, chain, pos, rep, domain, focus, eng, fold, progress]);
+  }, [
+    viewer,
+    mode,
+    chain,
+    pos,
+    rep,
+    domain,
+    focus,
+    eng,
+    fold,
+    ready,
+    progress,
+  ]);
 
   useEffect(() => {
-    viewer?.focus(chain, focus, depth, fold);
-  }, [viewer, chain, focus, depth, fold]);
+    viewer?.focus(chain, focus, depth, fold, ready);
+  }, [viewer, chain, focus, depth, fold, ready]);
 
   return (
     <>
@@ -125,7 +171,7 @@ export function Viewer3D({ mode }: { mode: Mode }) {
             </button>
           ))}
         </div>
-        {!fold && (
+        {!fold && !partner && (
           <span className="legend">
             <span>{t("nEnd")}</span>
             <i />
@@ -219,7 +265,10 @@ export function Viewer3D({ mode }: { mode: Mode }) {
           </button>
         </div>
       </div>
-      <EngineeringBar />
+      <div>
+        <PartnerToggle ready={ready} />
+        <EngineeringBar />
+      </div>
       <div className="view" ref={host}>
         <canvas
           className="structure"
@@ -251,8 +300,40 @@ export function Viewer3D({ mode }: { mode: Mode }) {
           </div>
         )}
         <Callout />
-        {eng && (
-          <p className="panel eng-marker-note">{t("engineering.reference")}</p>
+        {viewer && partner && phase !== "ready" && (
+          <div className="panel partner-status">
+            {phase === "error" ? (
+              <>
+                <p role="alert">{t("partners.error")}</p>
+                <button
+                  type="button"
+                  className="btn"
+                  onClick={() => retryPartner((version) => version + 1)}
+                >
+                  {t("retry")}
+                </button>
+              </>
+            ) : (
+              <p role="status">{t("partners.loading")}</p>
+            )}
+          </div>
+        )}
+        {(eng || ready) && (
+          <div className="viewer-notes">
+            {ready && (
+              <p className="panel eng-marker-note partner-tag">
+                {t("partners.alignment", {
+                  pdb: partners[ready].pdb,
+                  rmsd: partners[ready].rmsd.toFixed(2),
+                })}
+              </p>
+            )}
+            {eng && (
+              <p className="panel eng-marker-note">
+                {t("engineering.reference")}
+              </p>
+            )}
+          </div>
         )}
       </div>
     </>

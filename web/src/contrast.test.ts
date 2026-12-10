@@ -72,3 +72,14 @@ test.each([
     }
   },
 );
+
+test.each([dark, light])(
+  "partner swatches contrast with the viewer background",
+  (tokens) => {
+    for (const color of ["n", "fcrn"]) {
+      expect(
+        wcagContrast(tokens.get(color)!, tokens.get("paper")!),
+      ).toBeGreaterThanOrEqual(3);
+    }
+  },
+);

@@ -10,6 +10,7 @@ import gemmi
 
 from . import refs
 from .chains import load
+from .complexes import REFERENCES, overlay
 from .engineering import engineering_presets
 from .features import all_chains
 from .functions import function_rows
@@ -20,6 +21,7 @@ from .subclasses import hinges_and_differences, inter_heavy_bonds
 OUT_DIR = Path(__file__).resolve().parents[3] / "web"
 DATA_PATH = OUT_DIR / "src" / "data" / "igg.json"
 STRUCTURE_PATH = OUT_DIR / "public" / "igg1.cif"
+PARTNERS_DIR = OUT_DIR / "public" / "partners"
 
 
 def _mean(positions: list[gemmi.Position]) -> gemmi.Vec3:
@@ -100,6 +102,7 @@ def render_data() -> str:
         "kabatCdrs": kabat["cdr"],
         "folds": fold_domains(chains, place),
         "foldTopology": TOPOLOGY,
+        "partners": {key: overlay(ref, chains, place)[0] for key, ref in REFERENCES.items()},
     }
     return json.dumps(data, separators=(",", ":")) + "\n"
 
@@ -114,6 +117,10 @@ def render_structure() -> str:
         for residue in chain:
             for atom in residue:
                 atom.pos = gemmi.Position(*place(atom.pos))
+    return encode_mmcif(st)
+
+
+def encode_mmcif(st: gemmi.Structure) -> str:
     groups = gemmi.MmcifOutputGroups(False)
     for name in (
         "atoms",
@@ -128,7 +135,18 @@ def render_structure() -> str:
     return st.make_mmcif_document(groups).as_string()
 
 
+def render_partner(key: str) -> str:
+    chains = all_chains()
+    _, partner = overlay(REFERENCES[key], chains, orientation(chains))
+    return encode_mmcif(partner)
+
+
 if __name__ == "__main__":
-    for path, render in ((DATA_PATH, render_data), (STRUCTURE_PATH, render_structure)):
+    outputs = {
+        DATA_PATH: render_data(),
+        STRUCTURE_PATH: render_structure(),
+        **{PARTNERS_DIR / f"{key}.cif": render_partner(key) for key in REFERENCES},
+    }
+    for path, content in outputs.items():
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(render(), encoding="utf-8")
+        path.write_text(content, encoding="utf-8")

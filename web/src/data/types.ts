@@ -34,6 +34,19 @@ export const domains = {
 export type Domain = (typeof domains)[ActiveChain][number];
 export type FoldDomain = keyof typeof igg.folds;
 export type Numbering = "imgt" | "kabat" | "both";
+export type PartnerId = keyof typeof igg.partners;
+export type PartnerLandmark = { chain: "H" | "K"; eu: number };
+export interface PartnerModel {
+  pdb: string;
+  paper: string;
+  rmsd: number;
+  count: number;
+  contacts: (PartnerLandmark & { distance: number })[];
+  landmarks: PartnerLandmark[];
+  anchor: number;
+  center: Point;
+  radius: number;
+}
 export type FoldFace = [number, number][];
 export interface FoldModel {
   chain: ActiveChain;
@@ -164,6 +177,7 @@ export interface IggData {
     { count: number; faces: [string[], string[]] }
   >;
   kabatCdrs: Record<ActiveChain, Record<Cdr, [number, number]>>;
+  partners: Record<PartnerId, PartnerModel>;
   cl: { kappa: string; lambda: string };
 }
 
@@ -179,6 +193,7 @@ export const {
   folds,
   foldTopology,
   kabatCdrs,
+  partners,
 } = igg as IggData;
 
 export const numberOf = (r: Residue) =>

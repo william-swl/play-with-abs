@@ -73,3 +73,31 @@
   font-family: var(--font-outlier);
   color: var(--color-ink);
 }
+
+.partner-fit {
+  display: grid;
+  gap: var(--space-xs);
+  margin: 0;
+  padding-block: var(--space-xs);
+  border-block: var(--rule-hair) solid var(--color-rule);
+}
+.partner-fit div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-xs);
+}
+.partner-fit dd {
+  margin: 0;
+  color: var(--color-ink);
+  font-family: var(--font-outlier);
+  white-space: nowrap;
+}
+.partner-sites {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2xs);
+}
+.partner-sites .btn {
+  min-height: 28px;
+  font-family: var(--font-outlier);
+}

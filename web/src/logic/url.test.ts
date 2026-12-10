@@ -106,3 +106,30 @@ test("shares a domain fold and numbering preferences and validates invalid or co
     expect(encodeView(view, query).has("fold")).toBe(false);
   }
 });
+
+test("shares a partner, Fc position and IgG1 engineering preset", () => {
+  const view = decodeView("?partner=fcrn&eng=yte&fold=VH&rep=cartoon");
+  expect(view).toMatchObject({
+    partner: "fcrn",
+    fold: null,
+    eng: "yte",
+    sub: "IgG1",
+    chain: "H",
+  });
+  expect(chains.H[view.pos].eu).toBe(310);
+  const selected = decodeView("?partner=fcgr3a&eng=lala&pos=307");
+  expect(chains.H[selected.pos].eu).toBe(297);
+  expect(decodeView(encodeView(selected).toString())).toEqual(selected);
+});
+
+test("drops unknown or incompatible partners from shared state", () => {
+  for (const query of [
+    "?partner=__proto__",
+    "?partner=c1q&sub=IgG3",
+    "?partner=fcrn&eng=s228p",
+  ]) {
+    const view = decodeView(query);
+    expect(view.partner).toBeNull();
+    expect(encodeView(view, query).has("partner")).toBe(false);
+  }
+});

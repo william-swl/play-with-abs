@@ -394,6 +394,38 @@
     "alignment": "Each column is one modeled residue. Select a number to locate it in the structure.",
     "source": "IMGT numbering comparison"
   },
+  "partners": {
+    "label": "Binding partner",
+    "none": "None",
+    "alignment": "Rigid Fc alignment · {{pdb}} · {{rmsd}} Å",
+    "source": "Source structure",
+    "fit": "Fc Cα RMSD",
+    "stats": "{{rmsd}} Å · {{count}} Cα",
+    "landmarks": "Fc landmarks (EU)",
+    "contacts": "Source contacts",
+    "paper": "Primary paper",
+    "reference": "The partner comes from a separate structure aligned to 1HZH Fc. Full-length IgG can adopt different hinge conformations.",
+    "loading": "Loading partner coordinates…",
+    "error": "Partner could not load. The antibody is still available.",
+    "fcrn": {
+      "name": "FcRn",
+      "body": "FcRn sits at the CH2–CH3 junction. The overlay shows one FcRn heterodimer from the Fc-YTE complex.",
+      "limit": "The source also contains albumin. The overlay shows FcRn and β2-microglobulin.",
+      "contactsNote": "Protein atoms within 4.5 Å in 4N0U. EU numbers are mapped to 1HZH chains."
+    },
+    "fcgr3a": {
+      "name": "FcγRIIIa",
+      "body": "FcγRIIIa spans the lower hinge and CH2 surface of a core-afucosylated IgG1 Fc reference.",
+      "limit": "The source resolves glycans. This overlay shows the receptor protein.",
+      "contactsNote": "Protein atoms within 4.5 Å in 3SGJ. The measurements exclude glycan atoms."
+    },
+    "c1q": {
+      "name": "C1q",
+      "body": "The C1q globular head sits against CH2. The source model was fitted to cryo-EM density.",
+      "limit": "The model shows the position of the head. Fine side-chain contacts and complement activation require separate evidence.",
+      "contactsNote": "Protein atoms within 4.5 Å in the fitted 6FCZ model. D270 is a functional landmark outside this contact set."
+    }
+  },
   "fold": {
     "toggle": "Ig fold",
     "domain": "Domain",

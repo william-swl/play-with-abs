@@ -30,6 +30,7 @@ Every numbering rule, boundary, site annotation, visual encoding formula, and ta
 
 - [Structure Inventory (`docs/structures.md`)](docs/structures.md) — 1HZH chain layout, missing residues, UniProt differences, allotype, and orientation.
 - [Numbering and Annotated Sites (`docs/features.md`)](docs/features.md) — IMGT/EU numbering, CDRs, functional sites, disulfides, framework reference patterns, walk readout, 3D wash/depth clipping, IgG2 isoforms, IgG4 Fab-arm exchange, and subclass differences.
+- [Fc binding partners](docs/complexes.md) — FcRn, FcγRIIIa and C1q references, structural alignment, contact rules, and overlay controls.
 - [IgG Subclass Function Table (`docs/functions.md`)](docs/functions.md) — Vidarsson 2014 Table 1 transcription rules, computed hinge/bond rows, and validation.
 
 Chinese versions live under [`docs/zh/`](docs/zh/structures.md).

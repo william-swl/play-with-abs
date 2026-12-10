@@ -1,6 +1,7 @@
 import type { Dispatch } from "react";
 import {
   chains,
+  partners,
   differenceId,
   selectedDifference,
   domains,
@@ -10,6 +11,7 @@ import {
   type Arms,
   type Isoform,
   type Part,
+  type PartnerId,
   type Subclass,
   type ActiveChain,
   type Chain,
@@ -21,6 +23,7 @@ import {
   type SearchSelection,
 } from "./data/types";
 import { compatibleEngineering, engineeringTarget } from "./logic/engineering";
+import { partnerPosition } from "./logic/partners";
 import { foldTarget, isFoldDomain } from "./logic/numbering";
 import { decodeView, type SharedView } from "./logic/url";
 import { atEnd, domainEnd, type Speed } from "./logic/walk";
@@ -61,6 +64,8 @@ export type Action =
   | { type: "iso"; iso: Isoform }
   | { type: "arms"; arms: Arms }
   | { type: "engineering"; eng: EngineeringId | null }
+  | { type: "partner"; partner: PartnerId | null }
+  | { type: "partner-site"; eu: number }
   | { type: "fold"; domain: FoldDomain | null }
   | { type: "numbering"; num: Numbering }
   | { type: "play" | "follow" | "reset" };
@@ -74,14 +79,16 @@ export function createWalkState(
   const view = decodeView(search);
   const { chain, pos, sel } = view;
   const residue = chains[chain][pos];
-  const focus: FocusTarget | null = view.fold
-    ? { domain: view.fold }
-    : isDomain(sel) && residue.d === sel
-      ? { domain: sel }
-      : searchSelectionAt(sel, residue) ||
-          (sel === "glycan" && residue.sites?.includes("glycan"))
-        ? { chain, focusPos: pos }
-        : null;
+  const focus: FocusTarget | null = view.partner
+    ? null
+    : view.fold
+      ? { domain: view.fold }
+      : isDomain(sel) && residue.d === sel
+        ? { domain: sel }
+        : searchSelectionAt(sel, residue) ||
+            (sel === "glycan" && residue.sites?.includes("glycan"))
+          ? { chain, focusPos: pos }
+          : null;
   return {
     ...view,
     playing: false,
@@ -94,6 +101,41 @@ export function createWalkState(
 
 export function walkReducer(state: WalkState, action: Action): WalkState {
   switch (action.type) {
+    case "partner": {
+      const { partner } = action;
+      if (!partner) return { ...state, partner: null };
+      if (partner === state.partner) return state;
+      return {
+        ...state,
+        partner,
+        chain: "H",
+        pos: partnerPosition(partners[partner].anchor),
+        sub: "IgG1",
+        sel: null,
+        eng: compatibleEngineering(state.eng, "IgG1"),
+        fold: null,
+        playing: false,
+        focus: null,
+        depth: fullDepth,
+      };
+    }
+    case "partner-site": {
+      const pos = partnerPosition(action.eu);
+      if (
+        !state.partner ||
+        pos < 0 ||
+        !partners[state.partner].landmarks.some(({ eu }) => eu === action.eu)
+      )
+        return state;
+      return {
+        ...state,
+        chain: "H",
+        pos,
+        sel: null,
+        playing: false,
+        focus: null,
+      };
+    }
     case "numbering":
       return { ...state, num: action.num };
     case "fold":
@@ -102,6 +144,7 @@ export function walkReducer(state: WalkState, action: Action): WalkState {
         ...state,
         ...foldTarget(action.domain),
         eng: null,
+        partner: null,
         fold: action.domain,
         rep: state.rep === "surface" ? "cartoon" : state.rep,
         playing: false,
@@ -110,6 +153,9 @@ export function walkReducer(state: WalkState, action: Action): WalkState {
       };
     case "engineering": {
       const eng = action.eng;
+      if (state.partner && (!eng || compatibleEngineering(eng, "IgG1"))) {
+        return { ...state, eng, playing: false };
+      }
       if (!eng) {
         if (!state.eng) return state;
         return {
@@ -126,6 +172,7 @@ export function walkReducer(state: WalkState, action: Action): WalkState {
         ...state,
         ...target,
         eng,
+        partner: null,
         fold: null,
         arms: eng === "s228p" ? "own" : state.arms,
         playing: false,
@@ -140,6 +187,7 @@ export function walkReducer(state: WalkState, action: Action): WalkState {
       return {
         ...state,
         chain: action.chain,
+        partner: null,
         fold: null,
         pos: chains[action.chain].length - 1,
         sel: state.sub,
@@ -172,6 +220,8 @@ export function walkReducer(state: WalkState, action: Action): WalkState {
       return {
         ...state,
         pos: action.pos,
+        partner:
+          (chains[chain][action.pos].eu ?? 0) >= 231 ? state.partner : null,
         fold: state.fold === domain ? state.fold : null,
         playing: false,
         focus: target,
@@ -188,6 +238,8 @@ export function walkReducer(state: WalkState, action: Action): WalkState {
       const target = chains[action.chain][action.index];
       if (!target) return state;
       const pos = chains[chain].findIndex((r) => r.n === target.n);
+      const partner =
+        chain === "H" && (target.eu ?? 0) >= 231 ? state.partner : null;
       const fold =
         action.chain === chain && state.fold === target.d ? state.fold : null;
       return pos < 0
@@ -196,6 +248,7 @@ export function walkReducer(state: WalkState, action: Action): WalkState {
             ...state,
             chain,
             pos,
+            partner,
             fold,
             num: action.num ?? state.num,
             sel:
@@ -205,7 +258,7 @@ export function walkReducer(state: WalkState, action: Action): WalkState {
             focus: fold
               ? { domain: fold }
               : { chain: action.chain, focusPos: action.index },
-            depth: fold ? state.depth : residueDepth,
+            depth: fold || partner ? state.depth : residueDepth,
           };
     }
     case "select": {
@@ -219,6 +272,7 @@ export function walkReducer(state: WalkState, action: Action): WalkState {
           chain: "H",
           pos,
           sel,
+          partner: null,
           fold: null,
           playing: false,
           focus: { chain: "H", focusPos: pos },
@@ -239,6 +293,7 @@ export function walkReducer(state: WalkState, action: Action): WalkState {
           ...state,
           sub,
           eng,
+          partner: null,
           fold: state.fold && isFoldDomain(sel) ? sel : null,
           sel,
           chain,
@@ -265,6 +320,7 @@ export function walkReducer(state: WalkState, action: Action): WalkState {
           ...state,
           sub,
           eng,
+          partner: null,
           fold: null,
           sel,
           chain: "H",
@@ -278,6 +334,7 @@ export function walkReducer(state: WalkState, action: Action): WalkState {
         ...state,
         sub,
         eng,
+        partner: null,
         fold: null,
         sel,
         playing: false,
@@ -290,6 +347,7 @@ export function walkReducer(state: WalkState, action: Action): WalkState {
         ...state,
         sub: "IgG2",
         eng: null,
+        partner: null,
         fold: null,
         iso: action.iso,
         sel: action.iso === "A" ? "IgG2" : "ssB",
@@ -303,6 +361,7 @@ export function walkReducer(state: WalkState, action: Action): WalkState {
         ...state,
         sub: "IgG4",
         eng: null,
+        partner: null,
         fold: null,
         arms: action.arms,
         sel: "IgG4",
@@ -317,6 +376,7 @@ export function walkReducer(state: WalkState, action: Action): WalkState {
       return {
         ...state,
         pos,
+        partner: null,
         fold: null,
         sel: state.sub,
         playing: true,
@@ -355,7 +415,8 @@ export function walkReducer(state: WalkState, action: Action): WalkState {
       };
     }
     case "follow":
-      if (state.fold) return { ...state, follow: !state.follow };
+      if (state.fold || state.partner)
+        return { ...state, follow: !state.follow };
       return {
         ...state,
         follow: !state.follow,

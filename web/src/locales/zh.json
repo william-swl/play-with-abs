@@ -394,6 +394,38 @@
     "alignment": "每列对应结构中一个有坐标的残基。点击编号可在结构中定位。",
     "source": "IMGT 编号对照"
   },
+  "partners": {
+    "label": "结合伙伴",
+    "none": "无",
+    "alignment": "Fc 刚体叠合 · {{pdb}} · {{rmsd}} Å",
+    "source": "来源结构",
+    "fit": "Fc Cα RMSD",
+    "stats": "{{rmsd}} Å · {{count}} Cα",
+    "landmarks": "Fc 参考位点（EU）",
+    "contacts": "来源结构接触位点",
+    "paper": "原始论文",
+    "reference": "结合伙伴来自独立结构，经过 Fc 刚体叠合放入 1HZH 坐标系。全长 IgG 可采用不同的铰链构象。",
+    "loading": "正在加载伙伴坐标…",
+    "error": "伙伴加载失败。仍可查看抗体。",
+    "fcrn": {
+      "name": "FcRn",
+      "body": "FcRn 位于 CH2–CH3 交界。此处展示 Fc-YTE 复合物中的一份 FcRn 异二聚体。",
+      "limit": "来源结构还含白蛋白。叠加显示 FcRn 与 β2-微球蛋白。",
+      "contactsNote": "按 4N0U 的蛋白原子间距 ≤4.5 Å 筛选，EU 编号映射至 1HZH 链。"
+    },
+    "fcgr3a": {
+      "name": "FcγRIIIa",
+      "body": "FcγRIIIa 跨越无核心岩藻糖 IgG1 Fc 参考结构的下铰链与 CH2 表面。",
+      "limit": "来源结构解析了糖链。叠加显示受体蛋白。",
+      "contactsNote": "按 3SGJ 的蛋白原子间距 ≤4.5 Å 筛选，计算排除糖链原子。"
+    },
+    "c1q": {
+      "name": "C1q",
+      "body": "C1q 球状头部贴近 CH2。来源结构是根据冷冻电镜密度拟合的模型。",
+      "limit": "模型用于查看球状头部的位置。侧链接触和补体活化需要各自的证据。",
+      "contactsNote": "按 6FCZ 拟合模型的蛋白原子间距 ≤4.5 Å 筛选。D270 作为功能参考位点单独标出。"
+    }
+  },
   "fold": {
     "toggle": "Ig 折叠",
     "domain": "结构域",
