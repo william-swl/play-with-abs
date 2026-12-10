@@ -7,10 +7,12 @@ export function TopBar({
   mode,
   toggleMode,
   children,
+  actions,
 }: {
   mode: Mode;
   toggleMode: () => void;
   children?: ReactNode;
+  actions?: ReactNode;
 }) {
   const { t, i18n } = useTranslation();
 
@@ -18,7 +20,11 @@ export function TopBar({
     <header className="bar">
       <h1>{t("title")}</h1>
       {children}
-      <div className="seg" role="group" aria-label={t("language")}>
+      <div
+        className="seg language-switch"
+        role="group"
+        aria-label={t("language")}
+      >
         <button
           type="button"
           lang="en"
@@ -36,9 +42,10 @@ export function TopBar({
           中文
         </button>
       </div>
-      <button type="button" className="btn" onClick={toggleMode}>
+      <button type="button" className="btn theme-switch" onClick={toggleMode}>
         {t(mode === "dark" ? "light" : "dark")}
       </button>
+      {actions}
     </header>
   );
 }

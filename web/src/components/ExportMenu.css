@@ -1,0 +1,73 @@
+.export {
+  display: flex;
+}
+.export-panel {
+  padding: var(--space-md);
+  display: grid;
+  gap: var(--space-sm);
+  color: var(--color-ink-2);
+  font-size: var(--text-sm);
+}
+.export-heading h2 {
+  color: var(--color-ink);
+}
+.export-menu {
+  position: fixed;
+  inset: 48px var(--space-lg) auto auto;
+  margin: 0;
+  width: 264px;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 30%);
+}
+.export-menu:not(:popover-open) {
+  display: none;
+}
+.export-menu label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+.export-menu input {
+  accent-color: var(--color-accent);
+}
+.export-command {
+  display: grid;
+  text-align: start;
+  white-space: normal;
+  min-height: 44px;
+  padding-block: var(--space-2xs);
+  border-radius: var(--radius-card);
+}
+.export-command small,
+.export-status {
+  font-size: var(--text-xs);
+  color: var(--color-muted);
+}
+.export-command:disabled {
+  cursor: not-allowed;
+  color: var(--color-muted);
+}
+.export-preview {
+  width: min(420px, 90vw);
+  max-height: 82vh;
+  color: var(--color-ink);
+  padding: var(--space-sm);
+}
+.export-preview::backdrop {
+  background: rgb(16 19 24 / 60%);
+}
+.export-preview img {
+  width: min(100%, 240px);
+  max-height: 52vh;
+  object-fit: contain;
+  margin-inline: auto;
+}
+.export-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-xs);
+}
+.export-footer {
+  display: flex;
+  justify-content: end;
+}

@@ -143,3 +143,19 @@ Definitions live in `web/src/locales/{en,zh}.json`. The corresponding source map
 ## Exported Site Data
 
 Running `uv run python -m abs_pipeline.export` inside `pipeline/` generates `web/src/data/igg.json` (per-residue numbering, domains, sites, disulfides, hinges, subclass differences, Cκ/Cλ sequences, and function table) and `web/public/igg1.cif` (reoriented 1HZH coordinates with Fc at the bottom and Fab arms left and right). The two outputs are plain JSON and mmCIF respectively. `test_export.py::test_committed_files_are_current` verifies byte-for-byte that the committed files match fresh pipeline output.
+
+## Presentation and figure export
+
+**Present** expands the current 3D stage and residue readout and keeps the playback controls, camera reset, and export menu within reach. The view retains its camera, cursor, representation, engineering labels, and active binding partner. The layout uses browser fullscreen when available and fills the browser viewport otherwise. Use **Exit presentation** or Escape to return to the workspace.
+
+### PNG
+
+**Export → Download 3D PNG · 2×** saves the current stage in PNG format. A stage of 800 × 600 CSS pixels becomes 1600 × 1200 image pixels regardless of screen pixel density. Mol* renders the active cartoon, surface, or partner geometry at that size in an offscreen image pass. The line trace is drawn directly at the same resolution. The export composites visible residue marks, projected text, and the Ig-fold disulfide line using their on-screen positions and themed styles. Browser controls and the readout box stay on the page.
+
+With **Include figure caption** selected, the image identifies the selected subclass, 3D representation, any engineering preset, the visible binding partner, and PDB 1HZH. The same 1HZH reference coordinates underlie the viewer across subclasses and engineering presets. If 3D is unavailable, SVG export continues to work.
+
+### SVG
+
+**Export → Preview schematic SVG** opens the active subclass diagram for review before download. It includes the IgG2 disulfide variant or the current IgG4 Fab-arm state and hinge inset, including the P228 marker when S228P is active. Paths, rectangles, and text remain independently editable. The download preserves transforms and takes resolved fill, stroke, and font values from the current theme. Colors are converted to sRGB values and included in the SVG, which can be opened independently and inserted into slides or illustration software.
+
+The bilingual caption and self-contained SVG are checked in `web/src/logic/export.test.ts`. `web/e2e/export.spec.ts` covers presentation fallback and exit, the preserved cursor, standalone S228P SVG geometry, and 2× downloadable PNGs in line and WebGL views, including non-background pixels and the caption toggle.
