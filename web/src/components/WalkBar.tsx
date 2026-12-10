@@ -4,6 +4,7 @@ import {
   chains,
   domains,
   numberOf,
+  searchSelectionAt,
   selectedDifference,
   type ActiveChain,
 } from "../data/types";
@@ -48,7 +49,9 @@ export function WalkBar() {
   const { state, dispatch } = useWalk();
   const residues = chains[state.chain];
   const current = residues[state.pos];
-  const selected = selectedDifference(state.sel)?.d ?? state.sel;
+  const selected =
+    selectedDifference(state.sel)?.d ??
+    (searchSelectionAt(state.sel, current) ? current.d : state.sel);
 
   return (
     <div className="walk">

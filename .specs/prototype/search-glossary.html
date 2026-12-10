@@ -1,0 +1,547 @@
+<!doctype html>
+<html lang="en" data-mode="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="M6 prototype for quick jumps and bilingual glossary notes.">
+<title>IgG subclasses</title>
+<link href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400;500&family=Atkinson+Hyperlegible+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+<style>
+  .quick-jump {
+    position: relative;
+    flex: 0 1 27rem;
+    min-width: 0;
+  }
+  .jump-field {
+    display: flex;
+    align-items: center;
+    gap: var(--space-xs);
+    min-height: 34px;
+    padding-inline: var(--space-xs);
+    border: var(--rule-hair) solid var(--color-rule-2);
+    border-radius: var(--radius-pill);
+    background: var(--color-paper-2);
+    color: var(--color-muted);
+  }
+  .jump-field:focus-within { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+  .jump-field svg { flex: none; }
+  .jump-field input {
+    width: 100%;
+    min-width: 0;
+    padding: var(--space-2xs) 0;
+    border: 0;
+    outline: none;
+    background: transparent;
+    color: var(--color-ink);
+    font-size: var(--text-sm);
+  }
+  .jump-field input::placeholder { color: var(--color-muted); }
+  .jump-key {
+    flex: none;
+    padding-inline: var(--space-2xs);
+    border: var(--rule-hair) solid var(--color-rule-2);
+    border-radius: var(--radius-pill);
+    font: var(--text-xs) var(--font-outlier);
+  }
+  .jump-panel {
+    position: absolute;
+    z-index: var(--z-dropdown);
+    inset: calc(100% + var(--space-xs)) 0 auto;
+    max-height: min(27rem, 65vh);
+    overflow-y: auto;
+    padding: var(--space-2xs);
+  }
+  .jump-label, .jump-empty { padding: var(--space-xs); color: var(--color-muted); font-size: var(--text-sm); }
+  .jump-label { font-size: var(--text-xs); }
+  .jump-group + .jump-group { border-top: var(--rule-hair) solid var(--color-rule); }
+  .jump-option {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-sm);
+    padding: var(--space-xs);
+    border-radius: var(--radius-pill);
+    color: var(--color-ink);
+    font-size: var(--text-sm);
+    cursor: pointer;
+  }
+  .jump-option[aria-selected="true"] { background: var(--color-accent-soft); }
+  .jump-option small { color: var(--color-ink-2); font: var(--text-xs) var(--font-outlier); text-align: end; }
+  .term {
+    display: inline;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    text-decoration: underline dashed;
+    text-underline-offset: .18em;
+    cursor: help;
+  }
+  .term:hover, .term[aria-expanded="true"] { color: var(--color-ink); text-decoration-style: solid; }
+  .term-card {
+    position: fixed;
+    z-index: var(--z-tooltip);
+    width: min(20rem, calc(100vw - 2 * var(--space-sm)));
+    max-height: calc(100vh - 2 * var(--space-sm));
+    overflow: auto;
+    padding: var(--space-sm);
+    color: var(--color-ink-2);
+    font-size: var(--text-sm);
+  }
+  .term-card header { display: flex; align-items: start; justify-content: space-between; gap: var(--space-sm); }
+  .term-card h2 { color: var(--color-ink); font-size: var(--text-title); }
+  .term-card p { margin-block: var(--space-xs); }
+  .term-card a { color: var(--color-ink); }
+  .term-close {
+    flex: none;
+    width: var(--space-lg);
+    min-height: var(--space-lg);
+    padding: 0;
+    line-height: 1;
+  }
+  @media (width < 1024px) { .quick-jump { display: none; } }
+</style>
+</head>
+<body>
+<header class="bar">
+  <h1 data-t="title">IgG subclasses</h1>
+
+  <div class="quick-jump" id="quick-jump" role="search">
+    <div class="jump-field">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
+        <circle cx="7" cy="7" r="4.5"></circle><path d="m10.5 10.5 3 3"></path>
+      </svg>
+      <input id="jump-query" type="text" role="combobox" aria-controls="jump-results" aria-expanded="false" aria-autocomplete="list" aria-keyshortcuts="/ Meta+K Control+K" autocomplete="off" spellcheck="false">
+      <kbd class="jump-key" aria-hidden="true">/</kbd>
+    </div>
+    <div class="panel jump-panel" id="jump-panel" hidden>
+      <div id="jump-results" role="listbox"></div>
+      <p class="jump-empty" id="jump-empty" hidden></p>
+    </div>
+    <span class="visually-hidden" id="jump-status" role="status"></span>
+  </div>
+  <div class="seg" data-ctl="lang"><button type="button" data-v="en">EN</button><button type="button" data-v="zh">中文</button></div>
+  <button type="button" class="btn" id="mode"></button>
+</header>
+<p class="narrow">Open this page in a window at least 1024 px wide.<br><span lang="zh">请在宽度不小于 1024 px 的窗口中打开。</span></p>
+<noscript><p class="msg">This prototype needs JavaScript.</p></noscript>
+<main class="app">
+  <div class="stage">
+    <nav class="rail" aria-labelledby="subsTitle">
+      <h2 id="subsTitle" data-t="subs">Subclass</h2>
+      <div class="four" id="four"></div>
+      <div id="variant"></div>
+      <p class="hint" data-t="subsHint"></p>
+    </nav>
+    <section class="center">
+      <div class="tools">
+        <div class="seg" data-ctl="chain"><button type="button" data-v="H" data-t="heavy"></button><button type="button" data-v="L" data-t="lightChain"></button></div>
+        <div class="seg" data-ctl="rep"><button type="button" data-v="line" data-t="line"></button><button type="button" data-v="cartoon" data-t="cartoon"></button><button type="button" data-v="surface" data-t="surface"></button></div>
+        <span class="legend"><span data-t="nEnd"></span><i></i><span data-t="cEnd"></span></span>
+        <div class="seg"><button type="button" data-zoom="1.2" aria-label="Zoom in">+</button><button type="button" data-zoom="0.8333" aria-label="Zoom out">−</button><button type="button" data-reset data-t="reset"></button></div>
+      </div>
+      <div class="view" id="view"><canvas id="canvas" tabindex="0" role="img" aria-label="Rotatable IgG1 structure"></canvas><canvas class="trace" aria-hidden="true" hidden></canvas><div class="marks" aria-hidden="true"></div><div class="callout" id="callout" aria-live="polite" hidden></div><div class="over" id="over" hidden></div></div>
+      <div class="walk">
+        <button type="button" class="btn play" id="play"></button>
+        <div class="track">
+          <div class="ruler" id="ruler"></div>
+          <input type="range" id="pos" min="0" value="0">
+          <div id="lanes"></div>
+        </div>
+        <div class="status"><p class="readout" id="readout" aria-live="off"></p><button type="button" class="btn" id="follow" data-t="follow"></button></div>
+        <div class="letters" id="letters"></div>
+      </div>
+    </section>
+    <aside>
+      <div class="panel card" id="card" aria-live="polite"></div>
+      <p class="hint" data-t="viewNote"></p>
+    </aside>
+  </div>
+  <div class="below">
+    <section>
+      <header><h2 data-t="sites"></h2><span class="hint" data-t="sitesHint"></span></header>
+      <div class="panel" id="align"></div>
+    </section>
+    <section>
+      <header><h2 data-t="functions"></h2></header>
+      <div class="panel table-wrap" id="table"></div>
+      <p class="source"><span data-t="tableKey"></span> <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4202688/">Vidarsson 2014, Front Immunol, Table 1</a></p>
+    </section>
+  </div>
+</main>
+<div class="panel term-card" id="term-card" role="dialog" aria-labelledby="term-title" hidden>
+  <header>
+    <h2 id="term-title"></h2>
+    <button class="btn term-close" type="button" id="term-close">×</button>
+  </header>
+  <p id="term-definition"></p>
+  <a id="term-source"></a>
+</div>
+<script src="data.js"></script>
+<script src="structure.js"></script>
+<script src="text.js"></script>
+<script src="viewer.js"></script>
+<script src="app.js"></script>
+
+<script>
+{
+  const copy = {
+    en: {
+      label: "Quick jump", placeholder: "Jump to a site, domain, or CDR…",
+      suggested: "Suggested", site: "Functional sites", bond: "Disulfide bonds",
+      region: "Domains and CDRs", residue: "Residues",
+      empty: "No matching sites. Try N297, IMGT 104, or FcRn.",
+      count: n => n === 1 ? "1 result" : n + " results", close: "Close definition",
+      n297: "N297 glycan", fcrn: "FcRn binding", fcgr: "Fcγ receptor binding",
+      c1q: "C1q binding", ss: "Heavy–heavy disulfide", hinge: "Hinge",
+      glycanBody: "N-linked glycosylation at EU N297 helps maintain the Fc surface that engages Fcγ receptors.",
+    },
+    zh: {
+      label: "快速跳转", placeholder: "查找位点、结构域或 CDR…",
+      suggested: "推荐", site: "功能位点", bond: "二硫键",
+      region: "结构域与 CDR", residue: "残基",
+      empty: "未找到匹配位点。试试 N297、IMGT 104 或 FcRn。",
+      count: n => n + " 个结果", close: "关闭术语释义",
+      n297: "N297 糖链", fcrn: "FcRn 结合", fcgr: "Fcγ 受体结合",
+      c1q: "C1q 结合", ss: "重链间二硫键", hinge: "铰链",
+      glycanBody: "EU N297 的 N-连接糖基化有助于维持 Fc 与 Fcγ 受体结合的表面构象。",
+    },
+  };
+  const ui = () => copy[S.lang];
+  const review = SOURCES.glycan;
+  const terms = {
+    fab: ["Fab", "Fab", "The antibody arm that binds antigen.", "抗体中负责结合抗原的臂。", review],
+    fc: ["Fc", "Fc", "The paired heavy-chain tail that recruits receptors and complement.", "由两条重链尾部组成，可结合受体及补体。", review],
+    cdr: ["CDR", "CDR", "Complementarity-determining region, a variable-domain loop that can contribute to antigen binding.", "互补决定区，是可变结构域中可参与抗原结合的环。", SOURCES.cdr],
+    fr: ["FR", "FR", "Framework region, the parts of the variable domain that support the CDR loops.", "框架区，是可变结构域中支撑 CDR 环的区域。", SOURCES.cdr],
+    fcrn: ["FcRn", "FcRn", "Neonatal Fc receptor. It binds IgG in acidic endosomes and releases it near neutral pH, supporting IgG recycling.", "新生儿 Fc 受体。它在酸性内体中结合 IgG，在接近中性的环境中释放 IgG，从而帮助 IgG 循环利用。", review],
+    fcgr: ["Fcγ receptor", "Fcγ 受体", "A receptor family on immune cells that binds IgG Fc and modulates immune responses.", "免疫细胞上可结合 IgG Fc 并调节免疫反应的一类受体。", review],
+    c1q: ["C1q", "C1q", "The recognition component of the classical complement pathway. Binding to clustered IgG can trigger complement activation.", "经典补体途径的识别组分。结合聚集的 IgG 后可启动补体激活。", review],
+    adcc: ["ADCC", "ADCC", "Antibody-dependent cellular cytotoxicity. Effector cells such as NK cells kill antibody-coated target cells.", "抗体依赖性细胞介导的细胞毒作用。NK 细胞等效应细胞杀伤被抗体包被的靶细胞。", review],
+    cdc: ["CDC", "CDC", "Complement-dependent cytotoxicity. Antibody-triggered complement activation can lyse target cells.", "补体依赖性细胞毒作用。抗体触发补体激活后可裂解靶细胞。", review],
+    allotype: ["Allotype", "同种异型", "An inherited sequence variant within the same IgG subclass.", "同一 IgG 亚型内可遗传的序列变体。", review],
+    glycan: ["Glycosylation", "糖基化", "The attachment of a sugar chain to a protein. The Fc glycan is attached to Asn297.", "糖链与蛋白质连接的过程。Fc 糖链连接在 Asn297 上。", review],
+    isomer: ["Disulfide isomer", "二硫键异构体", "A form of an antibody with a distinct pairing of cysteines, as seen among human IgG2 isoforms.", "半胱氨酸配对方式不同的抗体形态，如人 IgG2 的不同异构体。", review],
+    arms: ["Fab-arm exchange", "Fab 臂交换", "Recombination of IgG4 half-molecules that can give a single antibody arms with different specificities.", "IgG4 半分子重组的过程，可使一个抗体的两个 Fab 臂具有不同特异性。", review],
+  };
+  const aliases = {
+    fab: ["Fab"], fc: ["Fc"], cdr: ["CDR"], fr: ["FR"], fcrn: ["FcRn"],
+    fcgr: ["Fcγ receptor", "FcγR", "Fcγ 受体", "FcγRI", "FcγRIIa", "FcγRIIb/c", "FcγRIIIa"],
+    c1q: ["C1q"], adcc: ["ADCC"], cdc: ["CDC"],
+    allotype: ["Allotype", "同种异型"], glycan: ["glycosylation", "糖基化"],
+    isomer: ["disulfide isomer", "二硫键异构体"], arms: ["Fab-arm exchange", "Fab arm exchange", "Fab 臂交换", "换臂"],
+  };
+
+  const search = $("#quick-jump"), query = $("#jump-query"), panel = $("#jump-panel");
+  const results = $("#jump-results"), empty = $("#jump-empty"), status = $("#jump-status");
+  const card = $("#term-card"), termTitle = $("#term-title"), definition = $("#term-definition");
+  const source = $("#term-source"), close = $("#term-close");
+  let options = [], selected = -1, choice = null;
+  let anchor = null, pinned = false, hoverTimer;
+
+  const normalize = value => value.toLowerCase().normalize("NFKC").replace(/[\s–—−-]/g, "");
+  const locate = (chain, predicate) => chains[chain].findIndex(predicate);
+  const result = (group, chain, index, label, keywords, part = null) => ({
+    group, chain, index, label, keywords, part,
+  });
+  const sites = [
+    ["n297", "glycan", 297, ["N297", "glycan", "glycosylation", "糖基化", "糖链"]],
+    ["fcrn", null, 310, ["FcRn", "neonatal Fc receptor", "新生儿 Fc 受体"]],
+    ["fcgr", null, 234, ["FcγR", "Fcγ receptor", "Fc gamma receptor", "Fcγ 受体"]],
+    ["c1q", null, 322, ["C1q", "complement", "补体"]],
+  ].map(([label, part, eu, keywords]) => result("site", "H", locate("H", r => r.eu === eu), label, keywords, part));
+  const regions = Object.entries(DOMAINS).flatMap(([chain, domains]) =>
+    domains.map(domain => result("region", chain, chains[chain].findLastIndex(r => r.d === domain), domain, domain === "hinge" ? [domain, "铰链"] : [domain], domain)),
+  );
+  const loops = ["H", "L"].flatMap(chain => [1, 2, 3].map(i => {
+    const label = "CDR-" + chain + i;
+    return result("region", chain, locate(chain, r => r.cdr === "CDR" + i), label, [label, "CDR" + i, "CDR"]);
+  }));
+  const bonds = [
+    result("bond", "H", locate("H", r => r.eu === 226), "ss", ["disulfide", "二硫键", "C226", "S–S"], "ssHH"),
+  ];
+  const numbered = ["H", "L"].flatMap(chain => chains[chain].map((r, index) => {
+    const keywords = r.eu === undefined ? ["IMGT " + r.imgt, r.imgt] : ["EU " + r.eu, String(r.eu), r.aa + r.eu];
+    return result("residue", chain, index, number(r), keywords);
+  }));
+  const index = [...sites, ...bonds, ...regions, ...loops, ...numbered].filter(item => item.index >= 0);
+  const name = item => ui()[item.label] ?? item.label;
+  const meta = item => item.chain + " · " + (item.group === "residue" ? chains[item.chain][item.index].d : number(chains[item.chain][item.index]));
+  const placeholder = [sites[0], numbered.find(r => r.chain === "H" && r.label === "IMGT 104"), loops[2], sites[1]];
+  function matches(raw) {
+    const key = normalize(raw);
+    if (!key) return placeholder;
+    const eligible = index.filter(item => [...item.keywords, name(item)].some(alias => normalize(alias || "").startsWith(key)));
+    if (key === "n297") return [sites[0]];
+    return eligible.slice(0, 10);
+  }
+
+  function renderResults(reset = false) {
+    const searching = Boolean(query.value.trim());
+    options = matches(query.value);
+    selected = reset ? -1 : Math.min(selected, options.length - 1);
+    const groups = searching ? [...new Set(options.map(item => item.group))] : ["suggested"];
+    results.replaceChildren(...groups.map((group, i) => {
+      const region = document.createElement("div");
+      const label = document.createElement("div");
+      region.className = "jump-group";
+      region.setAttribute("role", "group");
+      label.className = "jump-label";
+      label.id = "jump-group-" + i;
+      label.textContent = ui()[group];
+      region.setAttribute("aria-labelledby", label.id);
+      region.append(label);
+      options.forEach((item, position) => {
+        if (searching && item.group !== group) return;
+        const option = document.createElement("div");
+        const detail = document.createElement("small");
+        option.className = "jump-option";
+        option.id = "jump-option-" + position;
+        option.dataset.option = position;
+        option.setAttribute("role", "option");
+        option.textContent = name(item);
+        detail.textContent = meta(item);
+        option.append(detail);
+        region.append(option);
+      });
+      return region;
+    }));
+    empty.hidden = options.length > 0;
+    empty.textContent = ui().empty;
+    status.textContent = options.length ? ui().count(options.length) : ui().empty;
+    updateHighlight(false);
+  }
+
+  function updateHighlight(scroll) {
+    for (const option of results.querySelectorAll("[data-option]")) {
+      option.setAttribute("aria-selected", Number(option.dataset.option) === selected);
+    }
+    const option = selected >= 0 && $("#jump-option-" + selected);
+    if (option) {
+      query.setAttribute("aria-activedescendant", option.id);
+      if (scroll) option.scrollIntoView({ block: "nearest" });
+    } else query.removeAttribute("aria-activedescendant");
+  }
+
+  function openSearch() {
+    hideTerm();
+    panel.hidden = false;
+    query.setAttribute("aria-expanded", "true");
+    renderResults(true);
+  }
+
+  function closeSearch() {
+    panel.hidden = true;
+    query.setAttribute("aria-expanded", "false");
+    query.removeAttribute("aria-activedescendant");
+    status.textContent = "";
+  }
+
+  function jump(item) {
+    if (!item) return;
+    stop();
+    S.chain = item.chain;
+    S.pos = item.index;
+    S.sel = item.part ?? S.sub;
+    S.state = "full";
+    choice = item;
+    query.value = "";
+    closeSearch();
+    render();
+    viewer?.focus(S.chain, residues()[S.pos].d);
+  }
+
+  query.addEventListener("focus", openSearch);
+  query.addEventListener("click", () => { if (panel.hidden) openSearch(); });
+  query.addEventListener("input", openSearch);
+  query.addEventListener("blur", closeSearch);
+  query.addEventListener("keydown", e => {
+    if (e.isComposing) return;
+    if (e.key === "Escape" && !panel.hidden) {
+      e.preventDefault();
+      e.stopPropagation();
+      closeSearch();
+    } else if (e.key === "Enter" && !panel.hidden && options.length) {
+      e.preventDefault();
+      jump(options[selected < 0 ? 0 : selected]);
+    } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      if (panel.hidden) openSearch();
+      if (!options.length) return;
+      const move = e.key === "ArrowDown" ? 1 : -1;
+      selected = selected === -1 ? (move > 0 ? 0 : options.length - 1) : (selected + move + options.length) % options.length;
+      updateHighlight(true);
+    }
+  });
+  results.addEventListener("pointermove", e => {
+    const option = e.target.closest("[data-option]");
+    if (!option || selected === Number(option.dataset.option)) return;
+    selected = Number(option.dataset.option);
+    updateHighlight(false);
+  });
+  results.addEventListener("pointerdown", e => e.preventDefault());
+  results.addEventListener("click", e => {
+    const option = e.target.closest("[data-option]");
+    if (option) jump(options[Number(option.dataset.option)]);
+  });
+
+  function hideTerm(restore = false) {
+    clearTimeout(hoverTimer);
+    if (!anchor) return;
+    anchor.setAttribute("aria-expanded", "false");
+    if (restore) anchor.focus();
+    card.hidden = true;
+    anchor = null;
+    pinned = false;
+  }
+
+  function placeTerm() {
+    if (!anchor) return;
+    const bounds = anchor.getBoundingClientRect();
+    if (!anchor.isConnected || bounds.top >= innerHeight || bounds.bottom <= 0) return hideTerm();
+    const gap = 8, margin = 12;
+    const top = bounds.bottom + gap + card.offsetHeight <= innerHeight - margin
+      ? bounds.bottom + gap
+      : bounds.top - gap - card.offsetHeight;
+    card.style.top = Math.max(margin, top) + "px";
+    card.style.left = Math.max(margin, Math.min(bounds.left, innerWidth - card.offsetWidth - margin)) + "px";
+  }
+
+  function showTerm(button, pin = false, keyboard = false) {
+    if (anchor !== button) hideTerm();
+    clearTimeout(hoverTimer);
+    anchor = button;
+    pinned = pin;
+    anchor.setAttribute("aria-expanded", "true");
+    const term = terms[button.dataset.term], zh = S.lang === "zh";
+    termTitle.textContent = term[zh ? 1 : 0];
+    definition.textContent = term[zh ? 3 : 2];
+    [source.textContent, source.href] = term[4];
+    close.setAttribute("aria-label", ui().close);
+    card.hidden = false;
+    placeTerm();
+    if (keyboard) close.focus();
+  }
+
+  function delayClose() {
+    if (!pinned) hoverTimer = setTimeout(hideTerm, 180);
+  }
+
+  function termButton(key, label) {
+    const button = document.createElement("button");
+    button.className = "term";
+    button.type = "button";
+    button.dataset.term = key;
+    button.textContent = label;
+    button.setAttribute("aria-haspopup", "dialog");
+    button.setAttribute("aria-controls", "term-card");
+    button.setAttribute("aria-expanded", "false");
+    button.addEventListener("pointerenter", e => {
+      if (e.pointerType !== "touch" && !pinned) showTerm(button);
+    });
+    button.addEventListener("pointerleave", delayClose);
+    button.addEventListener("click", e => {
+      if (anchor === button && pinned) hideTerm();
+      else showTerm(button, true, e.detail === 0);
+    });
+    return button;
+  }
+
+  const lookup = new Map(Object.entries(aliases).flatMap(([key, values]) => values.map(value => [value.toLowerCase(), key])));
+  const letters = "[\\p{Script=Latin}\\p{Script=Greek}\\d]";
+  const words = [...lookup.keys()].sort((a, b) => b.length - a.length)
+    .map(word => /[\u4e00-\u9fff]/.test(word) ? word : "(?<!" + letters + ")" + word + "(?!" + letters + ")");
+  const pattern = new RegExp(words.join("|"), "giu");
+  function addTerms(root) {
+    const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+      acceptNode: node => node.parentElement.closest("a, button, summary, .seqline") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT,
+    });
+    const nodes = [];
+    while (walk.nextNode()) nodes.push(walk.currentNode);
+    for (const node of nodes) {
+      const text = node.textContent;
+      const entries = [...text.matchAll(pattern)];
+      if (!entries.length) continue;
+      const content = document.createDocumentFragment();
+      let last = 0;
+      for (const entry of entries) {
+        content.append(text.slice(last, entry.index), termButton(lookup.get(entry[0].toLowerCase()), entry[0]));
+        last = entry.index + entry[0].length;
+      }
+      content.append(text.slice(last));
+      node.replaceWith(content);
+    }
+  }
+
+  const originalCard = renderCard, originalTable = renderTable, originalRender = render;
+  renderCard = () => {
+    originalCard();
+    const info = $("#card");
+    if (S.sel === "glycan" && S.state === "full") {
+      info.querySelector("h2").textContent = ui().n297;
+      info.querySelector("p").textContent = ui().glycanBody;
+    } else if (choice?.chain === S.chain && choice.index === S.pos && S.state === "full") {
+      const r = residues()[S.pos];
+      if (choice.group === "site" || choice.group === "residue") {
+        const annotation = hints(r).find(item => item.source === choice.label) ?? hints(r)[0];
+        const heading = document.createElement("h2");
+        heading.textContent = name(choice);
+        const detail = document.createElement("p");
+        detail.textContent = annotation?.text ?? number(r) + " · " + r.d + " · " + T().residue + " " + r.n;
+        const link = document.createElement("a");
+        [link.textContent, link.href] = SOURCES[annotation?.source ?? "ss"];
+        info.replaceChildren(heading, detail, link);
+      }
+    }
+    addTerms(info);
+  };
+  renderTable = () => {
+    originalTable();
+    addTerms($("#table"));
+  };
+  render = () => {
+    hideTerm();
+    originalRender();
+    document.title = T().title + " · " + ui().label;
+    query.placeholder = ui().placeholder;
+    query.setAttribute("aria-label", ui().label);
+    results.setAttribute("aria-label", ui().label);
+    if (!panel.hidden) renderResults();
+  };
+
+  card.addEventListener("pointerenter", () => clearTimeout(hoverTimer));
+  card.addEventListener("pointerleave", delayClose);
+  close.addEventListener("click", () => hideTerm(true));
+  document.addEventListener("pointerdown", e => {
+    if (!search.contains(e.target)) closeSearch();
+    if (anchor && !anchor.contains(e.target) && !card.contains(e.target)) hideTerm();
+  });
+  document.addEventListener("focusin", e => {
+    if (anchor && !anchor.contains(e.target) && !card.contains(e.target)) hideTerm();
+  });
+  document.addEventListener("keydown", e => {
+    if (e.isComposing) return;
+    if (e.key === "Escape" && anchor) {
+      e.preventDefault();
+      hideTerm(pinned);
+      return;
+    }
+    const slash = e.key === "/" && !e.metaKey && !e.ctrlKey && !e.altKey
+      && !e.target.closest("input, textarea, select, [contenteditable='true']");
+    const modifier = e.key.toLowerCase() === "k" && (e.metaKey || e.ctrlKey) && !e.altKey;
+    if ((slash || modifier) && search.getClientRects().length) {
+      e.preventDefault();
+      query.focus();
+      if (panel.hidden) openSearch();
+    }
+  });
+  addEventListener("resize", placeTerm);
+  addEventListener("scroll", placeTerm, { capture: true, passive: true });
+  render();
+}
+</script>
+</body>
+</html>

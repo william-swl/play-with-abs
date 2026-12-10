@@ -43,8 +43,23 @@ export const parts = [
 ] as const;
 export type Part = (typeof parts)[number];
 export type Card = Part | Subclass;
+export function isCard(selection: string | null): selection is Card {
+  return (
+    parts.some((part) => part === selection) ||
+    subclasses.some((sub) => sub === selection)
+  );
+}
 export type DifferenceSelection = `eu${number}`;
-export type Selection = Card | DifferenceSelection;
+export const searchSelections = [
+  "jump-residue",
+  "jump-cdr",
+  "jump-ss",
+  "jump-fcrn",
+  "jump-fcgr",
+  "jump-c1q",
+] as const;
+export type SearchSelection = (typeof searchSelections)[number];
+export type Selection = Card | DifferenceSelection | SearchSelection;
 
 export interface Difference {
   eu: number;
@@ -91,6 +106,24 @@ export interface Residue {
   cdr?: Cdr;
   sites?: Site[];
   bond?: { chain: Chain; n: number; label: string; intra: boolean };
+}
+
+export function searchSelectionAt(selection: string | null, residue: Residue) {
+  const match = searchSelections.find((item) => item === selection);
+  switch (match) {
+    case "jump-residue":
+      return match;
+    case "jump-cdr":
+      return residue.cdr ? match : undefined;
+    case "jump-ss":
+      return residue.bond ? match : undefined;
+    case "jump-fcrn":
+    case "jump-fcgr":
+    case "jump-c1q":
+      return residue.sites?.some((site) => `jump-${site}` === match)
+        ? match
+        : undefined;
+  }
 }
 
 export interface IggData {

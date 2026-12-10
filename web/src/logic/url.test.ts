@@ -48,3 +48,10 @@ test("shares only EU selections that exist in the difference alignment", () => {
   expect(decodeView("?sel=eu100").sel).toBeNull();
   expect(decodeView("?sel=eu0409").sel).toBeNull();
 });
+
+test("ignores jump selections that do not belong to the restored residue", () => {
+  expect(decodeView("?chain=H&pos=307&sel=jump-fcrn").sel).toBeNull();
+  expect(decodeView("?chain=H&pos=307&sel=jump-example").sel).toBeNull();
+  expect(decodeView("?chain=H&pos=9999&sel=jump-residue").sel).toBeNull();
+  expect(decodeView("?chain=H&pos=320&sel=jump-fcrn").sel).toBe("jump-fcrn");
+});

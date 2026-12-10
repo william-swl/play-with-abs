@@ -191,3 +191,11 @@ test("explicit selection focuses even when follow is disabled", () => {
     focus: null,
   });
 });
+
+test("moving the cursor clears a referenced search annotation", () => {
+  const selected = createWalkState("?chain=H&pos=320&sel=jump-fcrn", true);
+  expect(selected.sel).toBe("jump-fcrn");
+  const next = reduce(selected, { type: "scrub", pos: selected.pos + 1 });
+  expect(next.sel).toBe("IgG1");
+  expect(next.focus).toEqual({ chain: "H", focusPos: next.pos });
+});

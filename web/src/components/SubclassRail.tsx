@@ -1,8 +1,11 @@
 import { useTranslation } from "react-i18next";
 import {
   armStates,
+  chains,
   isoforms,
+  isCard,
   isDifferenceSelection,
+  searchSelectionAt,
   selectedDifference,
   subclasses,
   type Arms,
@@ -47,12 +50,16 @@ function HingeDetail({ arms }: { arms: Arms }) {
 export function SubclassRail() {
   const { t } = useTranslation();
   const {
-    state: { sub, sel, iso, arms },
+    state: { sub, sel, iso, arms, chain, pos },
     dispatch,
   } = useWalk();
   const selected = isDifferenceSelection(sel)
     ? (selectedDifference(sel)?.d ?? null)
-    : sel;
+    : isCard(sel)
+      ? sel
+      : searchSelectionAt(sel, chains[chain][pos])
+        ? chains[chain][pos].d
+        : null;
   return (
     <nav className="rail" aria-labelledby="subs-title">
       <h2 id="subs-title">{t("subs")}</h2>

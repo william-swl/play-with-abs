@@ -4,7 +4,8 @@ import {
   differenceId,
   selectedDifference,
   isoforms,
-  parts,
+  isCard,
+  searchSelectionAt,
   subclasses,
   type ActiveChain,
   type Arms,
@@ -24,8 +25,6 @@ export interface SharedView {
   arms: Arms;
 }
 
-const selections = [...subclasses, ...parts];
-
 export function decodeView(search: string): SharedView {
   const params = new URLSearchParams(search);
   const chain = params.get("chain") === "L" ? "L" : "H";
@@ -37,14 +36,19 @@ export function decodeView(search: string): SharedView {
     : -1;
   const rawSelection = params.get("sel");
   const difference = selectedDifference(rawSelection);
+  const pos = found === -1 ? list.length - 1 : found;
   return {
     chain,
-    pos: found === -1 ? list.length - 1 : found,
+    pos,
     rep: rep === "cartoon" || rep === "surface" ? rep : "line",
     sub: subclasses.find((sub) => sub === params.get("sub")) ?? "IgG1",
     sel: difference
       ? differenceId(difference.eu)
-      : (selections.find((sel) => sel === rawSelection) ?? null),
+      : isCard(rawSelection)
+        ? rawSelection
+        : ((found >= 0
+            ? searchSelectionAt(rawSelection, list[pos])
+            : undefined) ?? null),
     iso: isoforms.find((iso) => iso === params.get("iso")) ?? "A",
     arms: armStates.find((arms) => arms === params.get("arms")) ?? "own",
   };

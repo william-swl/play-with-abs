@@ -147,13 +147,13 @@
   "cards": {
     "IgG1": {
       "name": "IgG1",
-      "body": "The most abundant subclass, with a flexible 15-residue hinge. It binds most Fc receptors and activates complement.",
+      "body": "The most abundant subclass, with a flexible 15-residue hinge. It binds Fcγ receptors and recruits C1q, supporting effector functions such as ADCC and CDC.",
       "more": "The light chain bonds to C220 at the top of the hinge. In the other three subclasses it bonds to C131 inside CH1."
     },
     "IgG2": {
       "name": "IgG2",
       "body": "A short, rigid hinge with four inter-heavy bonds. Weak effector function; the main response to polysaccharides.",
-      "more": "Its hinge cysteines can pair in more than one way. Switch between A, A/B and B above the drawing."
+      "more": "Its hinge cysteines can pair in more than one way, giving disulfide isomers. Switch between A, A/B and B above the drawing."
     },
     "IgG3": {
       "name": "IgG3",
@@ -162,7 +162,7 @@
     },
     "IgG4": {
       "name": "IgG4",
-      "body": "A short hinge and weak effector function. It can swap half-molecules with another IgG4 in the body.",
+      "body": "A short hinge and weak effector function. It can swap half-molecules with another IgG4 by Fab-arm exchange.",
       "more": "S228 in the core hinge lets the two H–H bonds close within one chain, and R409 loosens the CH3 pair. Exchange needs both."
     },
     "VH": {
@@ -202,7 +202,7 @@
     },
     "glycan": {
       "name": "N297 glycan",
-      "body": "A sugar chain on CH2, present in all four subclasses.",
+      "body": "N-linked glycosylation at EU N297 helps maintain the Fc surface that engages Fcγ receptors.",
       "more": "It is needed for normal Fc receptor binding."
     },
     "ssHL": {
@@ -246,5 +246,85 @@
   "speed": "Playback speed",
   "depth": "Depth",
   "depthFull": "Full",
-  "frameworkLetter": "FR reference"
+  "frameworkLetter": "FR reference",
+  "search": {
+    "label": "Quick jump",
+    "placeholder": "Jump to a site, domain, or CDR…",
+    "groups": {
+      "suggested": "Suggested",
+      "sites": "Functional sites",
+      "regions": "Domains and CDRs",
+      "bonds": "Disulfide bonds",
+      "residues": "Residues"
+    },
+    "empty": "No matching sites. Try N297, IMGT 104, or FcRn.",
+    "count_one": "{{count}} result",
+    "count_other": "{{count}} results",
+    "context": "{{chain}} · {{position}}",
+    "bondName": "{{from}} ↔ {{to}}",
+    "residueBody": "{{domain}}, chain {{chain}} in the IgG1 structure.",
+    "site": {
+      "glycan": "N297 glycan",
+      "fcrn": "FcRn binding",
+      "fcgr": "Fcγ receptor binding",
+      "c1q": "C1q binding"
+    }
+  },
+  "glossary": {
+    "close": "Close definition",
+    "terms": {
+      "fab": {
+        "name": "Fab",
+        "body": "The antibody arm that binds antigen."
+      },
+      "fc": {
+        "name": "Fc",
+        "body": "The paired heavy-chain tail of an antibody that engages receptors and complement."
+      },
+      "cdr": {
+        "name": "CDR",
+        "body": "Complementarity-determining region, a variable-domain loop that can contribute to antigen binding."
+      },
+      "fr": {
+        "name": "FR",
+        "body": "Framework region, the part of a variable domain that supports the CDR loops."
+      },
+      "adcc": {
+        "name": "ADCC",
+        "body": "Antibody-dependent cellular cytotoxicity. Effector cells such as natural killer cells kill antibody-coated target cells."
+      },
+      "cdc": {
+        "name": "CDC",
+        "body": "Complement-dependent cytotoxicity. Antibody-triggered complement activation can lyse target cells."
+      },
+      "fcrn": {
+        "name": "FcRn",
+        "body": "Neonatal Fc receptor. It binds IgG in acidic endosomes and releases it near neutral pH, supporting IgG recycling."
+      },
+      "fcgr": {
+        "name": "Fcγ receptor",
+        "body": "A receptor family on immune cells that binds IgG Fc and modulates immune responses."
+      },
+      "c1q": {
+        "name": "C1q",
+        "body": "The recognition component of the classical complement pathway. Binding clustered IgG can trigger complement activation."
+      },
+      "allotype": {
+        "name": "Allotype",
+        "body": "An inherited sequence variant within the same IgG subclass."
+      },
+      "glycosylation": {
+        "name": "Glycosylation",
+        "body": "The attachment of a sugar chain to a protein. The Fc glycan is attached to Asn297."
+      },
+      "disulfideIsomer": {
+        "name": "Disulfide isomer",
+        "body": "A form of an antibody with distinct pairing of cysteines, as seen among human IgG2 isoforms."
+      },
+      "fabArmExchange": {
+        "name": "Fab-arm exchange",
+        "body": "Recombination of IgG4 half-molecules that can give a single antibody arms with different specificities."
+      }
+    }
+  }
 }

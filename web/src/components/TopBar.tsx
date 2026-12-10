@@ -1,19 +1,23 @@
 import { useTranslation } from "react-i18next";
+import type { ReactNode } from "react";
 import type { Mode } from "../theme";
 import "./TopBar.css";
 
 export function TopBar({
   mode,
   toggleMode,
+  children,
 }: {
   mode: Mode;
   toggleMode: () => void;
+  children?: ReactNode;
 }) {
   const { t, i18n } = useTranslation();
 
   return (
     <header className="bar">
       <h1>{t("title")}</h1>
+      {children}
       <div className="seg" role="group" aria-label={t("language")}>
         <button
           type="button"

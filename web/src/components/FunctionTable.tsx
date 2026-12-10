@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { functions, subclasses } from "../data/types";
 import { useWalk } from "../WalkProvider";
+import { GlossaryText } from "./Term";
 import "./FunctionTable.css";
 
 const source = functions.find((row) => row.key === "fcrn")?.source;
@@ -35,7 +36,9 @@ export function FunctionTable() {
           <tbody>
             {functions.map(({ key, values }) => (
               <tr key={key}>
-                <th scope="row">{t(`functionRows.${key}`)}</th>
+                <th scope="row">
+                  <GlossaryText text={t(`functionRows.${key}`)} />
+                </th>
                 {values.map((value, i) => (
                   <td
                     key={subclasses[i]}
@@ -50,7 +53,7 @@ export function FunctionTable() {
         </table>
       </div>
       <p className="source">
-        {t("tableKey")} {t("tableNotes")}{" "}
+        {t("tableKey")} <GlossaryText text={t("tableNotes")} />{" "}
         {source && <a href={source.url}>{source.citation}</a>}
       </p>
     </section>
