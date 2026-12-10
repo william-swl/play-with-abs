@@ -147,13 +147,13 @@
   "cards": {
     "IgG1": {
       "name": "IgG1",
-      "body": "含量最高的亚型，铰链 15 个残基、较灵活。能结合多数 Fc 受体并激活补体。",
+      "body": "最常见的亚型，铰链有 15 个残基，较灵活。它结合 Fcγ 受体并招募 C1q，参与 ADCC、CDC 等效应功能。",
       "more": "轻链与铰链顶端的 C220 成键；另外三个亚型是与 CH1 内的 C131 成键。"
     },
     "IgG2": {
       "name": "IgG2",
       "body": "铰链短而硬，有四条重链间二硫键。效应功能弱，是对多糖抗原的主要应答亚型。",
-      "more": "铰链半胱氨酸有不止一种配对方式，可在示意图上方切换 A、A/B、B。"
+      "more": "铰链半胱氨酸可按不同方式配对，形成二硫键异构体。可在示意图上方切换 A、A/B 和 B。"
     },
     "IgG3": {
       "name": "IgG3",
@@ -162,7 +162,7 @@
     },
     "IgG4": {
       "name": "IgG4",
-      "body": "铰链短，效应功能弱。在体内可与另一个 IgG4 交换半分子。",
+      "body": "铰链短、效应功能弱。可通过 Fab 臂交换与另一分子 IgG4 互换半分子。",
       "more": "核心铰链的 S228 使两条 H–H 键可在链内闭合，R409 使 CH3 配对变松。换臂需要两者同时具备。"
     },
     "VH": {
@@ -202,7 +202,7 @@
     },
     "glycan": {
       "name": "N297 糖链",
-      "body": "CH2 上的糖链，四个亚型都有。",
+      "body": "EU N297 的 N-连接糖基化有助于维持 Fc 与 Fcγ 受体结合的表面构象。",
       "more": "正常结合 Fc 受体需要它。"
     },
     "ssHL": {
@@ -246,5 +246,85 @@
   "speed": "播放速度",
   "depth": "景深",
   "depthFull": "全景",
-  "frameworkLetter": "FR 参考"
+  "frameworkLetter": "FR 参考",
+  "search": {
+    "label": "快速跳转",
+    "placeholder": "查找位点、结构域或 CDR…",
+    "groups": {
+      "suggested": "推荐",
+      "sites": "功能位点",
+      "regions": "结构域与 CDR",
+      "bonds": "二硫键",
+      "residues": "残基"
+    },
+    "empty": "未找到匹配位点。试试 N297、IMGT 104 或 FcRn。",
+    "count_one": "{{count}} 个结果",
+    "count_other": "{{count}} 个结果",
+    "context": "{{chain}} · {{position}}",
+    "bondName": "{{from}} ↔ {{to}}",
+    "residueBody": "IgG1 结构中 {{chain}} 链的 {{domain}} 位点。",
+    "site": {
+      "glycan": "N297 糖链",
+      "fcrn": "FcRn 结合",
+      "fcgr": "Fcγ 受体结合",
+      "c1q": "C1q 结合"
+    }
+  },
+  "glossary": {
+    "close": "关闭术语释义",
+    "terms": {
+      "fab": {
+        "name": "Fab",
+        "body": "抗体中负责结合抗原的臂。"
+      },
+      "fc": {
+        "name": "Fc",
+        "body": "由两条重链尾部组成，可结合受体及补体。"
+      },
+      "cdr": {
+        "name": "CDR",
+        "body": "互补决定区，是可变结构域中可参与抗原结合的环。"
+      },
+      "fr": {
+        "name": "FR",
+        "body": "框架区，是可变结构域中支撑 CDR 环的区域。"
+      },
+      "adcc": {
+        "name": "ADCC",
+        "body": "抗体依赖性细胞介导的细胞毒作用。NK 细胞等效应细胞杀伤被抗体包被的靶细胞。"
+      },
+      "cdc": {
+        "name": "CDC",
+        "body": "补体依赖性细胞毒作用。抗体触发补体激活后可裂解靶细胞。"
+      },
+      "fcrn": {
+        "name": "FcRn",
+        "body": "新生儿 Fc 受体。它在酸性内体中结合 IgG，在接近中性的环境中释放 IgG，从而帮助 IgG 循环利用。"
+      },
+      "fcgr": {
+        "name": "Fcγ 受体",
+        "body": "免疫细胞上可结合 IgG Fc 并调节免疫反应的一类受体。"
+      },
+      "c1q": {
+        "name": "C1q",
+        "body": "经典补体途径的识别组分。结合聚集的 IgG 后可启动补体激活。"
+      },
+      "allotype": {
+        "name": "同种异型",
+        "body": "同一 IgG 亚型内可遗传的序列变体。"
+      },
+      "glycosylation": {
+        "name": "糖基化",
+        "body": "糖链与蛋白质连接的过程。Fc 糖链连接在 Asn297 上。"
+      },
+      "disulfideIsomer": {
+        "name": "二硫键异构体",
+        "body": "半胱氨酸配对方式不同的抗体形态，如人 IgG2 的不同异构体。"
+      },
+      "fabArmExchange": {
+        "name": "Fab 臂交换",
+        "body": "IgG4 半分子重组的过程，可使一个抗体的两个 Fab 臂具有不同特异性。"
+      }
+    }
+  }
 }

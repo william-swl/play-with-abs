@@ -96,6 +96,23 @@ The hinge is the UniProt segment following CH1 (98 residues) and preceding EU 23
 
 The difference alignment reuses the pipeline's EU domain boundaries to group columns into CH1, CH2, and CH3. Each column displays IgG1 (KDL reference), IgG2–4, and IgG1 REM, highlighting residues that differ from KDL and marking deletions with a hyphen. Examples: EU 131 belongs to CH1, the IgG2 deletion at EU 236 belongs to CH2, and EU 409 belongs to CH3. Clicking a column moves the heavy-chain cursor to that EU position on 1HZH while keeping the active subclass selection. Tests: `pipeline/tests/test_export.py::test_difference_groups_use_eu_domain_boundaries` and `web/e2e/comparison.spec.ts`.
 
+## Quick Jump
+
+Focus the search box with `/`, `⌘K`, or `Ctrl+K`. Browse the results with the arrow keys, press Enter to jump, or press Esc to dismiss the list. The index uses the observed residues and annotations exported for the reference heavy chain H and light chain L of 1HZH. Input ignores case, whitespace, dash variants, and full-width distinctions. Exact aliases take precedence over prefix matches. The list shows up to ten matches. Tests for indexing and keyboard selection are in `web/src/logic/search.test.ts` and `web/e2e/search-glossary.spec.ts`.
+
+- **Numbered residues.** `EU297` locates the numbered residue. `IMGT 104` offers both H and L, and a suffix such as `111A` can be entered as printed. Constant-region residues can also be searched by the IgG1 reference letter, as in `N297`. The variable-region index uses position numbers from the export.
+- **Domains and CDRs.** A domain such as `CH2` uses the normal domain selection and takes the cursor to its last modeled residue. `CDR-H3` takes it to the first modeled residue annotated as heavy-chain CDR3. `CDR3` offers both chains.
+- **Functional sites.** The keyword shortcuts use a representative structural position for each curated annotation. `N297` opens the glycan card. `FcRn` goes to H EU 310, `FcγR` to H EU 234, and `C1q` to H EU 322. Use EU numbering to look up the other annotated positions in [Functional Sites](#functional-sites-human-igg1-eu-heavy-chain).
+- **Disulfide bonds.** Search `disulfide`, `S–S`, or an endpoint such as `C226`. The H–L connection is listed once. The card describes the exported pairing and retains the reference-only note for EU C229.
+
+Choosing a result stops playback and keeps the active IgG subclass. The URL retains the chain, cursor, and selection so reopening the link restores the structural focus and associated card. Encoded search annotations are checked against the restored residue. See `web/src/state.test.ts` and `web/src/logic/url.test.ts`.
+
+## Glossary Popovers
+
+A dashed underline marks a term with a definition. Hover to read, or activate the term by click, Enter, or Space. Each definition links to its source. Esc dismisses a keyboard-opened definition and returns focus to its term. The popover repositions to fit inside the viewport.
+
+Definitions live in `web/src/locales/{en,zh}.json`. The corresponding source mapping and inline aliases live in `web/src/logic/glossary.ts`. In the descriptions and function table, terms retain their original spelling and case. Longer matches take priority, so `FcγRIIIa` opens the Fcγ receptor definition as a single term. The tests in `glossary.test.ts`, `i18n.test.ts`, `contrast.test.ts`, and `search-glossary.spec.ts` cover completeness, matching, contrast, and interaction.
+
 ## Exported Site Data
 
 Running `uv run python -m abs_pipeline.export` inside `pipeline/` generates `web/src/data/igg.json` (per-residue numbering, domains, sites, disulfides, hinges, subclass differences, Cκ/Cλ sequences, and function table) and `web/public/igg1.cif` (reoriented 1HZH coordinates with Fc at the bottom and Fab arms left and right). The two outputs are plain JSON and mmCIF respectively. `test_export.py::test_committed_files_are_current` verifies byte-for-byte that the committed files match fresh pipeline output.

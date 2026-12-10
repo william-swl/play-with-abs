@@ -2,6 +2,7 @@ import { useState, useSyncExternalStore } from "react";
 import { DifferenceAlignment } from "./components/DifferenceAlignment";
 import { FunctionTable } from "./components/FunctionTable";
 import { NarrowNotice } from "./components/NarrowNotice";
+import { QuickJump } from "./components/QuickJump";
 import { TopBar } from "./components/TopBar";
 import { Stage } from "./components/Stage";
 import { WalkProvider } from "./WalkProvider";
@@ -27,22 +28,27 @@ export function App({ initialMode }: { initialMode: Mode }) {
     setMode(next);
   }
 
-  return (
-    <>
-      <TopBar mode={mode} toggleMode={toggleMode} />
-      {narrow ? (
+  if (narrow) {
+    return (
+      <>
+        <TopBar mode={mode} toggleMode={toggleMode} />
         <NarrowNotice />
-      ) : (
-        <WalkProvider>
-          <main className="app">
-            <Stage mode={mode} />
-            <div className="below">
-              <DifferenceAlignment />
-              <FunctionTable />
-            </div>
-          </main>
-        </WalkProvider>
-      )}
-    </>
+      </>
+    );
+  }
+
+  return (
+    <WalkProvider>
+      <TopBar mode={mode} toggleMode={toggleMode}>
+        <QuickJump />
+      </TopBar>
+      <main className="app">
+        <Stage mode={mode} />
+        <div className="below">
+          <DifferenceAlignment />
+          <FunctionTable />
+        </div>
+      </main>
+    </WalkProvider>
   );
 }

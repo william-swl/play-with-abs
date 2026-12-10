@@ -96,6 +96,23 @@ A（A/A）两侧都有直接的轻链–重链二硫键，铰链含四条重链�
 
 差异对齐沿用管线的 EU 结构域边界，按 CH1、CH2、CH3 分组。每列显示 IgG1（KDL 参考）、IgG2–4 与 IgG1 REM，与 KDL 不同处着色，缺失残基以减号表示。示例：EU 131 属于 CH1、IgG2 缺失的 EU 236 属于 CH2、EU 409 属于 CH3。点击一列后把重链游标定位到 1HZH 的同一 EU 编号，保留当前比较亚型。测试见 `pipeline/tests/test_export.py::test_difference_groups_use_eu_domain_boundaries` 和 `web/e2e/comparison.spec.ts`。
 
+## 快速跳转
+
+用 `/`、`⌘K` 或 `Ctrl+K` 聚焦搜索框。方向键浏览候选，Enter 跳转，Esc 收起。索引基于 1HZH 导出的参考重链 H、轻链 L 中有坐标的残基和注释。查询忽略大小写、空格、连字符形式及全半角差异。精确别名优先于前缀匹配，最多显示十个结果。索引规则和键盘交互见 `web/src/logic/search.test.ts` 与 `web/e2e/search-glossary.spec.ts`。
+
+- **残基编号。** `EU297` 定位到对应残基。查 `IMGT 104` 会列出 H、L 两个候选；`111A` 等插入后缀可直接输入。恒定区可按 IgG1 参考残基字母检索，例如 `N297`。可变区使用导出数据中的位点编号。
+- **结构域与 CDR。** `CH2` 等结构域复用现有选中逻辑，游标定位到该域最后一个有坐标的残基。`CDR-H3` 定位到重链 CDR3 中第一个有注释且有坐标的残基。`CDR3` 同时列出重链和轻链。
+- **功能位点。** 关键词定位到现有注释中的代表位点。`N297` 打开糖链卡，`FcRn` 定位 H 链 EU 310，`FcγR` 定位 H 链 EU 234，`C1q` 定位 H 链 EU 322。其他注释位置可按[功能位点](#功能位点人-igg1eu重链)表中的 EU 编号查找。
+- **二硫键。** 可查 `二硫键`、`S–S` 或 `C226` 等端点。重轻链之间的同一连接只列一次。卡片显示导出的键配对，并保留 EU C229 的参考注释。
+
+跳转会停止播放并保留当前 IgG 亚型。分享链接记录链、游标和选中对象，打开链接会恢复焦点和说明卡。解码时核对位点实际携带的注释。测试见 `web/src/state.test.ts` 和 `web/src/logic/url.test.ts`。
+
+## 术语浮层
+
+带虚线下划线的术语可以悬停查看简释，也可以点击、按 Enter 或空格打开。释义附来源。键盘打开后可按 Esc 关闭并返回术语按钮。浮层位置随视口调整。
+
+中英文定义维护在 `web/src/locales/{en,zh}.json`，来源和正文匹配别名维护在 `web/src/logic/glossary.ts`。说明卡和功能表保留原文大小写和拼写，优先匹配较长的术语。例如 `FcγRIIIa` 整体打开 Fcγ 受体释义。`glossary.test.ts`、`i18n.test.ts`、`contrast.test.ts` 和 `search-glossary.spec.ts` 分别覆盖词条、语言资源、对比度和交互。
+
 ## 页面数据
 
 在 `pipeline/` 下运行 `uv run python -m abs_pipeline.export`，生成 `web/src/data/igg.json`（残基、编号、位点、铰链及亚型差异）和 `web/public/igg1.cif`（重新定向的 1HZH 坐标，Fc 在下、Fab 分列两侧）。两份文件分别采用纯 JSON 和 mmCIF 格式。`test_export.py::test_committed_files_are_current` 逐文件对比入库内容与管线输出。

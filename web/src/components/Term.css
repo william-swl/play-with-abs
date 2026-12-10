@@ -1,0 +1,54 @@
+.term {
+  display: inline;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  text-decoration: underline dashed;
+  text-underline-offset: 0.18em;
+  cursor: help;
+}
+.term:hover,
+.term[aria-expanded="true"] {
+  color: var(--color-ink);
+  text-decoration-style: solid;
+}
+.term-card {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  width: min(20rem, calc(100vw - 2 * var(--space-sm)));
+  max-height: calc(100vh - 2 * var(--space-sm));
+  overflow: auto;
+  padding: var(--space-sm);
+  border: var(--rule-hair) solid var(--color-rule);
+  border-radius: var(--radius-card);
+  background: var(--color-paper-2);
+  color: var(--color-ink-2);
+  font-size: var(--text-sm);
+}
+.term-card header {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
+.term-card h2 {
+  color: var(--color-ink);
+  font-size: var(--text-title);
+}
+.term-card p {
+  margin-block: var(--space-xs);
+}
+.term-card a {
+  color: var(--color-ink);
+}
+.term-close {
+  flex: none;
+  width: var(--space-lg);
+  min-height: var(--space-lg);
+  padding: 0;
+  line-height: 1;
+}

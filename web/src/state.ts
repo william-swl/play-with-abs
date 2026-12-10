@@ -6,6 +6,7 @@ import {
   domains,
   isDomain,
   isDifferenceSelection,
+  searchSelectionAt,
   type Arms,
   type Isoform,
   type Part,
@@ -14,6 +15,7 @@ import {
   type Chain,
   type Display,
   type Domain,
+  type SearchSelection,
 } from "./data/types";
 import { decodeView, type SharedView } from "./logic/url";
 import { atEnd, domainEnd, type Speed } from "./logic/walk";
@@ -40,7 +42,7 @@ export type Action =
   | { type: "depth"; depth: number }
   | { type: "scrub"; pos: number }
   | { type: "step"; pos: number }
-  | { type: "pick"; chain: Chain; index: number }
+  | { type: "pick"; chain: Chain; index: number; selection?: SearchSelection }
   | { type: "select"; domain: Domain }
   | { type: "select"; eu: number }
   | { type: "select"; part: Part; sub: Subclass }
@@ -55,13 +57,23 @@ export function createWalkState(
   follow: boolean,
   speed: Speed = 1,
 ): WalkState {
+  const view = decodeView(search);
+  const { chain, pos, sel } = view;
+  const residue = chains[chain][pos];
+  const focus: FocusTarget | null =
+    isDomain(sel) && residue.d === sel
+      ? { domain: sel }
+      : searchSelectionAt(sel, residue) ||
+          (sel === "glycan" && residue.sites?.includes("glycan"))
+        ? { chain, focusPos: pos }
+        : null;
   return {
-    ...decodeView(search),
+    ...view,
     playing: false,
     follow,
     speed,
-    depth: fullDepth,
-    focus: null,
+    depth: !focus ? fullDepth : "domain" in focus ? domainDepth : residueDepth,
+    focus,
   };
 }
 
@@ -100,7 +112,9 @@ export function walkReducer(state: WalkState, action: Action): WalkState {
         playing: false,
         focus: target,
         sel:
-          isDifferenceSelection(state.sel) || isDomain(state.sel)
+          isDifferenceSelection(state.sel) ||
+          isDomain(state.sel) ||
+          searchSelectionAt(state.sel, chains[chain][state.pos])
             ? state.sub
             : state.sel,
       };
@@ -116,7 +130,9 @@ export function walkReducer(state: WalkState, action: Action): WalkState {
             ...state,
             chain,
             pos,
-            sel: state.sub,
+            sel:
+              searchSelectionAt(action.selection ?? null, chains[chain][pos]) ??
+              state.sub,
             playing: false,
             focus: { chain: action.chain, focusPos: action.index },
             depth: residueDepth,
