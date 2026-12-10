@@ -108,6 +108,7 @@ data/                      原始结构与参考序列
 pipeline/                  离线管线（Python, uv），M1 起输出写入 web/
 web/                       正式网站（Vite + React + TS）
   public/igg1.cif          管线导出：旋转后的 1HZH 坐标
+  public/partners/         管线导出：三个独立的 Fc 伙伴叠合坐标，按需加载
   src/data/igg.json        管线导出：每残基编号、结构域、位点、二硫键；铰链；差异位点；Cκ/Cλ；功能表
   src/locales/{en,zh}.json 全部用户可见文案
   src/viewer/              Mol* 封装、走线、取景（TypeScript）
@@ -139,7 +140,7 @@ data/ref/fc_functions.json (新增)
 - **组件**：`TopBar`（标题、语言、深浅色）、`SubclassRail`（四个 `SubclassDiagram`、IgG2 异构体切换、IgG4 换臂三态与核心铰链放大图）、`Stage`（`Viewer3D`、显示模式与缩放/重置、`Callout` 读数与行进提示）、`WalkBar`（播放、滑块、结构域标尺、`SiteLanes`、序列条、镜头跟随开关）、`InfoCard`、`DifferenceAlignment`、`FunctionTable`、`NarrowNotice`。
 - **纯逻辑**（全部有单元测试）：`hints.ts`（某残基该弹出哪些提示，含 IgG2–4 差异）、`walk.ts`（匀速推进、晕染权重、到达 C 端、按结构域跳转）、`diagram.ts`（铰链压缩、二硫键连线、异构体与换臂状态）、`url.ts`、`viewer/trace.ts`、`viewer/focus.ts`、`viewer/color.ts`。
 - **联动**：所有选中都派发同一个 `select` action，reducer 统一更新 `sel / sub / chain / pos`；组件只读状态、不互相调用。规则沿用原型 `app.js` 的 `act()`，迁移时逐条写成 reducer 测试。
-- **URL**：参数为 `sub`、`chain`、`pos`、`rep`、`sel`、`iso`、`arms`。`pos` 存从 N 端起的残基序号（不是数组下标），数据更新后旧链接仍指向同一残基。非法值逐项回退默认值。默认亚型为 IgG1，无 `sel` 时说明卡为空。差异位点以 `sel=eu409` 等形式编码，只接受管线导出的 EU 列。语言、深浅色、镜头跟随和播放速率存 localStorage，不进 URL；所有 localStorage 读写都包 try/catch。
+- **URL**：基本状态为 `sub`、`chain`、`pos`、`rep`、`sel`、`iso`、`arms`，可选参数为 `eng`、`num`、`fold`、`partner`。`pos` 存从 N 端起的残基序号，数据更新后旧链接仍指向同一残基。非法值逐项回退默认值。差异位点以 `sel=eu409` 等形式编码，只接受管线导出的 EU 列。语言、深浅色、镜头跟随和播放速率存 localStorage，读写均用 try/catch。
 - **样式**：`web` 直接 `@import` `.specs/prototype/tokens.css`（Vite `server.fs.allow` 放行上级目录），不复制 tokens；组件样式从 `.specs/prototype/app.css` 拆分迁入，只用 tokens 取值。
 
 ## 4. 文档与测试
@@ -182,7 +183,7 @@ data/ref/fc_functions.json (新增)
 | 双语术语定义、来源与浮层交互 | `features.md`·术语浮层 | `glossary.test.ts`、`i18n.test.ts`、`contrast.test.ts`、`search-glossary.spec.ts` | 已有 |
 | 工程预设位点、方向和适用亚型 | `engineering.md` | `test_engineering.py`、`state.test.ts`、`url.test.ts`、`diagram.test.ts`、`engineering.spec.ts` | 已有 |
 | Kabat 编号、CDR 边界与 Ig 折叠拓扑 | `features.md`·编号对照与 Ig 折叠 | `test_numbering_fold.py`、`numbering.test.ts`、`search.test.ts`、`color.test.ts`、`url.test.ts`、`numbering-fold.spec.ts` | 已有 |
-| 参考复合物选型、RMSD、界面接触及按需加载 | `complexes.md` | 管线叠合与导出一致性测试、伙伴 e2e | M9 计划 |
+| 参考复合物选型、RMSD、界面接触及按需加载 | `complexes.md` | `test_complexes.py`、`state.test.ts`、`url.test.ts`、`partners.spec.ts` | 已有 |
 | 演示布局、PNG 合成与独立 SVG 序列化 | `features.md`·演示与导出 | 导出单测及演示与下载 e2e | M10 计划 |
 
 表中文档均在 `docs/`（英文）与 `docs/zh/`（中文）双语同步维护。
@@ -299,11 +300,13 @@ M6–M10 按序推进，每个里程碑单独开分支和 PR。先确认对应�
 - [x] 确认[编号与折叠原型](prototype/numbering-igfold.html)。
 - [x] 为 1HZH 四条链离线生成 Kabat 编号；校验六个结构域的 β 折叠片段、链内二硫键和核心 Trp。
 - [x] 接入 Kabat 检索、双编号读数、CDR 边界对照与可分享的 3D 折叠模式；更新双语文档，通过本地管线、前端单元和浏览器测试。
+- [x] 验收：PR #12 合并，main 的 pipeline、web 和 Pages 部署通过；线上复验 Kabat 搜索、分享链接、卡通模式和 VH/CH2 二硫键。
 
 #### M9 受体结合界面示意
 
-- [ ] 确认伙伴叠加原型；核定参考复合物并离线输出叠合坐标、Cα RMSD 和接触位点。
-- [ ] 按需加载伙伴、处理加载失败，并在界面注明来源和构象局限；完成文档与验收。
+- [x] 准备[结合伙伴原型](prototype/complexes.html)，以公开结构预览三个伙伴的刚体叠合、工程位点和加载状态。
+- [x] 确认伙伴叠加原型；离线叠合 4N0U、3SGJ、6FCZ，在 1HZH Fc 坐标系中导出伙伴坐标、Fc Cα RMSD 和来源接触位点。
+- [x] 接入按需加载、缓存、失败重试和分享链接；说明卡标注来源、模型局限和参考位点，并兼容 IgG1 工程预设。
 
 #### M10 演示模式与配图导出
 

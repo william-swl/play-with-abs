@@ -22,6 +22,7 @@ import { isoformSource, sources, subclassReferences } from "../logic/sources";
 import { useWalk } from "../WalkProvider";
 import { GlossaryText } from "./Term";
 import { FoldInfo } from "./FoldInfo";
+import { PartnerInfo } from "./PartnerInfo";
 import "./InfoCard.css";
 
 function PositionInfo({
@@ -110,8 +111,26 @@ function EngineeringInfo({ id }: { id: EngineeringId }) {
 export function InfoCard() {
   const { t } = useTranslation();
   const {
-    state: { sub, sel, chain, pos, eng, fold, num },
+    state: { sub, sel, chain, pos, eng, fold, num, partner },
   } = useWalk();
+  if (partner) {
+    return (
+      <aside className="details-rail">
+        <div className="panel card" aria-live="polite">
+          <PartnerInfo id={partner} />
+        </div>
+        <p className="hint">{t("partners.reference")}</p>
+        {eng && (
+          <div className="panel card" aria-live="polite">
+            <EngineeringInfo id={eng} />
+            {eng === "afucosylation" && (
+              <p className="hint">{t("engineering.glycanNote")}</p>
+            )}
+          </div>
+        )}
+      </aside>
+    );
+  }
   const site = selectedDifference(sel);
   const card = isCard(sel) ? sel : null;
   const residue = chains[chain][pos];

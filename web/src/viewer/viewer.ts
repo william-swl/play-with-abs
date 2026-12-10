@@ -26,6 +26,7 @@ import {
   chains,
   engineering,
   folds,
+  partners,
   numberOf,
   type ActiveChain,
   type Chain,
@@ -34,9 +35,11 @@ import {
   type EngineeringId,
   type FoldDomain,
   type Point,
+  type PartnerId,
   type Residue,
 } from "../data/types";
 import { siteLabel } from "../logic/engineering";
+import { partnerLandmarks } from "../logic/partners";
 import { washFeather, washWeight } from "../logic/walk";
 import {
   cssToOklab,
@@ -54,6 +57,7 @@ import {
   type FocusTarget,
 } from "./focus";
 import { drawTrace, inSlice, nearest, type Project } from "./trace";
+import { createPartnerLayer } from "./partners";
 
 export interface ViewerState {
   chain: ActiveChain;
@@ -64,6 +68,7 @@ export interface ViewerState {
   focus: FocusTarget | null;
   eng: EngineeringId | null;
   fold: FoldDomain | null;
+  partner: PartnerId | null;
 }
 type OnPick = (chain: Chain, index: number) => void;
 
@@ -141,12 +146,14 @@ async function initViewer(
     focus: null,
     eng: null,
     fold: null,
+    partner: null,
   };
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
   const feather = () => (motion.matches ? 0 : washFeather);
   let progress = state.pos;
   let ghost: Chain | null = null;
   let isolated: FoldDomain | null = null;
+  let interfaceView = false;
   let paint: (chain: Chain | null, index: number) => Color;
   let colors: ReturnType<typeof palette>;
 
@@ -225,6 +232,8 @@ async function initViewer(
       cursor: token("--color-3d-cursor"),
       cursorMesh: color(oklabToRgb(get("--color-3d-cursor"))),
       engineering: color(oklabToRgb(get("--color-accent"))),
+      partner: color(oklabToRgb(get("--color-fcrn"))),
+      partnerFc: oklabToRgb(get("--color-n")),
       fold: {
         first: oklabToRgb(get("--color-n")),
         second: oklabToRgb(get("--color-c")),
@@ -273,11 +282,24 @@ async function initViewer(
     const sites = new Set(
       state.eng ? engineering[state.eng].sites.map(({ eu }) => eu) : [],
     );
+    const landmarks = state.partner
+      ? new Set(
+          partnerLandmarks(state.partner).map(
+            ({ chain, residue }) => chain + residue.n,
+          ),
+        )
+      : null;
     paint = (chain, i) => {
       if (chain === null) return sugar;
       const eu = chains[chain][i].eu;
       if (chain === "H" && eu !== undefined && sites.has(eu))
         return colors.engineering;
+      if (landmarks) {
+        if (landmarks.has(chain + chains[chain][i].n)) return colors.partner;
+        return (chain === "H" || chain === "K") && (eu ?? 0) >= 231
+          ? color(colors.partnerFc)
+          : context;
+      }
       return chain === active ? activeColors[i] : context;
     };
   }
@@ -364,6 +386,8 @@ async function initViewer(
       },
     },
   });
+
+  const partnerLayer = createPartnerLayer(plugin, signal, () => colors.partner);
 
   // Refresh the visible mesh colors without updating the plugin state or rebuilding geometry.
   let rev = 0;
@@ -473,6 +497,7 @@ async function initViewer(
           height,
           slice,
           ghost,
+          interfaceColor: state.partner ? cssRgb(colors.partnerFc) : undefined,
         },
       );
     }
@@ -522,20 +547,31 @@ async function initViewer(
       canvas3d.requestDraw();
       return;
     }
-    const every = list.filter((r) => {
-      const v = r.eu ?? Number(r.imgt);
-      return v && v % 50 === 0;
-    });
+    const overlay = state.partner ? partnerLandmarks(state.partner) : [];
+    const current = chains[state.chain][state.pos];
+    const every = state.partner
+      ? []
+      : list.filter((r) => {
+          const v = r.eu ?? Number(r.imgt);
+          return v && v % 50 === 0;
+        });
     const cur = list[activePosition()];
     const bond = cur.bond;
     const partner = bond && chains[bond.chain].find((r) => r.n === bond.n);
     const sites = state.eng ? engineering[state.eng].sites : [];
     layer.innerHTML = [
       ...every.map((r) => mark(r, numberOf(r), "is-tick")),
-      mark(list[0], "N", "is-end"),
-      mark(list[list.length - 1], "C", "is-end"),
+      state.partner ? "" : mark(list[0], "N", "is-end"),
+      state.partner ? "" : mark(list[list.length - 1], "C", "is-end"),
       partner && bond ? mark(partner, `↔ ${bond.label}`, "is-partner") : "",
       state.rep === "surface" ? mark(cur, "", "surface-point") : "",
+      ...overlay.map(({ residue }) =>
+        mark(
+          residue,
+          residue.eu === current.eu ? `${residue.aa}${residue.eu}` : "",
+          "partner-site",
+        ),
+      ),
       ...sites.map((site, i) =>
         mark(
           chains.H.find((r) => r.eu === site.eu)!,
@@ -656,7 +692,11 @@ async function initViewer(
   frame();
   await new Promise((done) => requestAnimationFrame(() => done(undefined)));
   const home = camera();
-  home.radius = home.radiusMax = canvas3d.boundingSphere.radius + 1;
+  const baseSphere = {
+    center: Vec3.clone(canvas3d.boundingSphere.center),
+    radius: canvas3d.boundingSphere.radius,
+  };
+  home.radius = home.radiusMax = baseSphere.radius + 1;
   canvas3d.camera.setState(home);
   canvas3d.setProps({ camera: { manualReset: true } });
   canvas3d.didDraw.subscribe(place);
@@ -664,25 +704,54 @@ async function initViewer(
 
   // while zoomed in, the other chains turn see-through so they do not hide the domain
   let fading = Promise.resolve();
-  function fade(chain: Chain | null, fold: FoldDomain | null = null) {
-    if (chain === ghost && fold === isolated) return;
+  function fade(
+    chain: Chain | null,
+    fold: FoldDomain | null = null,
+    partner = false,
+  ) {
+    if (chain === ghost && fold === isolated && partner === interfaceView)
+      return;
     ghost = chain;
     isolated = fold;
+    interfaceView = partner;
     const current = () =>
-      !signal.aborted && chain === ghost && fold === isolated;
+      !signal.aborted &&
+      chain === ghost &&
+      fold === isolated &&
+      partner === interfaceView;
     fading = fading.then(async () => {
       if (!current()) return;
-      const { components } =
-        plugin.managers.structure.hierarchy.current.structures[0];
+      const base = plugin.managers.structure.hierarchy.current.structures.find(
+        (item) => item.cell.transform.ref === structure.ref,
+      );
+      if (!base) return;
+      const { components } = base;
       await clearStructureTransparency(plugin, components);
-      if (!chain || !current()) return;
+      if ((!chain && !partner) || !current()) return;
       const id = MS.struct.atomProperty.macromolecular.auth_asym_id();
       let others = MS.struct.generator.atomGroups({
         "chain-test": MS.core.logic.and(
-          OPAQUE[chain].map((c) => MS.core.rel.neq([id, c])),
+          OPAQUE[chain ?? "H"].map((c) => MS.core.rel.neq([id, c])),
         ),
       });
-      if (fold) {
+      if (partner) {
+        const n = MS.struct.atomProperty.macromolecular.label_seq_id();
+        const visible = (["H", "K"] as const).map((key) =>
+          MS.core.logic.and([
+            MS.core.rel.eq([id, key]),
+            MS.core.rel.gre([n, chains[key].find((r) => r.eu === 231)!.n]),
+          ]),
+        );
+        others = MS.struct.generator.atomGroups({
+          "residue-test": MS.core.logic.not([
+            MS.core.logic.or([
+              ...visible,
+              MS.core.rel.eq([id, "A"]),
+              MS.core.rel.eq([id, "B"]),
+            ]),
+          ]),
+        });
+      } else if (fold && chain) {
         const records = chains[chain].filter((r) => r.d === fold);
         const n = MS.struct.atomProperty.macromolecular.label_seq_id();
         const inDomain = MS.core.logic.and([
@@ -696,7 +765,7 @@ async function initViewer(
       await setStructureTransparency(
         plugin,
         components,
-        fold ? 1 : 0.8,
+        fold ? 1 : partner ? 0.88 : 0.8,
         async (s) =>
           StructureSelection.toLociWithSourceUnits(
             Script.getStructureSelection(others, s),
@@ -713,27 +782,35 @@ async function initViewer(
     targetFocus: FocusTarget | null,
     nextDepth: number,
     fold: FoldDomain | null = null,
+    overlay: PartnerId | null = null,
   ) {
     fade(
-      targetFocus && ("domain" in targetFocus ? chain : targetFocus.chain),
+      !overlay && targetFocus
+        ? "domain" in targetFocus
+          ? chain
+          : targetFocus.chain
+        : null,
       fold,
+      overlay !== null,
     );
     const key =
-      targetFocus &&
-      ("domain" in targetFocus
-        ? `${chain}:${targetFocus.domain}`
-        : `${targetFocus.chain}:${targetFocus.focusPos}`);
+      overlay ??
+      (targetFocus &&
+        ("domain" in targetFocus
+          ? `${chain}:${targetFocus.domain}`
+          : `${targetFocus.chain}:${targetFocus.focusPos}`));
     if (key === focused && nextDepth === depth) return;
     const moved = key !== focused;
     focused = key;
     depth = nextDepth;
     const now = camera();
-    const scene = canvas3d.boundingSphere;
-    const sphere =
-      targetFocus &&
-      ("domain" in targetFocus
-        ? domainSphere(chains[chain], targetFocus.domain)
-        : residueSphere(chains[targetFocus.chain], targetFocus.focusPos));
+    const scene = baseSphere;
+    const sphere = overlay
+      ? partners[overlay]
+      : targetFocus &&
+        ("domain" in targetFocus
+          ? domainSphere(chains[chain], targetFocus.domain)
+          : residueSphere(chains[targetFocus.chain], targetFocus.focusPos));
     const target = sphere
       ? Vec3.create(...sphere.center)
       : Vec3.clone(home.target);
@@ -777,6 +854,7 @@ async function initViewer(
   return {
     dispose,
     focus,
+    setPartner: partnerLayer.select,
     show(next: ViewerState, nextProgress: number) {
       const previous = state;
       state = next;
@@ -785,6 +863,7 @@ async function initViewer(
       const targetChanged = previous.focus !== state.focus;
       const engineeringChanged = previous.eng !== next.eng;
       const foldChanged = previous.fold !== next.fold;
+      const partnerChanged = previous.partner !== next.partner;
       const coloursChanged =
         repChanged ||
         modeChanged ||
@@ -793,7 +872,8 @@ async function initViewer(
         previous.domain !== next.domain ||
         targetChanged ||
         engineeringChanged ||
-        foldChanged;
+        foldChanged ||
+        partnerChanged;
       if (repChanged) {
         shown = state.rep;
         canvas3d.setProps({ postprocessing: { enabled: shown !== "line" } });
@@ -801,7 +881,11 @@ async function initViewer(
           for (const r of list)
             setSubtreeVisibility(plugin.state.data, r.ref, name !== shown);
       }
-      if (modeChanged) colors = palette();
+      if (modeChanged) {
+        colors = palette();
+        if (state.partner)
+          void partnerLayer.recolor(state.partner).catch(console.error);
+      }
       trace.hidden = state.rep !== "line";
       setProgress(nextProgress, coloursChanged);
       if (
@@ -810,7 +894,8 @@ async function initViewer(
         targetChanged ||
         repChanged ||
         engineeringChanged ||
-        foldChanged
+        foldChanged ||
+        partnerChanged
       )
         labels();
     },
@@ -822,6 +907,8 @@ async function initViewer(
       fade(null);
       canvas3d.camera.transition.inTransition = false;
       canvas3d.camera.setState(home);
+      if (state.partner)
+        focus(state.chain, null, fullDepth, null, state.partner);
       canvas3d.requestDraw();
     },
   };

@@ -280,3 +280,32 @@ test("fold focus stays on its domain when a matching residue is picked", () => {
     reduce(picked, { type: "pick", chain: "L", index: 0 }).fold,
   ).toBeNull();
 });
+
+test("a partner selects the IgG1 Fc, keeps its landmarks in view and stacks with an IgG1 preset", () => {
+  const initial = createWalkState("?eng=s228p", true);
+  const overlay = reduce(initial, { type: "partner", partner: "fcgr3a" });
+  expect(overlay).toMatchObject({
+    sub: "IgG1",
+    partner: "fcgr3a",
+    eng: null,
+    fold: null,
+    chain: "H",
+    focus: null,
+    depth: 100,
+  });
+  expect(chains.H[overlay.pos].eu).toBe(234);
+  const marked = reduce(overlay, { type: "partner-site", eu: 297 });
+  expect(chains.H[marked.pos].eu).toBe(297);
+  const engineered = reduce(marked, { type: "engineering", eng: "lala" });
+  expect(engineered).toMatchObject({
+    eng: "lala",
+    partner: "fcgr3a",
+    pos: marked.pos,
+  });
+  expect(
+    reduce(engineered, { type: "fold", domain: "CH2" }).partner,
+  ).toBeNull();
+  expect(
+    reduce(engineered, { type: "select", sub: "IgG2" }).partner,
+  ).toBeNull();
+});

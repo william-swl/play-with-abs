@@ -1,6 +1,7 @@
 import {
   armStates,
   chains,
+  partners,
   differenceId,
   selectedDifference,
   isoforms,
@@ -14,10 +15,12 @@ import {
   type EngineeringId,
   type FoldDomain,
   type Numbering,
+  type PartnerId,
   type Isoform,
   type Subclass,
 } from "../data/types";
 import { engineeringId, engineeringTarget } from "./engineering";
+import { partnerId, partnerPosition } from "./partners";
 import { foldTarget, isFoldDomain, numberingChoices } from "./numbering";
 
 export interface SharedView {
@@ -31,6 +34,7 @@ export interface SharedView {
   eng: EngineeringId | null;
   fold: FoldDomain | null;
   num: Numbering;
+  partner: PartnerId | null;
 }
 
 export function decodeView(search: string): SharedView {
@@ -48,8 +52,13 @@ export function decodeView(search: string): SharedView {
   const eng = engineeringId(params.get("eng"));
   const sub = subclasses.find((item) => item === params.get("sub"));
   const target = eng ? engineeringTarget(eng) : null;
+  const partner =
+    (target?.sub ?? sub ?? "IgG1") === "IgG1"
+      ? partnerId(params.get("partner"))
+      : null;
   const requestedFold = params.get("fold");
-  const fold = !eng && isFoldDomain(requestedFold) ? requestedFold : null;
+  const fold =
+    !eng && !partner && isFoldDomain(requestedFold) ? requestedFold : null;
   const view: SharedView = {
     chain,
     pos,
@@ -69,9 +78,20 @@ export function decodeView(search: string): SharedView {
         : (armStates.find((arms) => arms === params.get("arms")) ?? "own"),
     eng,
     fold,
+    partner,
     num:
       numberingChoices.find((value) => value === params.get("num")) ?? "imgt",
   };
+  if (partner) {
+    const savedFc = chain === "H" && found >= 0 && (list[found].eu ?? 0) >= 231;
+    return {
+      ...view,
+      chain: "H",
+      pos: savedFc ? found : partnerPosition(partners[partner].anchor),
+      sub: "IgG1",
+      sel: savedFc ? view.sel : null,
+    };
+  }
   if (fold) {
     const defaults = foldTarget(fold);
     const sameDomain =
@@ -99,6 +119,8 @@ export function encodeView(view: SharedView, search = "") {
   else params.set("eng", view.eng);
   if (view.fold === null) params.delete("fold");
   else params.set("fold", view.fold);
+  if (view.partner === null) params.delete("partner");
+  else params.set("partner", view.partner);
   if (view.num === "imgt") params.delete("num");
   else params.set("num", view.num);
   if (view.sel === null) params.delete("sel");

@@ -7,6 +7,7 @@ type TraceCanvas = Pick<
   CanvasRenderingContext2D,
   | "fillStyle"
   | "fillRect"
+  | "clearRect"
   | "strokeStyle"
   | "lineWidth"
   | "lineCap"
@@ -36,6 +37,7 @@ type TraceOptions = {
   scale: number;
   slice: Slice;
   ghost: Chain | null;
+  interfaceColor?: string;
 };
 type TraceChains = Partial<Record<Chain, Residue[]>>;
 export type Slice = { back: number; front: number };
@@ -94,10 +96,14 @@ export function drawTrace(
     height,
     slice,
     ghost,
+    interfaceColor,
   }: TraceOptions,
 ) {
-  ctx.fillStyle = paper;
-  ctx.fillRect(0, 0, width, height);
+  if (interfaceColor) ctx.clearRect(0, 0, width, height);
+  else {
+    ctx.fillStyle = paper;
+    ctx.fillRect(0, 0, width, height);
+  }
   const segments = [];
   for (const [id, list] of Object.entries(chains)) {
     if (state.isolated && id !== state.chain) continue;
@@ -132,7 +138,10 @@ export function drawTrace(
   segments.sort((p, q) => p.z - q.z);
   ctx.lineCap = "round";
   for (const s of segments) {
-    const active = s.id === state.chain;
+    const active = interfaceColor
+      ? (s.id === "H" || s.id === "K") &&
+        (s.domain === "CH2" || s.domain === "CH3")
+      : s.id === state.chain;
     const near = depthWeight(s.z, slice);
     const w = traceWidth(near, scale, active);
     const line = (style: string, lineWidth: number, alpha: number) => {
@@ -152,12 +161,13 @@ export function drawTrace(
       ctx.lineCap = "butt";
       line(paper, w + 3, 1); // The halo keeps overlapping strands readable.
       ctx.lineCap = "round";
-      line(colour(s.i, weight), w, 0.78 + 0.22 * near);
+      line(interfaceColor ?? colour(s.i, weight), w, 0.78 + 0.22 * near);
     } else {
       line(
         context,
         w,
         (0.45 + 0.35 * near) *
+          (interfaceColor ? 0.25 : 1) *
           (state.domain ? 0.55 : 1) *
           (ghost && s.id !== ghost ? 0.35 : 1),
       );

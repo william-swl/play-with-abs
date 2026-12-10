@@ -77,6 +77,7 @@ export function WalkProvider({ children }: { children: ReactNode }) {
     eng,
     fold,
     num,
+    partner,
     follow,
     playing,
     speed,
@@ -86,12 +87,12 @@ export function WalkProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const url = new URL(location.href);
     url.search = encodeView(
-      { chain, pos, rep, sub, sel, iso, arms, eng, fold, num },
+      { chain, pos, rep, sub, sel, iso, arms, eng, fold, num, partner },
       url.search,
     ).toString();
     if (url.href !== location.href)
       history.replaceState(history.state, "", url);
-  }, [chain, pos, rep, sub, sel, iso, arms, eng, fold, num]);
+  }, [chain, pos, rep, sub, sel, iso, arms, eng, fold, num, partner]);
 
   useEffect(() => {
     try {
