@@ -10,6 +10,7 @@ import gemmi
 
 from . import refs
 from .chains import load
+from .engineering import engineering_presets
 from .features import all_chains
 from .functions import function_rows
 from .subclasses import hinges_and_differences, inter_heavy_bonds
@@ -81,13 +82,15 @@ def render_data() -> str:
             out[name].append({k: v for k, v in item.items() if v not in (None, [])})
     hinge, differences = hinges_and_differences()
     hh_bonds = inter_heavy_bonds(hinge)
+    functions = function_rows(hinge, hh_bonds)
     data = {
         "hinge": hinge,
         "hhBonds": hh_bonds,
         "diff": differences,
-        "functions": function_rows(hinge, hh_bonds),
+        "functions": functions,
         "chains": out,
         "cl": {"kappa": refs.read_fasta("P01834"), "lambda": refs.read_fasta("P0DOY2")},
+        "engineering": engineering_presets(out, hinge, functions),
     }
     return json.dumps(data, separators=(",", ":")) + "\n"
 

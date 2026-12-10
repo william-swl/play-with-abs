@@ -16,7 +16,7 @@ type Rect = {
   h: number;
   transform?: string;
 };
-type Path = { type: "strand" | "glycan" | "loop"; d: string };
+type Path = { type: "strand" | "glycan" | "loop" | "fucose-cut"; d: string };
 export type Bond = { type: "bond"; from: Point; to: Point };
 export type Shape = Rect | Path | Bond;
 
@@ -48,7 +48,12 @@ const loop = (x: number, start: number, end: number, bulge: number): Path => ({
 
 const fabSides = { A: [], AB: [-1], B: [-1, 1] };
 
-export function diagram(sub: Subclass, iso: Isoform, arms: Arms): Diagram {
+export function diagram(
+  sub: Subclass,
+  iso: Isoform,
+  arms: Arms,
+  afucosylated = false,
+): Diagram {
   const center = 150;
   const fc = 262;
   const sequence = hinge[sub];
@@ -96,14 +101,20 @@ export function diagram(sub: Subclass, iso: Isoform, arms: Arms): Diagram {
     fab("VH", -17, -124);
     fab("CL", -55, -62, true);
     fab("VL", -55, -124, true);
-    part(
-      "glycan",
+    const glyph = { x: center + side, y: fc + (side < 0 ? 24 : 40) };
+    const glycan: Shape[] = [
       {
         type: "glycan",
-        d: `M${center + side - 6} ${fc + (side < 0 ? 24 : 40)}l3-5h6l3 5-3 5h-6z`,
+        d: `M${glyph.x - 6} ${glyph.y}l3-5h6l3 5-3 5h-6z`,
       },
-      "is-sugar",
-    );
+    ];
+    if (afucosylated) {
+      glycan.push({
+        type: "fucose-cut",
+        d: `M${glyph.x + 3} ${glyph.y - 7}l7 -7m-7 0l7 7`,
+      });
+    }
+    parts.push({ id: "glycan", className: "is-sugar", shapes: glycan });
 
     const lightTail = arm(-38, -6);
     if (alternative.includes(side)) {
@@ -145,8 +156,8 @@ export function diagram(sub: Subclass, iso: Isoform, arms: Arms): Diagram {
   };
 }
 
-export function armDetail(arms: Arms) {
-  const half = arms === "half";
+export function armDetail(arms: Arms, locked = false) {
+  const half = !locked && arms === "half";
   const xs = half ? [64, 184] : [96, 152];
   const bonds = half
     ? xs.map((x, i) => loop(x, 28, 84, x + (i ? -36 : 36)))
@@ -154,10 +165,11 @@ export function armDetail(arms: Arms) {
   return {
     xs,
     bonds,
-    exchanged: arms === "swapped",
+    exchanged: !locked && arms === "swapped",
+    markY: locked ? 65 : null,
     labels: [
       ["C226", 28],
-      ["S228", 65],
+      [locked ? "P228" : "S228", 65],
       ["C229", 84],
     ] as const,
   };

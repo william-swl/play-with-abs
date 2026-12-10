@@ -72,3 +72,34 @@ test("IgG4 separates the halves and shows one intrachain loop per half", () => {
     "bond",
   ]);
 });
+
+test("S228P depicts two inter-heavy bonds and marks P228 even from a half-molecule view", () => {
+  const stabilized = armDetail("half", true);
+  expect(stabilized).toMatchObject({
+    xs: [96, 152],
+    markY: 65,
+    exchanged: false,
+  });
+  expect(stabilized.labels).toContainEqual(["P228", 65]);
+  expect(stabilized.bonds).toHaveLength(2);
+  expect(stabilized.bonds.every(({ type }) => type === "bond")).toBe(true);
+  expect(armDetail("swapped").labels).toContainEqual(["S228", 65]);
+});
+
+test("the afucosylation schematic shows two glycans and marks each core branch", () => {
+  const glycans = (drawing: Diagram) =>
+    parts(drawing).filter(({ id }) => id === "glycan");
+  expect(
+    glycans(diagram("IgG1", "A", "own")).map(({ shapes }) =>
+      shapes.map(({ type }) => type),
+    ),
+  ).toEqual([["glycan"], ["glycan"]]);
+  expect(
+    glycans(diagram("IgG1", "A", "own", true)).map(({ shapes }) =>
+      shapes.map(({ type }) => type),
+    ),
+  ).toEqual([
+    ["glycan", "fucose-cut"],
+    ["glycan", "fucose-cut"],
+  ]);
+});

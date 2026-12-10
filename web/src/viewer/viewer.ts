@@ -24,14 +24,17 @@ import { FxaaParams } from "molstar/lib/mol-canvas3d/passes/fxaa";
 import type { StructureRepresentationProps } from "molstar/lib/mol-plugin-state/helpers/structure-representation-params";
 import {
   chains,
+  engineering,
   numberOf,
   type ActiveChain,
   type Chain,
   type Display,
   type Domain,
+  type EngineeringId,
   type Point,
   type Residue,
 } from "../data/types";
+import { siteLabel } from "../logic/engineering";
 import { washFeather, washWeight } from "../logic/walk";
 import { cssToOklab, mixOklab, oklabToRgb, washColor } from "./color";
 import {
@@ -50,6 +53,7 @@ export interface ViewerState {
   rep: Display;
   mode: "light" | "dark";
   focus: FocusTarget | null;
+  eng: EngineeringId | null;
 }
 type OnPick = (chain: Chain, index: number) => void;
 
@@ -125,6 +129,7 @@ async function initViewer(
     rep: "cartoon",
     mode: document.documentElement.dataset.mode === "light" ? "light" : "dark",
     focus: null,
+    eng: null,
   };
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
   const feather = () => (motion.matches ? 0 : washFeather);
@@ -207,6 +212,7 @@ async function initViewer(
       paper: token("--color-paper"),
       cursor: token("--color-3d-cursor"),
       cursorMesh: color(oklabToRgb(get("--color-3d-cursor"))),
+      engineering: color(oklabToRgb(get("--color-accent"))),
       sugar,
       walk: (chain: Chain, i: number, weight: number) => {
         const ramp = ramps[chain][i];
@@ -236,9 +242,18 @@ async function initViewer(
       return color(colors.walk(active, i, weight));
     });
     const context = color(colors.context);
-    const { sugar } = colors;
-    paint = (chain, i) =>
-      chain === null ? sugar : chain === active ? activeColors[i] : context;
+    const sugar =
+      state.eng === "afucosylation" ? colors.engineering : colors.sugar;
+    const sites = new Set(
+      state.eng ? engineering[state.eng].sites.map(({ eu }) => eu) : [],
+    );
+    paint = (chain, i) => {
+      if (chain === null) return sugar;
+      const eu = chains[chain][i].eu;
+      if (chain === "H" && eu !== undefined && sites.has(eu))
+        return colors.engineering;
+      return chain === active ? activeColors[i] : context;
+    };
   }
 
   const theme: ColorTheme.Provider<
@@ -447,12 +462,20 @@ async function initViewer(
     const cur = list[activePosition()];
     const bond = cur.bond;
     const partner = bond && chains[bond.chain].find((r) => r.n === bond.n);
+    const sites = state.eng ? engineering[state.eng].sites : [];
     layer.innerHTML = [
       ...every.map((r) => mark(r, numberOf(r), "is-tick")),
       mark(list[0], "N", "is-end"),
       mark(list[list.length - 1], "C", "is-end"),
       partner && bond ? mark(partner, `↔ ${bond.label}`, "is-partner") : "",
       state.rep === "surface" ? mark(cur, "", "surface-point") : "",
+      ...sites.map((site, i) =>
+        mark(
+          chains.H.find((r) => r.eu === site.eu)!,
+          i === 0 ? siteLabel(site) : "",
+          "eng-mark",
+        ),
+      ),
     ].join("");
     canvas3d.requestDraw();
   }
@@ -666,13 +689,15 @@ async function initViewer(
       const repChanged = shown !== state.rep;
       const modeChanged = previous.mode !== state.mode;
       const targetChanged = previous.focus !== state.focus;
+      const engineeringChanged = previous.eng !== next.eng;
       const coloursChanged =
         repChanged ||
         modeChanged ||
         previous.chain !== next.chain ||
         previous.pos !== next.pos ||
         previous.domain !== next.domain ||
-        targetChanged;
+        targetChanged ||
+        engineeringChanged;
       if (repChanged) {
         shown = state.rep;
         canvas3d.setProps({ postprocessing: { enabled: shown !== "line" } });
@@ -687,7 +712,8 @@ async function initViewer(
         previous.chain !== next.chain ||
         previous.pos !== next.pos ||
         targetChanged ||
-        repChanged
+        repChanged ||
+        engineeringChanged
       )
         labels();
     },

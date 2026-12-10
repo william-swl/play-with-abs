@@ -32,3 +32,13 @@
   margin-top: var(--space-xs);
   max-width: none;
 }
+.eng-effect {
+  display: inline-block;
+  margin-inline-start: var(--space-xs);
+  padding-inline: var(--space-2xs);
+  border-radius: var(--radius-pill);
+  background: var(--color-accent-soft);
+  color: var(--color-ink);
+  font-family: var(--font-body);
+  font-size: var(--text-xs);
+}

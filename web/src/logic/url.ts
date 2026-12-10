@@ -11,9 +11,11 @@ import {
   type Arms,
   type Selection,
   type Display,
+  type EngineeringId,
   type Isoform,
   type Subclass,
 } from "../data/types";
+import { engineeringId, engineeringTarget } from "./engineering";
 
 export interface SharedView {
   chain: ActiveChain;
@@ -23,6 +25,7 @@ export interface SharedView {
   sel: Selection | null;
   iso: Isoform;
   arms: Arms;
+  eng: EngineeringId | null;
 }
 
 export function decodeView(search: string): SharedView {
@@ -37,11 +40,14 @@ export function decodeView(search: string): SharedView {
   const rawSelection = params.get("sel");
   const difference = selectedDifference(rawSelection);
   const pos = found === -1 ? list.length - 1 : found;
-  return {
+  const eng = engineeringId(params.get("eng"));
+  const sub = subclasses.find((item) => item === params.get("sub"));
+  const target = eng ? engineeringTarget(eng) : null;
+  const view: SharedView = {
     chain,
     pos,
     rep: rep === "cartoon" || rep === "surface" ? rep : "line",
-    sub: subclasses.find((sub) => sub === params.get("sub")) ?? "IgG1",
+    sub: sub ?? "IgG1",
     sel: difference
       ? differenceId(difference.eu)
       : isCard(rawSelection)
@@ -50,8 +56,15 @@ export function decodeView(search: string): SharedView {
             ? searchSelectionAt(rawSelection, list[pos])
             : undefined) ?? null),
     iso: isoforms.find((iso) => iso === params.get("iso")) ?? "A",
-    arms: armStates.find((arms) => arms === params.get("arms")) ?? "own",
+    arms:
+      eng === "s228p"
+        ? "own"
+        : (armStates.find((arms) => arms === params.get("arms")) ?? "own"),
+    eng,
   };
+  return target && (found < 0 || sub !== target.sub)
+    ? { ...view, ...target }
+    : view;
 }
 
 export function encodeView(view: SharedView, search = "") {
@@ -62,6 +75,8 @@ export function encodeView(view: SharedView, search = "") {
   params.set("sub", view.sub);
   params.set("iso", view.iso);
   params.set("arms", view.arms);
+  if (view.eng === null) params.delete("eng");
+  else params.set("eng", view.eng);
   if (view.sel === null) params.delete("sel");
   else params.set("sel", view.sel);
   return params;

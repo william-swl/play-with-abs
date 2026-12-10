@@ -11,6 +11,7 @@ import type { createViewer } from "../viewer/viewer";
 import { fullDepth, minDepth } from "../viewer/focus";
 import { useWalk } from "../WalkProvider";
 import { Callout } from "./Callout";
+import { EngineeringBar } from "./EngineeringBar";
 import "./Viewer3D.css";
 
 type Viewer = Awaited<ReturnType<typeof createViewer>>;
@@ -24,7 +25,7 @@ const displays: Display[] = ["line", "cartoon", "surface"];
 export function Viewer3D({ mode }: { mode: Mode }) {
   const { t } = useTranslation();
   const { state, dispatch, progress } = useWalk();
-  const { chain, pos, rep, sel, focus, depth } = state;
+  const { chain, pos, rep, sel, focus, depth, eng } = state;
   const domain =
     isDomain(sel) && domains[chain].some((item) => item === sel) ? sel : null;
   const depthLabel = depth === fullDepth ? t("depthFull") : `${depth}%`;
@@ -79,8 +80,8 @@ export function Viewer3D({ mode }: { mode: Mode }) {
   }, [viewer, progress]);
 
   useEffect(() => {
-    viewer?.show({ chain, pos, rep, domain, mode, focus }, progress.get());
-  }, [viewer, mode, chain, pos, rep, domain, focus, progress]);
+    viewer?.show({ chain, pos, rep, domain, mode, focus, eng }, progress.get());
+  }, [viewer, mode, chain, pos, rep, domain, focus, eng, progress]);
 
   useEffect(() => {
     viewer?.focus(chain, focus, depth);
@@ -166,6 +167,7 @@ export function Viewer3D({ mode }: { mode: Mode }) {
           </button>
         </div>
       </div>
+      <EngineeringBar />
       <div className="view" ref={host}>
         <canvas
           className="structure"
@@ -197,6 +199,9 @@ export function Viewer3D({ mode }: { mode: Mode }) {
           </div>
         )}
         <Callout />
+        {eng && (
+          <p className="panel eng-marker-note">{t("engineering.reference")}</p>
+        )}
       </div>
     </>
   );

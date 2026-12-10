@@ -199,3 +199,50 @@ test("moving the cursor clears a referenced search annotation", () => {
   expect(next.sel).toBe("IgG1");
   expect(next.focus).toEqual({ chain: "H", focusPos: next.pos });
 });
+
+test("engineering selects a focus and prevents exchange only while S228P is active", () => {
+  const half = reduce(initial, { type: "arms", arms: "half" });
+  const locked = reduce(play(half), { type: "engineering", eng: "s228p" });
+  expect(locked).toMatchObject({
+    eng: "s228p",
+    sub: "IgG4",
+    arms: "own",
+    playing: false,
+    focus: { domain: "hinge" },
+    depth: 60,
+  });
+  expect(chains.H[locked.pos].eu).toBe(228);
+  expect(reduce(locked, { type: "arms", arms: "half" })).toBe(locked);
+  const natural = reduce(locked, { type: "engineering", eng: null });
+  expect(natural).toMatchObject({
+    sub: "IgG4",
+    eng: null,
+    depth: 100,
+    focus: null,
+  });
+  expect(reduce(natural, { type: "arms", arms: "half" }).arms).toBe("half");
+});
+
+test("presets clear on incompatible subclass changes and the glycan focuses EU N297", () => {
+  const lowFucose = reduce(initial, {
+    type: "engineering",
+    eng: "afucosylation",
+  });
+  expect(lowFucose).toMatchObject({
+    sub: "IgG1",
+    eng: "afucosylation",
+    chain: "H",
+    sel: "glycan",
+    focus: { chain: "H", focusPos: lowFucose.pos },
+    depth: 45,
+  });
+  expect(chains.H[lowFucose.pos].eu).toBe(297);
+  expect(reduce(lowFucose, { type: "select", domain: "VH" }).eng).toBe(
+    "afucosylation",
+  );
+  expect(reduce(lowFucose, { type: "select", sub: "IgG3" }).eng).toBeNull();
+  expect(
+    reduce(lowFucose, { type: "select", part: "CH2", sub: "IgG2" }).eng,
+  ).toBeNull();
+  expect(reduce(lowFucose, { type: "iso", iso: "B" }).eng).toBeNull();
+});

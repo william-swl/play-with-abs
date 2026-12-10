@@ -55,3 +55,32 @@ test("ignores jump selections that do not belong to the restored residue", () =>
   expect(decodeView("?chain=H&pos=9999&sel=jump-residue").sel).toBeNull();
   expect(decodeView("?chain=H&pos=320&sel=jump-fcrn").sel).toBe("jump-fcrn");
 });
+
+test("engineering shares restore compact links, reject invalid IDs and normalize a locked hinge", () => {
+  const compact = decodeView("?eng=s228p&sub=IgG1&arms=swapped");
+  expect(compact).toMatchObject({
+    sub: "IgG4",
+    chain: "H",
+    sel: "hinge",
+    arms: "own",
+    eng: "s228p",
+  });
+  expect(chains.H[compact.pos].eu).toBe(228);
+  expect(decodeView(encodeView(compact).toString())).toEqual(compact);
+
+  const manual = decodeView(
+    "?eng=ls&sub=IgG1&chain=L&sel=CL&pos=135&rep=surface",
+  );
+  expect(manual).toMatchObject({
+    sub: "IgG1",
+    chain: "L",
+    sel: "CL",
+    pos: 134,
+    rep: "surface",
+    eng: "ls",
+  });
+  expect(decodeView(encodeView(manual).toString())).toEqual(manual);
+  const invalid = decodeView("?sub=IgG3&eng=__proto__");
+  expect(invalid).toMatchObject({ sub: "IgG3", eng: null });
+  expect(encodeView(invalid, "?eng=__proto__").has("eng")).toBe(false);
+});

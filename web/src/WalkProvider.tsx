@@ -66,19 +66,19 @@ function preferences() {
 export function WalkProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(walkReducer, null, preferences);
   const [progress] = useState(createProgress);
-  const { chain, pos, rep, sub, sel, iso, arms, follow, playing, speed } =
+  const { chain, pos, rep, sub, sel, iso, arms, eng, follow, playing, speed } =
     state;
   const playback = useEffectEvent(() => ({ pos, speed }));
 
   useEffect(() => {
     const url = new URL(location.href);
     url.search = encodeView(
-      { chain, pos, rep, sub, sel, iso, arms },
+      { chain, pos, rep, sub, sel, iso, arms, eng },
       url.search,
     ).toString();
     if (url.href !== location.href)
       history.replaceState(history.state, "", url);
-  }, [chain, pos, rep, sub, sel, iso, arms]);
+  }, [chain, pos, rep, sub, sel, iso, arms, eng]);
 
   useEffect(() => {
     try {

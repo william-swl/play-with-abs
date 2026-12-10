@@ -87,6 +87,18 @@ export interface FunctionRow {
   source: { citation: string; url: string; table?: number };
 }
 
+export type EngineeringId = keyof typeof igg.engineering;
+export type EffectDirection = "up" | "down" | "similar";
+export type EngineeringSite = { eu: number; from: string; to: string | null };
+type Citation = { citation: string; url: string };
+interface EngineeringPreset {
+  sub: Subclass;
+  sites: EngineeringSite[];
+  effects: Partial<Record<FunctionKey, EffectDirection>>;
+  case: { name: string; source: Citation };
+  sources: Citation[];
+}
+
 export function isDomain(value: string | null): value is Domain {
   return (
     domains.H.some((domain) => domain === value) ||
@@ -132,11 +144,13 @@ export interface IggData {
   hhBonds: Record<Subclass, number>;
   diff: Difference[];
   functions: FunctionRow[];
+  engineering: Record<EngineeringId, EngineeringPreset>;
   cl: { kappa: string; lambda: string };
 }
 
 // The offline export is checked against the committed JSON by the pipeline tests.
-export const { chains, hinge, hhBonds, diff, functions, cl } = igg as IggData;
+export const { chains, hinge, hhBonds, diff, functions, cl, engineering } =
+  igg as IggData;
 
 export const numberOf = (r: Residue) =>
   r.eu === undefined ? `IMGT ${r.imgt}` : `EU ${r.eu}`;
