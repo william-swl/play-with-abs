@@ -1,0 +1,205 @@
+{
+  "s228p": {
+    "sub": "IgG4",
+    "sites": [
+      {
+        "eu": 228,
+        "from": "S",
+        "to": "P"
+      }
+    ],
+    "effects": {},
+    "case": {
+      "name": "Pembrolizumab",
+      "source": {
+        "citation": "Scapin et al. 2015",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/26595420/"
+      }
+    },
+    "sources": [
+      {
+        "citation": "Angal et al. 1993",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/8417368/"
+      },
+      {
+        "citation": "Scapin et al. 2015",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/26595420/"
+      }
+    ]
+  },
+  "lala": {
+    "sub": "IgG1",
+    "sites": [
+      {
+        "eu": 234,
+        "from": "L",
+        "to": "A"
+      },
+      {
+        "eu": 235,
+        "from": "L",
+        "to": "A"
+      }
+    ],
+    "effects": {
+      "fcgri": "down",
+      "fcgriiaH131": "down",
+      "fcgriiaR131": "down",
+      "fcgriibc": "down",
+      "fcgriiiaF158": "down",
+      "fcgriiiaV158": "down"
+    },
+    "case": {
+      "name": "Prolgolimab",
+      "source": {
+        "citation": "MIRACULUM",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/33872982/"
+      }
+    },
+    "sources": [
+      {
+        "citation": "Schlothauer et al. 2016",
+        "url": "https://doi.org/10.1093/protein/gzw040"
+      }
+    ]
+  },
+  "lala-pg": {
+    "sub": "IgG1",
+    "sites": [
+      {
+        "eu": 234,
+        "from": "L",
+        "to": "A"
+      },
+      {
+        "eu": 235,
+        "from": "L",
+        "to": "A"
+      },
+      {
+        "eu": 329,
+        "from": "P",
+        "to": "G"
+      }
+    ],
+    "effects": {
+      "fcgri": "down",
+      "fcgriiaH131": "down",
+      "fcgriiaR131": "down",
+      "fcgriibc": "down",
+      "fcgriiiaF158": "down",
+      "fcgriiiaV158": "down",
+      "c1q": "down",
+      "fcrn": "similar"
+    },
+    "case": {
+      "name": "Glofitamab",
+      "source": {
+        "citation": "WHO INN List 83",
+        "url": "https://www.who.int/docs/default-source/international-nonproprietary-names-%28inn%29/rl83.pdf#page=40"
+      }
+    },
+    "sources": [
+      {
+        "citation": "Schlothauer et al. 2016",
+        "url": "https://doi.org/10.1093/protein/gzw040"
+      }
+    ]
+  },
+  "yte": {
+    "sub": "IgG1",
+    "sites": [
+      {
+        "eu": 252,
+        "from": "M",
+        "to": "Y"
+      },
+      {
+        "eu": 254,
+        "from": "S",
+        "to": "T"
+      },
+      {
+        "eu": 256,
+        "from": "T",
+        "to": "E"
+      }
+    ],
+    "effects": {
+      "fcrn": "up",
+      "halfLife": "up"
+    },
+    "case": {
+      "name": "Nirsevimab",
+      "source": {
+        "citation": "FDA · Beyfortus",
+        "url": "https://www.accessdata.fda.gov/drugsatfda_docs/label/2025/761328s012lbl.pdf"
+      }
+    },
+    "sources": [
+      {
+        "citation": "Dall’Acqua et al. 2006",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/16793771/"
+      }
+    ]
+  },
+  "ls": {
+    "sub": "IgG1",
+    "sites": [
+      {
+        "eu": 428,
+        "from": "M",
+        "to": "L"
+      },
+      {
+        "eu": 434,
+        "from": "N",
+        "to": "S"
+      }
+    ],
+    "effects": {
+      "fcrn": "up",
+      "halfLife": "up"
+    },
+    "case": {
+      "name": "Ravulizumab",
+      "source": {
+        "citation": "FDA · Ultomiris",
+        "url": "https://www.accessdata.fda.gov/drugsatfda_docs/nda/2018/761108Orig1s000ChemR.pdf#page=9"
+      }
+    },
+    "sources": [
+      {
+        "citation": "Zalevsky et al. 2010",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/20081867/"
+      }
+    ]
+  },
+  "afucosylation": {
+    "sub": "IgG1",
+    "sites": [
+      {
+        "eu": 297,
+        "from": "N",
+        "to": null
+      }
+    ],
+    "effects": {
+      "fcgriiiaF158": "up",
+      "fcgriiiaV158": "up"
+    },
+    "case": {
+      "name": "Obinutuzumab",
+      "source": {
+        "citation": "FDA · Gazyva",
+        "url": "https://www.accessdata.fda.gov/drugsatfda_docs/nda/2013/125486orig1s000cdtl.pdf#page=12"
+      }
+    },
+    "sources": [
+      {
+        "citation": "Ferrara et al. 2011",
+        "url": "https://doi.org/10.1073/pnas.1108455108"
+      }
+    ]
+  }
+}

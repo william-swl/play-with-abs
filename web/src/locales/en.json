@@ -326,5 +326,58 @@
         "body": "Recombination of IgG4 half-molecules that can give a single antibody arms with different specificities."
       }
     }
+  },
+  "engineering": {
+    "toggle": "Engineering presets",
+    "natural": "Natural",
+    "lock": "S228P stabilizes the hinge. The Fab-arm exchange control is locked in the paired state.",
+    "noFucose": "N297 glycan without core fucose",
+    "glycanNote": "The N297 marker points to the glycan attachment on the 1HZH IgG1 reference. In cartoon and surface views, amber highlights the reference glycans.",
+    "reference": "EU sites on the 1HZH IgG1 reference",
+    "positions": "EU · {{sites}}",
+    "legend": "The original scores show natural IgG. The added symbols summarize the effects reported for the selected preset.",
+    "effect": {
+      "up": "Increased",
+      "down": "Reduced",
+      "similar": "Similar in the cited assays"
+    },
+    "presets": {
+      "s228p": {
+        "label": "S228P",
+        "title": "Stabilized IgG4 hinge",
+        "body": "Proline at EU 228 stabilizes inter-heavy-chain bonds in the core hinge and suppresses Fab-arm exchange.",
+        "caseNote": "Pembrolizumab is an IgG4 therapeutic antibody with this hinge substitution."
+      },
+      "lala": {
+        "label": "LALA",
+        "title": "Reduced Fc effector binding",
+        "body": "L234A and L235A attenuate Fcγ receptor interactions at the lower hinge. Residual activity depends on the receptor and assay.",
+        "caseNote": "Prolgolimab (Forteca) is an IgG1 example carrying LALA."
+      },
+      "lala-pg": {
+        "label": "LALA-PG",
+        "title": "Fc effector silencing",
+        "body": "P329G adds a CH2 substitution to LALA. The cited IgG1 assays show loss of Fcγ receptor and C1q binding with FcRn interactions retained.",
+        "caseNote": "Glofitamab (Columvi) applies the three substitutions to its IgG1-derived Fc."
+      },
+      "yte": {
+        "label": "YTE",
+        "title": "Stronger acidic-pH FcRn binding",
+        "body": "YTE increases FcRn binding at acidic pH and can extend IgG half-life through recycling.",
+        "caseNote": "Nirsevimab (Beyfortus) is an IgG1 with YTE."
+      },
+      "ls": {
+        "label": "LS",
+        "title": "Longer circulation via FcRn",
+        "body": "The two CH3 substitutions increase FcRn binding at acidic pH and can extend IgG half-life.",
+        "caseNote": "Ravulizumab (Ultomiris) carries LS on a hybrid IgG2/4 backbone. Its antigen-binding region also contributes to recycling."
+      },
+      "afucosylation": {
+        "label": "Afucosylation",
+        "title": "N297 core fucose removal",
+        "body": "Removing core fucose from the N297 glycan strengthens FcγRIIIa binding and can enhance ADCC.",
+        "caseNote": "Obinutuzumab (Gazyva) is produced with a reduced core fucose content."
+      }
+    }
   }
 }

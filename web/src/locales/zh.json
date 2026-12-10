@@ -326,5 +326,58 @@
         "body": "IgG4 半分子重组的过程，可使一个抗体的两个 Fab 臂具有不同特异性。"
       }
     }
+  },
+  "engineering": {
+    "toggle": "工程改造预设",
+    "natural": "天然",
+    "lock": "S228P 稳定核心铰链，换臂控件锁定在两半相连的状态。",
+    "noFucose": "N297 糖链不含核心岩藻糖",
+    "glycanNote": "N297 标记指向 1HZH IgG1 参考结构的糖链连接位点。卡通和表面视图中的琥珀色标出参考结构的糖链。",
+    "reference": "EU 位点叠加在 1HZH IgG1 参考结构上",
+    "positions": "EU · {{sites}}",
+    "legend": "原始等级来自天然 IgG，旁边的符号概括所选预设在文献中的效应。",
+    "effect": {
+      "up": "增强",
+      "down": "降低",
+      "similar": "所引实验中相近"
+    },
+    "presets": {
+      "s228p": {
+        "label": "S228P",
+        "title": "稳定 IgG4 铰链",
+        "body": "将 EU 228 位改为脯氨酸，可稳定核心铰链的链间二硫键，并抑制 Fab 臂交换。",
+        "caseNote": "帕博利珠单抗是采用该铰链突变的 IgG4 治疗抗体。"
+      },
+      "lala": {
+        "label": "LALA",
+        "title": "降低 Fc 效应受体结合",
+        "body": "L234A 和 L235A 减弱下铰链与 Fcγ 受体的相互作用，残余活性随受体与实验条件变化。",
+        "caseNote": "Prolgolimab（Forteca）是采用 LALA 的 IgG1 实例。"
+      },
+      "lala-pg": {
+        "label": "LALA-PG",
+        "title": "抑制 Fc 效应功能",
+        "body": "在 LALA 基础上加入 CH2 区的 P329G。所引 IgG1 实验显示 Fcγ 受体与 C1q 结合消失，并保留了 FcRn 相互作用。",
+        "caseNote": "格菲妥单抗在 IgG1 来源的 Fc 中采用这三处改造。"
+      },
+      "yte": {
+        "label": "YTE",
+        "title": "增强酸性条件下的 FcRn 结合",
+        "body": "YTE 增强酸性条件下的 FcRn 结合，可通过循环利用延长 IgG 半衰期。",
+        "caseNote": "尼塞韦单抗是采用 YTE 的 IgG1 实例。"
+      },
+      "ls": {
+        "label": "LS",
+        "title": "通过 FcRn 延长循环时间",
+        "body": "这两处 CH3 突变增强酸性条件下的 FcRn 结合，可延长 IgG 半衰期。",
+        "caseNote": "瑞利珠单抗（Ultomiris）在 IgG2/4 杂合骨架中引入 LS，抗原结合区的改造也有助于循环利用。"
+      },
+      "afucosylation": {
+        "label": "去岩藻糖基化",
+        "title": "去除 N297 糖链核心岩藻糖",
+        "body": "去除 N297 糖链的核心岩藻糖可增强 FcγRIIIa 结合，并提高 ADCC 活性。",
+        "caseNote": "奥妥珠单抗采用低核心岩藻糖含量的糖型。"
+      }
+    }
   }
 }

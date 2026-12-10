@@ -15,8 +15,10 @@ import {
   type Chain,
   type Display,
   type Domain,
+  type EngineeringId,
   type SearchSelection,
 } from "./data/types";
+import { compatibleEngineering, engineeringTarget } from "./logic/engineering";
 import { decodeView, type SharedView } from "./logic/url";
 import { atEnd, domainEnd, type Speed } from "./logic/walk";
 import {
@@ -49,6 +51,7 @@ export type Action =
   | { type: "select"; sub: Subclass }
   | { type: "iso"; iso: Isoform }
   | { type: "arms"; arms: Arms }
+  | { type: "engineering"; eng: EngineeringId | null }
   | { type: "play" | "follow" | "reset" };
 export type WalkDispatch = Dispatch<Action>;
 
@@ -79,6 +82,33 @@ export function createWalkState(
 
 export function walkReducer(state: WalkState, action: Action): WalkState {
   switch (action.type) {
+    case "engineering": {
+      const eng = action.eng;
+      if (!eng) {
+        if (!state.eng) return state;
+        return {
+          ...state,
+          eng,
+          sel: state.sub,
+          playing: false,
+          focus: null,
+          depth: fullDepth,
+        };
+      }
+      const target = engineeringTarget(eng);
+      return {
+        ...state,
+        ...target,
+        eng,
+        arms: eng === "s228p" ? "own" : state.arms,
+        playing: false,
+        focus:
+          target.sel === "glycan"
+            ? { chain: "H", focusPos: target.pos }
+            : { domain: target.sel },
+        depth: target.sel === "glycan" ? residueDepth : domainDepth,
+      };
+    }
     case "chain":
       return {
         ...state,
@@ -155,6 +185,7 @@ export function walkReducer(state: WalkState, action: Action): WalkState {
         };
       }
       const sub = "sub" in action ? action.sub : state.sub;
+      const eng = compatibleEngineering(state.eng, sub);
       const sel =
         "domain" in action
           ? action.domain
@@ -166,6 +197,7 @@ export function walkReducer(state: WalkState, action: Action): WalkState {
         return {
           ...state,
           sub,
+          eng,
           sel,
           chain,
           pos: domainEnd(chains[chain], sel),
@@ -190,6 +222,7 @@ export function walkReducer(state: WalkState, action: Action): WalkState {
         return {
           ...state,
           sub,
+          eng,
           sel,
           chain: "H",
           pos,
@@ -201,6 +234,7 @@ export function walkReducer(state: WalkState, action: Action): WalkState {
       return {
         ...state,
         sub,
+        eng,
         sel,
         playing: false,
         focus: null,
@@ -211,6 +245,7 @@ export function walkReducer(state: WalkState, action: Action): WalkState {
       return {
         ...state,
         sub: "IgG2",
+        eng: null,
         iso: action.iso,
         sel: action.iso === "A" ? "IgG2" : "ssB",
         playing: false,
@@ -218,9 +253,11 @@ export function walkReducer(state: WalkState, action: Action): WalkState {
         depth: fullDepth,
       };
     case "arms":
+      if (state.eng === "s228p") return state;
       return {
         ...state,
         sub: "IgG4",
+        eng: null,
         arms: action.arms,
         sel: "IgG4",
         playing: false,

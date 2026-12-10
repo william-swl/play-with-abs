@@ -60,6 +60,8 @@ export function DiagramShape({
       );
     case "glycan":
       return <path className="shape" d={shape.d} />;
+    case "fucose-cut":
+      return <path className="eng-fucose-cut" d={shape.d} />;
   }
 }
 
@@ -68,6 +70,7 @@ interface Props {
   iso: Isoform;
   arms: Arms;
   selected: Card | null;
+  afucosylated: boolean;
   dispatch: WalkDispatch;
 }
 
@@ -76,10 +79,11 @@ export const SubclassDiagram = memo(function SubclassDiagram({
   iso,
   arms,
   selected,
+  afucosylated,
   dispatch,
 }: Props) {
   const { t } = useTranslation();
-  const { groups, hhCount } = diagram(sub, iso, arms);
+  const { groups, hhCount } = diagram(sub, iso, arms, afucosylated);
   return (
     <>
       <svg viewBox="-20 0 340 400" role="group" aria-label={sub}>
@@ -94,7 +98,7 @@ export const SubclassDiagram = memo(function SubclassDiagram({
                   className={`part ${className ?? ""}${on ? " is-on" : ""}`}
                   role="button"
                   tabIndex={0}
-                  aria-label={`${sub} ${t(`cards.${id}.name`)}`}
+                  aria-label={`${sub} ${id === "glycan" && afucosylated ? t("engineering.noFucose") : t(`cards.${id}.name`)}`}
                   aria-pressed={on}
                   onClick={select}
                   onKeyDown={(event) => {

@@ -180,7 +180,7 @@ data/ref/fc_functions.json (新增)
 | 正文对比度 WCAG AA | 本文件 §3.1 | `contrast.test.ts` | 已有 |
 | 位点检索、分组与跳转 | `features.md`·快速跳转 | `search.test.ts`、`state.test.ts`、`url.test.ts`、`search-glossary.spec.ts` | 已有 |
 | 双语术语定义、来源与浮层交互 | `features.md`·术语浮层 | `glossary.test.ts`、`i18n.test.ts`、`contrast.test.ts`、`search-glossary.spec.ts` | 已有 |
-| 工程预设位点、方向和适用亚型 | `engineering.md` | 管线位点与来源测试、`state.test.ts`、`url.test.ts`、`diagram.test.ts`、工程 e2e | M7 计划 |
+| 工程预设位点、方向和适用亚型 | `engineering.md` | `test_engineering.py`、`state.test.ts`、`url.test.ts`、`diagram.test.ts`、`engineering.spec.ts` | 已有 |
 | Kabat 编号、CDR 边界与 Ig 折叠拓扑 | `features.md`·编号对照与 Ig 折叠 | 管线已知答案测试、`search.test.ts`、`color.test.ts`、`url.test.ts`、编号与折叠 e2e | M8 计划 |
 | 参考复合物选型、RMSD、界面接触及按需加载 | `complexes.md` | 管线叠合与导出一致性测试、伙伴 e2e | M9 计划 |
 | 演示布局、PNG 合成与独立 SVG 序列化 | `features.md`·演示与导出 | 导出单测及演示与下载 e2e | M10 计划 |
@@ -285,11 +285,13 @@ M6–M10 按序推进，每个里程碑单独开分支和 PR。先确认对应�
 - [x] 确认[搜索与术语原型](prototype/search-glossary.html)。
 - [x] 基于现有结构数据建立检索，支持快捷键和方向键，并复用选点、聚焦与分享联动。
 - [x] 在说明卡与功能表接入带来源的双语术语浮层，完成中英 × 浅深核对和本地测试。
+- [x] 验收：PR #10 合并，main 的 pipeline、web 与 Pages 部署通过，线上复验搜索与术语浮层。
 
 #### M7 经典抗体工程改造预设
 
-- [ ] 确认工程预设原型；校验四组预设的 EU 位点、适用亚型、功能方向与临床案例来源。
-- [ ] 联动 3D、亚型示意图、功能对比、说明卡和分享链接；完成文档与验收。
+- [x] 确认[工程预设原型](prototype/engineering.html)。
+- [x] 校验四组预设的 EU 位点、适用亚型、功能方向与临床案例来源。
+- [x] 联动 3D、亚型示意图、功能对比、说明卡和分享链接，完成双语文档、中英 × 浅深核对及本地测试。
 
 #### M8 编号体系对照与 Ig 折叠
 
@@ -320,7 +322,7 @@ M6–M10 按序推进，每个里程碑单独开分支和 PR。先确认对应�
 
 ## 8. 待确认与已确认
 
-待确认：M7–M10 的界面原型。
+待确认：M8–M10 的界面原型。
 
 已确认（2026-12-10）：M6 原型，先推进 M6–M10，再处理 M5 发版。
 

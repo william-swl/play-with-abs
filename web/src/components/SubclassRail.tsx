@@ -17,9 +17,9 @@ import "./SubclassRail.css";
 
 const isoformLabel = { A: "A", AB: "A/B", B: "B" };
 
-function HingeDetail({ arms }: { arms: Arms }) {
+function HingeDetail({ arms, locked }: { arms: Arms; locked: boolean }) {
   const { t } = useTranslation();
-  const { xs, bonds, exchanged, labels } = armDetail(arms);
+  const { xs, bonds, exchanged, labels, markY } = armDetail(arms, locked);
   return (
     <figure className="closeup">
       <svg viewBox="0 0 240 112" aria-hidden="true">
@@ -37,12 +37,30 @@ function HingeDetail({ arms }: { arms: Arms }) {
           <DiagramShape key={i} shape={shape} hit={false} />
         ))}
         {labels.map(([label, y]) => (
-          <text key={label} x={xs[0] - 10} y={y + 4} textAnchor="end">
+          <text
+            key={label}
+            x={xs[0] - 10}
+            y={y + 4}
+            textAnchor="end"
+            className={y === markY ? "eng-hinge" : undefined}
+          >
             {label}
           </text>
         ))}
+        {markY !== null &&
+          xs.map((x) => (
+            <circle
+              key={x}
+              className="eng-hinge-point"
+              cx={x}
+              cy={markY}
+              r={4}
+            />
+          ))}
       </svg>
-      <figcaption>{t(`armNotes.${arms}`)}</figcaption>
+      <figcaption>
+        {locked ? t("engineering.lock") : t(`armNotes.${arms}`)}
+      </figcaption>
     </figure>
   );
 }
@@ -50,7 +68,7 @@ function HingeDetail({ arms }: { arms: Arms }) {
 export function SubclassRail() {
   const { t } = useTranslation();
   const {
-    state: { sub, sel, iso, arms, chain, pos },
+    state: { sub, sel, iso, arms, chain, pos, eng },
     dispatch,
   } = useWalk();
   const selected = isDifferenceSelection(sel)
@@ -79,6 +97,7 @@ export function SubclassRail() {
               iso={id === "IgG2" ? iso : "A"}
               arms={id === "IgG4" ? arms : "own"}
               selected={id === sub ? selected : null}
+              afucosylated={id === sub && eng === "afucosylation"}
               dispatch={dispatch}
             />
           </div>
@@ -111,14 +130,18 @@ export function SubclassRail() {
                   key={id}
                   type="button"
                   aria-pressed={id === arms}
+                  disabled={eng === "s228p"}
                   onClick={() => dispatch({ type: "arms", arms: id })}
                 >
                   {t(id)}
                 </button>
               ))}
             </div>
-            <HingeDetail arms={arms} />
+            <HingeDetail arms={arms} locked={eng === "s228p"} />
           </>
+        )}
+        {eng === "afucosylation" && (
+          <span className="eng-site">{t("engineering.noFucose")}</span>
         )}
       </div>
       <p className="hint">{t("subsHint")}</p>

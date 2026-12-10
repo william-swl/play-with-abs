@@ -159,6 +159,35 @@
   border-radius: var(--radius-pill);
   text-shadow: none;
 }
+.mark.eng-mark {
+  color: var(--color-accent);
+}
+.mark.eng-mark i {
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--color-ink);
+  background: var(--color-accent);
+}
+.mark.eng-mark span {
+  bottom: var(--space-2xs);
+  left: var(--space-xs);
+  padding-inline: var(--space-2xs);
+  border: var(--rule-hair) solid var(--color-accent);
+  border-radius: var(--radius-pill);
+  background: var(--color-paper);
+  color: var(--color-ink);
+  text-shadow: none;
+}
+.eng-marker-note {
+  position: absolute;
+  top: var(--space-xs);
+  right: var(--space-sm);
+  max-width: calc(100% - 2 * var(--space-sm));
+  padding: var(--space-2xs) var(--space-xs);
+  color: var(--color-ink-2);
+  font-size: var(--text-xs);
+  pointer-events: none;
+}
 .callout {
   position: absolute;
   bottom: var(--space-xs);

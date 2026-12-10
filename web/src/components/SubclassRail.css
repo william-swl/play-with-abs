@@ -127,6 +127,23 @@
   font-size: var(--text-sm);
   color: var(--color-ink-2);
 }
+.closeup .eng-hinge {
+  fill: var(--color-accent);
+  font-weight: 700;
+}
+.closeup .eng-hinge-point {
+  fill: var(--color-accent);
+  stroke: var(--color-paper);
+  stroke-width: 1.5;
+}
+.part .eng-fucose-cut {
+  fill: none;
+  stroke: var(--color-accent);
+  stroke-width: 2.5;
+}
+.variant .eng-site {
+  font-size: var(--text-xs);
+}
 .part .hit {
   fill: none;
   stroke: transparent;

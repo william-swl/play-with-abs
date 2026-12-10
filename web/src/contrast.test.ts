@@ -9,6 +9,7 @@ const css = readFileSync(
 const pairs = ["ink", "ink-2", "muted"].flatMap((text) =>
   ["paper", "paper-2", "paper-3"].map((background) => [text, background]),
 );
+pairs.push(["accent", "paper"]);
 pairs.push(
   ["accent-ink", "accent"],
   ["ink", "accent-soft"],

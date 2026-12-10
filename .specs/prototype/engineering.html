@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="M7 prototype for showing the sites and functional effects of IgG engineering presets.">
+<title>IgG subclasses</title>
+<link href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400;500&family=Atkinson+Hyperlegible+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+<style>
+  .center { grid-template-rows: auto auto minmax(0, 1fr) auto; }
+  .engineering { padding: 0 var(--space-md) var(--space-xs); }
+  .engineering > summary {
+    width: fit-content;
+    min-height: 32px;
+    line-height: 30px;
+  }
+  .engineering[open] > summary { color: var(--color-ink); }
+  .engineering[open] .eng-options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2xs);
+    margin-block-start: var(--space-xs);
+  }
+  .eng-options .btn { padding-inline: var(--space-xs); }
+  .eng-options .btn[aria-pressed="true"] { border-color: var(--color-accent); color: var(--color-ink); }
+  .eng-options .btn[data-engineered="true"] { font-family: var(--font-outlier); }
+  .eng-subclass { font-size: var(--text-xs); color: var(--color-muted); }
+  .eng-mark { color: var(--color-accent); }
+  .eng-mark:not([style]) { visibility: hidden; }
+  .eng-mark i {
+    width: 10px;
+    height: 10px;
+    border: 2px solid var(--color-ink);
+    background: var(--color-accent);
+  }
+  .eng-mark span {
+    bottom: var(--space-2xs);
+    left: var(--space-xs);
+    padding-inline: var(--space-2xs);
+    border: var(--rule-hair) solid var(--color-accent);
+    border-radius: var(--radius-pill);
+    background: var(--color-paper);
+    color: var(--color-ink);
+    text-shadow: none;
+  }
+  .eng-marker-note {
+    position: absolute;
+    top: var(--space-xs);
+    right: var(--space-sm);
+    max-width: calc(100% - 2 * var(--space-sm));
+    padding: var(--space-2xs) var(--space-xs);
+    background: var(--color-paper-2);
+    color: var(--color-ink-2);
+    font-size: var(--text-xs);
+    pointer-events: none;
+  }
+  .eng-site {
+    width: fit-content;
+    padding: var(--space-2xs) var(--space-xs);
+    border: var(--rule-hair) solid var(--color-accent);
+    border-radius: var(--radius-pill);
+    background: var(--color-accent-soft);
+    color: var(--color-ink);
+    font: var(--text-sm) var(--font-outlier);
+  }
+  .eng-effects {
+    display: inline-block;
+    margin-inline-start: var(--space-xs);
+    padding-inline: var(--space-2xs);
+    border-radius: var(--radius-pill);
+    background: var(--color-accent-soft);
+    color: var(--color-ink);
+    font-family: var(--font-body);
+    font-size: var(--text-xs);
+  }
+  .closeup .eng-hinge { fill: var(--color-accent); font-weight: 700; }
+  .closeup .eng-hinge-point { fill: var(--color-accent); stroke: var(--color-paper); stroke-width: 1.5; }
+  .eng-glycan .eng-fucose-cut {
+    fill: none;
+    stroke: var(--color-accent);
+    stroke-width: 2.5;
+  }
+  #variant .eng-site { font-size: var(--text-xs); }
+</style>
+</head>
+<body>
+<header class="bar">
+  <h1 data-t="title">IgG subclasses</h1>
+  <div class="seg" data-ctl="lang"><button type="button" data-v="en">EN</button><button type="button" data-v="zh">中文</button></div>
+  <button type="button" class="btn" id="mode"></button>
+</header>
+<p class="narrow">Open this page in a window at least 1024 px wide.<br><span lang="zh">请在宽度不小于 1024 px 的窗口中打开。</span></p>
+<noscript><p class="msg">This prototype needs JavaScript.</p></noscript>
+<main class="app">
+  <div class="stage">
+    <nav class="rail" aria-labelledby="subsTitle">
+      <h2 id="subsTitle" data-t="subs">Subclass</h2>
+      <div class="four" id="four"></div>
+      <div id="variant"></div>
+      <p class="hint" data-t="subsHint"></p>
+    </nav>
+    <section class="center">
+      <div class="tools">
+        <div class="seg" data-ctl="chain"><button type="button" data-v="H" data-t="heavy"></button><button type="button" data-v="L" data-t="lightChain"></button></div>
+        <div class="seg" data-ctl="rep"><button type="button" data-v="line" data-t="line"></button><button type="button" data-v="cartoon" data-t="cartoon"></button><button type="button" data-v="surface" data-t="surface"></button></div>
+        <span class="legend"><span data-t="nEnd"></span><i></i><span data-t="cEnd"></span></span>
+        <div class="seg"><button type="button" data-zoom="1.2" aria-label="Zoom in">+</button><button type="button" data-zoom="0.8333" aria-label="Zoom out">−</button><button type="button" data-reset data-t="reset"></button></div>
+      </div>
+
+      <details class="engineering" id="engineering">
+        <summary class="btn" id="eng-toggle">Engineering presets</summary>
+        <div class="eng-options" id="eng-options" role="group" aria-labelledby="eng-toggle"></div>
+      </details>
+      <div class="view" id="view"><canvas id="canvas" tabindex="0" role="img" aria-label="Rotatable IgG1 structure"></canvas><canvas class="trace" aria-hidden="true" hidden></canvas><div class="marks" aria-hidden="true"></div><div class="callout" id="callout" aria-live="polite" hidden></div><div class="over" id="over" hidden></div><p class="panel eng-marker-note" id="eng-view-note" hidden></p></div>
+      <div class="walk">
+        <button type="button" class="btn play" id="play"></button>
+        <div class="track">
+          <div class="ruler" id="ruler"></div>
+          <input type="range" id="pos" min="0" value="0">
+          <div id="lanes"></div>
+        </div>
+        <div class="status"><p class="readout" id="readout" aria-live="off"></p><button type="button" class="btn" id="follow" data-t="follow"></button></div>
+        <div class="letters" id="letters"></div>
+      </div>
+    </section>
+    <aside>
+      <div class="panel card" id="card" aria-live="polite"></div>
+      <p class="hint" data-t="viewNote"></p>
+    </aside>
+  </div>
+  <div class="below">
+    <section>
+      <header><h2 data-t="sites"></h2><span class="hint" data-t="sitesHint"></span></header>
+      <div class="panel" id="align"></div>
+    </section>
+    <section>
+      <header><h2 data-t="functions"></h2></header>
+      <div class="panel table-wrap" id="table"></div>
+      <p class="source" id="eng-table-note" hidden></p>
+      <p class="source"><span data-t="tableKey"></span> <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4202688/">Vidarsson 2014, Front Immunol, Table 1</a></p>
+    </section>
+  </div>
+</main>
+<script src="data.js"></script>
+<script src="structure.js"></script>
+<script src="text.js"></script>
+<script src="viewer.js"></script>
+<script src="app.js"></script>
+
+
+<script>
+{
+  const presets = {
+    s228p: { sub: "IgG4", sites: [[228, "S228P"]] },
+    lala: { sub: "IgG1", sites: [[234, "L234A"], [235, "L235A"]], effects: { fcgr: "down" } },
+    "lala-pg": { sub: "IgG1", sites: [[234, "L234A"], [235, "L235A"], [329, "P329G"]], effects: { fcgr: "down", c1q: "down", fcrn: "similar" } },
+    yte: { sub: "IgG1", sites: [[252, "M252Y"], [254, "S254T"], [256, "T256E"]], effects: { fcrn: "up", halfLife: "up" } },
+    ls: { sub: "IgG1", sites: [[428, "M428L"], [434, "N434S"]], effects: { fcrn: "up", halfLife: "up" } },
+    afucosylation: { sub: "IgG1", sites: [[297, "N297"]], effects: { fcgr3a: "up" } },
+  };
+  const fixedLabels = { s228p: "S228P", lala: "LALA", "lala-pg": "LALA-PG", yte: "YTE", ls: "LS" };
+  const references = {
+    s228p: [["Scapin et al. 2015", "https://pubmed.ncbi.nlm.nih.gov/26595420/"]],
+    lala: [["Schlothauer et al. 2016", "https://doi.org/10.1093/protein/gzw040"], ["MIRACULUM", "https://clinicaltrials.gov/study/NCT03269565"]],
+    "lala-pg": [["Schlothauer et al. 2016", "https://doi.org/10.1093/protein/gzw040"], ["WHO INN List 83", "https://www.who.int/docs/default-source/international-nonproprietary-names-%28inn%29/rl83.pdf#page=40"]],
+    yte: [["Dall’Acqua et al. 2006", "https://pubmed.ncbi.nlm.nih.gov/16793771/"], ["FDA · Beyfortus", "https://www.accessdata.fda.gov/drugsatfda_docs/label/2025/761328s012lbl.pdf"]],
+    ls: [["Zalevsky et al. 2010", "https://doi.org/10.1038/nbt.1601"], ["FDA · Ultomiris", "https://www.accessdata.fda.gov/drugsatfda_docs/nda/2018/761108Orig1s000ChemR.pdf#page=9"]],
+    afucosylation: [["FDA · Gazyva", "https://www.accessdata.fda.gov/drugsatfda_docs/nda/2013/125486orig1s000cdtl.pdf#page=12"]],
+  };
+  const copy = {
+    en: {
+      toggle: "Engineering presets", natural: "Natural", afucosylation: "Afucosylation",
+      lock: "S228P stabilizes the hinge. The Fab-arm exchange control is locked in the paired state.",
+      noFucose: "N297 glycan without core fucose",
+      reference: "EU sites on the 1HZH IgG1 reference",
+      legend: "The original scores show natural IgG. The added symbols summarize the effects reported for the selected preset.",
+      up: "Increased", down: "Reduced", similar: "Similar in the cited assays",
+      s228p: ["Stabilized IgG4 hinge", "Proline at EU 228 stabilizes the paired core hinge and suppresses Fab-arm exchange.", "Pembrolizumab is an IgG4 therapeutic antibody with this hinge substitution."],
+      lala: ["Reduced Fc effector binding", "L234A and L235A attenuate Fcγ receptor interactions at the lower hinge. Residual activity depends on the receptor and assay.", "Prolgolimab (Forteca) is an IgG1 example carrying LALA."],
+      "lala-pg": ["Fc effector silencing", "P329G adds a CH2 substitution to LALA. The cited IgG1 assays show loss of Fcγ receptor and C1q binding with FcRn interactions retained.", "Glofitamab (Columvi) applies the three substitutions to its IgG1-derived Fc."],
+      yte: ["Stronger acidic-pH FcRn binding", "YTE increases FcRn binding at acidic pH and can extend IgG half-life through recycling.", "Nirsevimab (Beyfortus) is an IgG1 with YTE."],
+      ls: ["Longer circulation via FcRn", "The two CH3 substitutions increase acidic-pH FcRn binding and can extend half-life.", "Ravulizumab (Ultomiris) carries LS on a hybrid IgG2/4 backbone. Its antigen-binding region also contributes to recycling."],
+      glyco: ["N297 core fucose removal", "Removing core fucose from the N297 glycan strengthens FcγRIIIa binding and can enhance ADCC.", "Obinutuzumab (Gazyva) is produced with a reduced core fucose content."],
+    },
+    zh: {
+      toggle: "工程改造预设", natural: "天然", afucosylation: "去岩藻糖基化",
+      lock: "S228P 稳定核心铰链，换臂控件锁定在两半相连的状态。",
+      noFucose: "N297 糖链不含核心岩藻糖",
+      reference: "EU 位点叠加在 1HZH IgG1 参考结构上",
+      legend: "原始等级来自天然 IgG，旁边的符号概括所选预设在文献中的效应。",
+      up: "增强", down: "降低", similar: "所引实验中相近",
+      s228p: ["稳定 IgG4 铰链", "将 EU 228 位改为脯氨酸，可稳定核心铰链的链间连接，并抑制 Fab 臂交换。", "帕博利珠单抗是采用该铰链突变的 IgG4 治疗抗体。"],
+      lala: ["降低 Fc 效应受体结合", "L234A 和 L235A 减弱下铰链与 Fcγ 受体的相互作用，残余活性随受体与实验条件变化。", "Prolgolimab（Forteca）是采用 LALA 的 IgG1 实例。"],
+      "lala-pg": ["抑制 Fc 效应功能", "在 LALA 基础上加入 CH2 区的 P329G。所引 IgG1 实验显示 Fcγ 受体与 C1q 结合消失，并保留了 FcRn 相互作用。", "格菲妥单抗在 IgG1 来源的 Fc 中采用这三处改造。"],
+      yte: ["增强酸性条件下的 FcRn 结合", "YTE 增强酸性条件下的 FcRn 结合，可通过循环利用延长 IgG 半衰期。", "尼塞韦单抗是采用 YTE 的 IgG1 实例。"],
+      ls: ["通过 FcRn 延长循环时间", "这两处 CH3 突变增强酸性条件下的 FcRn 结合，可延长半衰期。", "瑞利珠单抗（Ultomiris）在 IgG2/4 杂合骨架中引入 LS，抗原结合区的改造也有助于循环利用。"],
+      glyco: ["去除 N297 糖链核心岩藻糖", "去除 N297 糖链的核心岩藻糖可增强 FcγRIIIa 结合，并提高 ADCC 活性。", "奥妥珠单抗采用低核心岩藻糖含量的糖型。"],
+    },
+  };
+  const tableRows = { fcgr: [2, 3, 4, 5, 6, 7], fcgr3a: [6, 7], c1q: [8], fcrn: [9], halfLife: [10] };
+  const arrows = { up: "↑", down: "↓", similar: "≈" };
+  const toolbar = $("#engineering");
+  const control = $("#eng-options");
+  const markerNote = $("#eng-view-note");
+  const tableNote = $("#eng-table-note");
+  const marks = $(".marks");
+  const initial = params.get("eng");
+  let preset = Object.hasOwn(presets, initial) ? initial : "natural";
+  let focusFrame;
+  const E = () => copy[S.lang];
+  const name = (id) => fixedLabels[id] ?? E()[id];
+  const original = { render, renderCard, renderFour, renderTable, renderView };
+
+  function setPreset(id) {
+    stop();
+    preset = id;
+    const current = presets[preset];
+    if (current) {
+      S.sub = current.sub;
+      S.chain = "H";
+      S.pos = chains.H.findIndex((r) => r.eu === current.sites[0][0]);
+      S.sel = preset === "afucosylation" ? "glycan" : residues()[S.pos].d;
+      if (preset === "s228p") S.arms = "own";
+    } else {
+      S.sel = S.sub;
+      viewer?.focus(S.chain, null);
+    }
+  }
+
+  function renderToolbar() {
+    const focus = document.activeElement?.dataset.eng;
+    $("#eng-toggle").textContent = E().toggle;
+    control.innerHTML = ["natural", ...Object.keys(presets)].map((id) => {
+      return `<button class="btn" type="button" data-eng="${id}" data-engineered="${Boolean(fixedLabels[id])}" aria-pressed="${id === preset}">${name(id)}</button>`;
+    }).join("");
+    if (focus) control.querySelector(`[data-eng="${focus}"]`)?.focus();
+  }
+
+  renderFour = () => {
+    original.renderFour();
+    if (preset === "s228p") {
+      $("#variant").querySelectorAll("button").forEach((button) => { button.disabled = true; });
+      const closeup = $(".closeup svg");
+      const label = [...closeup.querySelectorAll("text")].find((node) => node.textContent === "S228");
+      label.textContent = "P228";
+      label.classList.add("eng-hinge");
+      closeup.insertAdjacentHTML("beforeend", '<circle class="eng-hinge-point" cx="96" cy="65" r="4"/><circle class="eng-hinge-point" cx="152" cy="65" r="4"/>');
+      $(".closeup figcaption").textContent = E().lock;
+    }
+    if (preset === "afucosylation") {
+      const glyphs = document.querySelectorAll('[data-current="true"] [data-part="glycan"]');
+      glyphs.forEach((glyph) => {
+        const shape = glyph.querySelector(".shape").getBBox();
+        const x = shape.x + shape.width / 2, y = shape.y + shape.height / 2;
+        glyph.classList.add("eng-glycan");
+        glyph.insertAdjacentHTML("beforeend", `<path class="eng-fucose-cut" d="M${x + 3} ${y - 7}l7 -7m-7 0l7 7"></path>`);
+      });
+      $("#variant").innerHTML = `<span class="eng-site">${E().noFucose}</span>`;
+    }
+  };
+
+  renderCard = () => {
+    const current = presets[preset];
+    if (!current) return original.renderCard();
+    const [title, body, background] = E()[preset === "afucosylation" ? "glyco" : preset];
+    $("#card").innerHTML = `<h2>${title}</h2>
+      <p class="eng-subclass">${S.sub}</p>
+      <p class="eng-site">EU · ${current.sites.map(([, label]) => label).join(" / ")}</p>
+      <p>${body}</p>
+      <details><summary data-key="eng-background">${T().background}</summary><p>${background}</p></details>
+      <p>${T().source} ${references[preset].map(([label, url]) => `<a href="${url}">${label}</a>`).join(T().hint.sep)}</p>`;
+  };
+
+  renderTable = () => {
+    original.renderTable();
+    const effects = presets[preset]?.effects ?? {};
+    const column = SUBS.indexOf(S.sub) + 1;
+    const rows = $("#table tbody").rows;
+    for (const [effect, direction] of Object.entries(effects)) {
+      const annotation = `<span class="eng-effects" title="${E()[direction]}">${arrows[direction]}<span class="visually-hidden"> ${E()[direction]}</span></span>`;
+      for (const row of tableRows[effect]) rows[row].cells[column].insertAdjacentHTML("beforeend", annotation);
+    }
+    tableNote.hidden = Object.keys(effects).length === 0;
+    tableNote.textContent = E().legend;
+  };
+
+  renderView = () => {
+    original.renderView();
+    const current = presets[preset];
+    markerNote.hidden = !current;
+    markerNote.textContent = E().reference;
+    if (!viewer || !current) return;
+    const anchor = marks.querySelector(".is-cursor");
+    for (const [index, [eu, label]] of current.sites.entries()) {
+      const residue = chains.H.find((r) => r.eu === eu);
+      if (!residue) continue;
+      const mark = document.createElement("div");
+      mark.className = "mark eng-mark";
+      mark.dataset.at = JSON.stringify(residue.xyz);
+      mark.innerHTML = index === 0 ? `<i></i><span>${label}</span>` : "<i></i>";
+      if (anchor?.dataset.at === mark.dataset.at) {
+        anchor.querySelector("span").hidden = true;
+        mark.style.transform = anchor.style.transform;
+      }
+      marks.append(mark);
+    }
+  };
+
+  render = () => {
+    if (presets[preset] && presets[preset].sub !== S.sub) preset = "natural";
+    original.render();
+    renderToolbar();
+    const url = new URL(location.href);
+    if (preset !== "natural") url.searchParams.set("eng", preset);
+    history.replaceState(null, "", url);
+  };
+
+  function focusPreset() {
+    if (!viewer || !presets[preset]) return;
+    cancelAnimationFrame(focusFrame);
+    focusFrame = requestAnimationFrame(() => {
+      if (viewer && presets[preset]) viewer.focus("H", residues()[S.pos].d);
+    });
+  }
+
+  control.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-eng]");
+    if (!button) return;
+    setPreset(button.dataset.eng);
+    render();
+    focusPreset();
+  });
+
+  if (preset !== "natural") {
+    setPreset(preset);
+    toolbar.open = true;
+  }
+  render();
+  // The legacy viewer's first frame is requested asynchronously from the reference structure.
+  const ready = new MutationObserver(() => {
+    if (viewer && presets[preset]) focusPreset();
+    if (viewer || viewerFailed) ready.disconnect();
+  });
+  ready.observe(marks, { childList: true });
+}
+</script>
+</body>
+</html>

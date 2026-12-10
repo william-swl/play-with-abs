@@ -1,17 +1,19 @@
 import { useTranslation } from "react-i18next";
-import { functions, subclasses } from "../data/types";
+import { engineering, functions, subclasses } from "../data/types";
 import { useWalk } from "../WalkProvider";
 import { GlossaryText } from "./Term";
 import "./FunctionTable.css";
 
 const source = functions.find((row) => row.key === "fcrn")?.source;
+const symbols = { up: "↑", down: "↓", similar: "≈" };
 
 export function FunctionTable() {
   const { t } = useTranslation();
   const {
-    state: { sub },
+    state: { sub, eng },
   } = useWalk();
   const column = subclasses.indexOf(sub);
+  const effects = eng ? engineering[eng].effects : {};
   return (
     <section>
       <header>
@@ -45,6 +47,19 @@ export function FunctionTable() {
                     className={i === column ? "is-col" : undefined}
                   >
                     {value}
+                    {i === column && effects[key] && (
+                      <span
+                        className="eng-effect"
+                        data-effect={effects[key]}
+                        title={t(`engineering.effect.${effects[key]}`)}
+                      >
+                        <span aria-hidden="true">{symbols[effects[key]]}</span>
+                        <span className="visually-hidden">
+                          {" "}
+                          {t(`engineering.effect.${effects[key]}`)}
+                        </span>
+                      </span>
+                    )}
                   </td>
                 ))}
               </tr>
@@ -52,6 +67,9 @@ export function FunctionTable() {
           </tbody>
         </table>
       </div>
+      {Object.keys(effects).length > 0 && (
+        <p className="source">{t("engineering.legend")}</p>
+      )}
       <p className="source">
         {t("tableKey")} <GlossaryText text={t("tableNotes")} />{" "}
         {source && <a href={source.url}>{source.citation}</a>}
