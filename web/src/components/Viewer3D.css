@@ -362,6 +362,8 @@
   border: 1px solid var(--color-paper);
 }
 .mark.partner-site span {
+  top: var(--space-2xs);
+  bottom: auto;
   padding-inline: var(--space-2xs);
   border-radius: var(--radius-pill);
   background: var(--color-paper-2);

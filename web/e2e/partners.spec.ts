@@ -96,6 +96,35 @@ test("a failed or replaced partner request leaves the antibody usable", async ({
   );
   await expect(page).toHaveURL(/partner=c1q/);
   expect(attempts).toBe(2);
+  // This pair of neighboring positions needs different label placement when stacked.
+  await page.setViewportSize({ width: 1440, height: 940 });
+  await page.getByRole("button", { name: "Cartoon", exact: true }).click();
+  await page.getByText("Engineering presets", { exact: true }).click();
+  await page.getByRole("button", { name: "LALA", exact: true }).click();
+  const landmark = page.locator(".partner-site span", { hasText: "P329" });
+  const engineering = page.locator(".eng-mark span", { hasText: "L234A" });
+  await expect(landmark).toBeVisible();
+  await expect(engineering).toBeVisible();
+  await expect
+    .poll(
+      async () => {
+        const [a, b] = await Promise.all([
+          landmark.boundingBox(),
+          engineering.boundingBox(),
+        ]);
+        return (
+          a &&
+          b &&
+          (a.y + a.height <= b.y ||
+            b.y + b.height <= a.y ||
+            a.x + a.width <= b.x ||
+            b.x + b.width <= a.x)
+        );
+      },
+      { timeout: 2500 },
+    )
+    .toBe(true);
+
   await toggle.getByRole("button", { name: "FcγRIIIa", exact: true }).click();
   await expect(page.locator(".partner-tag")).toHaveText(
     "Rigid Fc alignment · 3SGJ · 2.39 Å",
