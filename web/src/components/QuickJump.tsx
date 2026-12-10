@@ -88,7 +88,7 @@ export function QuickJump() {
           to: residue.bond?.label,
         });
       case "residue":
-        return numberOf(residue);
+        return hit.kabat ? `Kabat ${residue.kabat}` : numberOf(residue);
     }
   }
 

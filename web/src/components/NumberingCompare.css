@@ -1,0 +1,63 @@
+.number-compare > header {
+  justify-content: space-between;
+  align-items: center;
+}
+.compare-panel {
+  padding: var(--space-md);
+  display: grid;
+  gap: var(--space-md);
+}
+.cdr-window {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  gap: var(--space-sm);
+  align-items: center;
+}
+.cdr-window + .cdr-window {
+  border-top: var(--rule-hair) solid var(--color-rule);
+  padding-top: var(--space-md);
+}
+.cdr-track {
+  min-width: 0;
+  overflow-x: auto;
+}
+.cdr-numbers {
+  display: grid;
+  gap: var(--space-2xs);
+  align-items: stretch;
+}
+.cdr-numbers + .cdr-numbers {
+  margin-top: var(--space-2xs);
+}
+.cdr-numbers > span {
+  align-self: center;
+  color: var(--color-muted);
+  font-size: var(--text-xs);
+}
+.cdr-numbers > button {
+  min-width: 0;
+  min-height: 30px;
+  padding: 0;
+  background: var(--color-paper);
+  color: var(--color-ink-2);
+  border: 0;
+  border-radius: var(--radius-pill);
+  font: var(--text-xs) var(--font-outlier);
+  cursor: pointer;
+}
+.cdr-numbers.imgt > [data-on="true"] {
+  background: var(--color-cool-soft);
+  color: var(--color-ink);
+}
+.cdr-numbers.kabat > [data-on="true"] {
+  background: var(--color-accent-soft);
+  color: var(--color-ink);
+}
+.cdr-numbers > [aria-pressed="true"],
+.cdr-numbers > button:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+.compare-note {
+  margin-block: var(--space-xs);
+}

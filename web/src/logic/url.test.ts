@@ -84,3 +84,25 @@ test("engineering shares restore compact links, reject invalid IDs and normalize
   expect(invalid).toMatchObject({ sub: "IgG3", eng: null });
   expect(encodeView(invalid, "?eng=__proto__").has("eng")).toBe(false);
 });
+
+test("shares a domain fold and numbering preferences and validates invalid or competing modes", () => {
+  const fold = decodeView("?fold=VL&num=both&rep=surface");
+  expect(fold).toMatchObject({
+    fold: "VL",
+    chain: "L",
+    sel: "VL",
+    num: "both",
+    rep: "cartoon",
+  });
+  expect(chains.L[fold.pos].kabat).toBe("35");
+  expect(decodeView(encodeView(fold).toString())).toEqual(fold);
+  for (const query of [
+    "?fold=hinge&num=invalid",
+    "?fold=__proto__",
+    "?fold=CH2&eng=yte",
+  ]) {
+    const view = decodeView(query);
+    expect(view).toMatchObject({ fold: null, num: "imgt" });
+    expect(encodeView(view, query).has("fold")).toBe(false);
+  }
+});

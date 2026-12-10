@@ -76,6 +76,9 @@ input[type="range"] {
   align-items: center;
   gap: var(--space-xs);
 }
+.numbering-choice[inert] {
+  visibility: hidden;
+}
 .seg.speed button {
   min-height: 28px;
   padding-inline: var(--space-xs);

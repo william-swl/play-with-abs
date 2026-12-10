@@ -1,13 +1,14 @@
 import { useTranslation } from "react-i18next";
-import { chains, numberOf } from "../data/types";
+import { chains } from "../data/types";
 import { hints } from "../logic/hints";
+import { readoutNumber } from "../logic/numbering";
 import { sources } from "../logic/sources";
 import { useWalk } from "../WalkProvider";
 
 export function Callout() {
   const { t } = useTranslation();
   const {
-    state: { chain, pos, sub },
+    state: { chain, pos, sub, num },
   } = useWalk();
   const residues = chains[chain];
   const current = residues[pos];
@@ -61,7 +62,7 @@ export function Callout() {
       </div>
       <p className="readout">
         <span className="readout-main">
-          <strong>{numberOf(current)}</strong> <span>{domain}</span>{" "}
+          <strong>{readoutNumber(current, num)}</strong> <span>{domain}</span>{" "}
           <span>
             {current.fr ? (
               <>

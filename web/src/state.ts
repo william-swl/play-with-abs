@@ -16,9 +16,12 @@ import {
   type Display,
   type Domain,
   type EngineeringId,
+  type FoldDomain,
+  type Numbering,
   type SearchSelection,
 } from "./data/types";
 import { compatibleEngineering, engineeringTarget } from "./logic/engineering";
+import { foldTarget, isFoldDomain } from "./logic/numbering";
 import { decodeView, type SharedView } from "./logic/url";
 import { atEnd, domainEnd, type Speed } from "./logic/walk";
 import {
@@ -44,7 +47,13 @@ export type Action =
   | { type: "depth"; depth: number }
   | { type: "scrub"; pos: number }
   | { type: "step"; pos: number }
-  | { type: "pick"; chain: Chain; index: number; selection?: SearchSelection }
+  | {
+      type: "pick";
+      chain: Chain;
+      index: number;
+      selection?: SearchSelection;
+      num?: Numbering;
+    }
   | { type: "select"; domain: Domain }
   | { type: "select"; eu: number }
   | { type: "select"; part: Part; sub: Subclass }
@@ -52,6 +61,8 @@ export type Action =
   | { type: "iso"; iso: Isoform }
   | { type: "arms"; arms: Arms }
   | { type: "engineering"; eng: EngineeringId | null }
+  | { type: "fold"; domain: FoldDomain | null }
+  | { type: "numbering"; num: Numbering }
   | { type: "play" | "follow" | "reset" };
 export type WalkDispatch = Dispatch<Action>;
 
@@ -63,8 +74,9 @@ export function createWalkState(
   const view = decodeView(search);
   const { chain, pos, sel } = view;
   const residue = chains[chain][pos];
-  const focus: FocusTarget | null =
-    isDomain(sel) && residue.d === sel
+  const focus: FocusTarget | null = view.fold
+    ? { domain: view.fold }
+    : isDomain(sel) && residue.d === sel
       ? { domain: sel }
       : searchSelectionAt(sel, residue) ||
           (sel === "glycan" && residue.sites?.includes("glycan"))
@@ -82,6 +94,20 @@ export function createWalkState(
 
 export function walkReducer(state: WalkState, action: Action): WalkState {
   switch (action.type) {
+    case "numbering":
+      return { ...state, num: action.num };
+    case "fold":
+      if (action.domain === null) return { ...state, fold: null };
+      return {
+        ...state,
+        ...foldTarget(action.domain),
+        eng: null,
+        fold: action.domain,
+        rep: state.rep === "surface" ? "cartoon" : state.rep,
+        playing: false,
+        focus: { domain: action.domain },
+        depth: domainDepth,
+      };
     case "engineering": {
       const eng = action.eng;
       if (!eng) {
@@ -100,6 +126,7 @@ export function walkReducer(state: WalkState, action: Action): WalkState {
         ...state,
         ...target,
         eng,
+        fold: null,
         arms: eng === "s228p" ? "own" : state.arms,
         playing: false,
         focus:
@@ -113,6 +140,7 @@ export function walkReducer(state: WalkState, action: Action): WalkState {
       return {
         ...state,
         chain: action.chain,
+        fold: null,
         pos: chains[action.chain].length - 1,
         sel: state.sub,
         playing: false,
@@ -120,7 +148,11 @@ export function walkReducer(state: WalkState, action: Action): WalkState {
         depth: fullDepth,
       };
     case "display":
-      return { ...state, rep: action.rep };
+      return {
+        ...state,
+        rep: action.rep,
+        fold: action.rep === "surface" ? null : state.fold,
+      };
     case "speed":
       return { ...state, speed: action.speed };
     case "depth":
@@ -131,14 +163,16 @@ export function walkReducer(state: WalkState, action: Action): WalkState {
     case "scrub": {
       const { focus, chain } = state;
       if (action.pos === state.pos) return { ...state, playing: false };
+      const domain = chains[chain][action.pos].d;
       const target = !focus
         ? null
         : "domain" in focus
-          ? { domain: chains[chain][action.pos].d }
+          ? { domain }
           : { chain, focusPos: action.pos };
       return {
         ...state,
         pos: action.pos,
+        fold: state.fold === domain ? state.fold : null,
         playing: false,
         focus: target,
         sel:
@@ -154,18 +188,24 @@ export function walkReducer(state: WalkState, action: Action): WalkState {
       const target = chains[action.chain][action.index];
       if (!target) return state;
       const pos = chains[chain].findIndex((r) => r.n === target.n);
+      const fold =
+        action.chain === chain && state.fold === target.d ? state.fold : null;
       return pos < 0
         ? state
         : {
             ...state,
             chain,
             pos,
+            fold,
+            num: action.num ?? state.num,
             sel:
               searchSelectionAt(action.selection ?? null, chains[chain][pos]) ??
               state.sub,
             playing: false,
-            focus: { chain: action.chain, focusPos: action.index },
-            depth: residueDepth,
+            focus: fold
+              ? { domain: fold }
+              : { chain: action.chain, focusPos: action.index },
+            depth: fold ? state.depth : residueDepth,
           };
     }
     case "select": {
@@ -179,6 +219,7 @@ export function walkReducer(state: WalkState, action: Action): WalkState {
           chain: "H",
           pos,
           sel,
+          fold: null,
           playing: false,
           focus: { chain: "H", focusPos: pos },
           depth: residueDepth,
@@ -198,6 +239,7 @@ export function walkReducer(state: WalkState, action: Action): WalkState {
           ...state,
           sub,
           eng,
+          fold: state.fold && isFoldDomain(sel) ? sel : null,
           sel,
           chain,
           pos: domainEnd(chains[chain], sel),
@@ -223,6 +265,7 @@ export function walkReducer(state: WalkState, action: Action): WalkState {
           ...state,
           sub,
           eng,
+          fold: null,
           sel,
           chain: "H",
           pos,
@@ -235,6 +278,7 @@ export function walkReducer(state: WalkState, action: Action): WalkState {
         ...state,
         sub,
         eng,
+        fold: null,
         sel,
         playing: false,
         focus: null,
@@ -246,6 +290,7 @@ export function walkReducer(state: WalkState, action: Action): WalkState {
         ...state,
         sub: "IgG2",
         eng: null,
+        fold: null,
         iso: action.iso,
         sel: action.iso === "A" ? "IgG2" : "ssB",
         playing: false,
@@ -258,6 +303,7 @@ export function walkReducer(state: WalkState, action: Action): WalkState {
         ...state,
         sub: "IgG4",
         eng: null,
+        fold: null,
         arms: action.arms,
         sel: "IgG4",
         playing: false,
@@ -271,6 +317,7 @@ export function walkReducer(state: WalkState, action: Action): WalkState {
       return {
         ...state,
         pos,
+        fold: null,
         sel: state.sub,
         playing: true,
         focus: state.follow ? { domain: list[pos].d } : null,
@@ -308,6 +355,7 @@ export function walkReducer(state: WalkState, action: Action): WalkState {
       };
     }
     case "follow":
+      if (state.fold) return { ...state, follow: !state.follow };
       return {
         ...state,
         follow: !state.follow,
@@ -318,6 +366,6 @@ export function walkReducer(state: WalkState, action: Action): WalkState {
         depth: !state.follow && state.playing ? domainDepth : fullDepth,
       };
     case "reset":
-      return { ...state, focus: null, depth: fullDepth };
+      return { ...state, fold: null, focus: null, depth: fullDepth };
   }
 }

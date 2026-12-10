@@ -2,6 +2,7 @@ import { useState, useSyncExternalStore } from "react";
 import { DifferenceAlignment } from "./components/DifferenceAlignment";
 import { FunctionTable } from "./components/FunctionTable";
 import { NarrowNotice } from "./components/NarrowNotice";
+import { NumberingCompare } from "./components/NumberingCompare";
 import { QuickJump } from "./components/QuickJump";
 import { TopBar } from "./components/TopBar";
 import { Stage } from "./components/Stage";
@@ -45,6 +46,7 @@ export function App({ initialMode }: { initialMode: Mode }) {
       <main className="app">
         <Stage mode={mode} />
         <div className="below">
+          <NumberingCompare />
           <DifferenceAlignment />
           <FunctionTable />
         </div>

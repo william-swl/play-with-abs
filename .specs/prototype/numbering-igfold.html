@@ -1,0 +1,420 @@
+<!doctype html>
+<html lang="en" data-mode="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Numbering and Ig fold</title>
+<link rel="stylesheet" href="app.css">
+<style>
+  .fold-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 300px;
+    min-height: calc(100svh - 56px);
+    border-bottom: var(--rule-hair) solid var(--color-rule);
+  }
+  .fold-workspace { min-width: 0; display: grid; grid-template-rows: auto minmax(400px, 1fr) auto; }
+  .fold-workspace .tools { align-items: end; border-bottom: var(--rule-hair) solid var(--color-rule); }
+  .fold-control { display: grid; gap: var(--space-2xs); }
+  .fold-control label { color: var(--color-muted); font-size: var(--text-xs); }
+  .fold-control select { padding-inline-end: var(--space-sm); }
+  .fold-view { position: relative; background: var(--color-paper); overflow: hidden; }
+  .fold-view canvas { display: block; width: 100%; height: 100%; position: absolute; cursor: grab; touch-action: none; }
+  .fold-view canvas:active { cursor: grabbing; }
+  .fold-view canvas:focus-visible { outline-offset: -2px; }
+  .fold-view .readout { position: absolute; bottom: var(--space-xs); left: var(--space-sm); padding: var(--space-2xs) var(--space-xs); }
+  .fold-readout-position { display: flex; gap: var(--space-xs); align-items: baseline; flex-wrap: wrap; }
+  .fold-reference { position: absolute; top: var(--space-xs); right: var(--space-sm); padding: var(--space-2xs) var(--space-xs); color: var(--color-muted); font-size: var(--text-xs); pointer-events: none; }
+  .fold-position { display: flex; align-items: center; gap: var(--space-md); padding: var(--space-sm) var(--space-md); border-top: var(--rule-hair) solid var(--color-rule); }
+  .fold-position > label { font-size: var(--text-sm); color: var(--color-ink-2); white-space: nowrap; }
+  .fold-position input { flex: 1; min-width: 0; }
+  .fold-position .seg { flex: none; }
+  .sheet-list { display: grid; gap: var(--space-2xs); }
+  .sheet-line { display: flex; align-items: baseline; gap: var(--space-xs); }
+  .sheet-tag { padding-inline: var(--space-2xs); border-radius: var(--radius-pill); color: var(--color-ink); white-space: nowrap; }
+  .sheet-tag.a, .cdr-window .imgt [data-on="true"] { background: var(--color-cool-soft); }
+  .sheet-tag.b, .cdr-window .kabat [data-on="true"] { background: var(--color-accent-soft); }
+  .fold-anchors { display: grid; gap: var(--space-2xs); }
+  .fold-anchors button { text-align: start; white-space: normal; }
+  .fold-anchors b { font-family: var(--font-outlier); color: var(--color-ink); }
+  .number-compare { max-width: var(--container); margin-inline: auto; padding: var(--space-lg); }
+  .number-compare header { justify-content: space-between; align-items: center; }
+  .compare-panel { padding: var(--space-md); display: grid; gap: var(--space-md); }
+  .cdr-window { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: var(--space-sm); align-items: center; }
+  .cdr-window + .cdr-window { border-top: var(--rule-hair) solid var(--color-rule); padding-top: var(--space-md); }
+  .cdr-track { min-width: 0; overflow-x: auto; }
+  .cdr-numbers { display: grid; grid-template-columns: 64px repeat(var(--positions), minmax(29px, 1fr)); gap: var(--space-2xs); align-items: stretch; }
+  .cdr-numbers + .cdr-numbers { margin-top: var(--space-2xs); }
+  .cdr-numbers > span { align-self: center; color: var(--color-muted); font-size: var(--text-xs); }
+  .cdr-numbers > button {
+    min-width: 0; min-height: 30px; padding: 0;
+    background: var(--color-paper); color: var(--color-ink-2); border: 0;
+    border-radius: var(--radius-pill); font: var(--text-xs) var(--font-outlier); cursor: pointer;
+  }
+  .cdr-numbers > [data-on="true"] { color: var(--color-ink); }
+  .cdr-numbers > [aria-pressed="true"] { outline: 2px solid var(--color-accent); outline-offset: -2px; }
+  .compare-note { margin-block: var(--space-xs); }
+  @media (width < 1280px) {
+    .fold-layout { grid-template-columns: minmax(0, 1fr) 260px; }
+  }
+</style>
+</head>
+<body>
+<header class="bar">
+  <h1 data-text="title">Numbering and Ig fold</h1>
+  <div class="seg" role="group" aria-label="Language">
+    <button type="button" data-lang="en" lang="en" aria-pressed="true">EN</button>
+    <button type="button" data-lang="zh" lang="zh-CN" aria-pressed="false">中文</button>
+  </div>
+  <button type="button" class="btn" id="theme">Light</button>
+</header>
+<p class="narrow">Open this page in a window at least 1024 px wide.<br><span lang="zh">请在宽度不小于 1024 px 的窗口中打开。</span></p>
+<main class="app">
+  <div class="fold-layout" id="fold-stage">
+    <section class="fold-workspace" aria-label="3D view">
+      <div class="tools">
+        <div class="fold-control">
+          <label for="domain" data-text="domain">Domain</label>
+          <select id="domain" class="btn">
+            <option value="VH">VH</option><option value="VL">Vκ</option>
+            <option value="CH1">CH1</option><option value="CH2">CH2</option>
+            <option value="CH3">CH3</option><option value="CL">Cκ</option>
+          </select>
+        </div>
+        <div class="seg" role="group" data-aria="display">
+          <button type="button" data-rep="line" data-text="line" aria-pressed="true">Line</button>
+          <button type="button" data-rep="cartoon" data-text="cartoon" aria-pressed="false">Cartoon</button>
+        </div>
+        <button type="button" class="btn" id="fold" data-text="fold" aria-pressed="true">Ig fold</button>
+        <button type="button" class="btn" id="reset" data-text="reset">Reset view</button>
+      </div>
+      <div class="fold-view">
+        <canvas id="structure" tabindex="0" role="img" data-aria="rotate"></canvas>
+        <p class="fold-reference panel" data-text="reference"></p>
+        <p class="readout panel" id="fold-readout" aria-live="polite"></p>
+      </div>
+      <div class="fold-position">
+        <label for="position" data-text="residue">Residue</label>
+        <input type="range" id="position" min="0" value="0">
+        <div id="number-format" class="seg" role="group" data-aria="numbering">
+          <button type="button" data-num="imgt" aria-pressed="false">IMGT</button>
+          <button type="button" data-num="kabat" aria-pressed="false">Kabat</button>
+          <button type="button" data-num="both" data-text="both" aria-pressed="true">Both</button>
+        </div>
+      </div>
+    </section>
+    <aside>
+      <div class="panel card" id="fold-card"></div>
+    </aside>
+  </div>
+  <section class="number-compare">
+    <header>
+      <h2 id="comparison-title" data-text="compare">CDR boundaries</h2>
+      <div class="seg" role="group" data-aria="compareDomain">
+        <button type="button" data-compare="VH" aria-pressed="true">VH</button>
+        <button type="button" data-compare="VL" aria-pressed="false">Vκ</button>
+      </div>
+    </header>
+    <div class="panel compare-panel" id="number-compare" aria-labelledby="comparison-title"></div>
+    <p class="hint compare-note"><span data-text="alignment"></span> <a href="https://www.imgt.org/IMGTScientificChart/Numbering/IMGT-Kabat_part1.html" data-text="mappingSource">IMGT numbering comparison</a></p>
+  </section>
+</main>
+<script src="data.js"></script>
+<!-- Preview data contain labels and position ranges only. -->
+<script id="fold-fixture" type="application/json">{"kabat":{"H":{"1":"1","2":"2","3":"3","4":"4","5":"5","6":"6","7":"7","8":"8","9":"9","10":"10","11":"11","12":"12","13":"13","14":"14","15":"15","16":"16","17":"17","18":"18","19":"19","20":"20","21":"21","22":"22","23":"23","24":"24","25":"25","26":"26","27":"27","28":"28","29":"29","30":"30","31":"31","32":"32","33":"33","34":"34","35":"35","36":"36","37":"37","38":"38","39":"39","40":"40","41":"41","42":"42","43":"43","44":"44","45":"45","46":"46","47":"47","48":"48","49":"49","50":"50","51":"51","52":"52","53":"52A","54":"53","55":"54","56":"55","57":"56","58":"57","59":"58","60":"59","61":"60","62":"61","63":"62","64":"63","65":"64","66":"65","67":"66","68":"67","69":"68","70":"69","71":"70","72":"71","73":"72","74":"73","75":"74","76":"75","77":"76","78":"77","79":"78","80":"79","81":"80","82":"81","83":"82","84":"82A","85":"82B","86":"82C","87":"83","88":"84","89":"85","90":"86","91":"87","92":"88","93":"89","94":"90","95":"91","96":"92","97":"93","98":"94","99":"95","100":"96","101":"97","102":"98","103":"99","104":"100","105":"100A","106":"100B","107":"100C","108":"100D","109":"100E","110":"100F","111":"100G","112":"100H","113":"100I","114":"100J","115":"101","116":"102","117":"103","118":"104","119":"105","120":"106","121":"107","122":"108","123":"109","124":"110","125":"111","126":"112","127":"113"},"L":{"1":"1","2":"2","3":"3","4":"4","5":"5","6":"6","7":"7","8":"8","9":"9","10":"10","11":"11","12":"12","13":"13","14":"14","15":"15","16":"16","17":"17","18":"18","19":"19","20":"20","21":"21","22":"22","23":"23","24":"24","25":"25","26":"26","27":"27","28":"27A","29":"28","30":"29","31":"30","32":"31","33":"32","34":"33","35":"34","36":"35","37":"36","38":"37","39":"38","40":"39","41":"40","42":"41","43":"42","44":"43","45":"44","46":"45","47":"46","48":"47","49":"48","50":"49","51":"50","52":"51","53":"52","54":"53","55":"54","56":"55","57":"56","58":"57","59":"58","60":"59","61":"60","62":"61","63":"62","64":"63","65":"64","66":"65","67":"66","68":"67","69":"68","70":"69","71":"70","72":"71","73":"72","74":"73","75":"74","76":"75","77":"76","78":"77","79":"78","80":"79","81":"80","82":"81","83":"82","84":"83","85":"84","86":"85","87":"86","88":"87","89":"88","90":"89","91":"90","92":"91","93":"92","94":"93","95":"94","96":"95","97":"96","98":"97","99":"98","100":"99","101":"100","102":"101","103":"102","104":"103","105":"104","106":"105","107":"106","108":"107"}},"domain":{"VH":{"chain":"H","sheets":[[[3,6],[22,25],[18,20],[79,83],[68,72]],[[10,12],[121,125],[92,98],[34,39],[46,51],[58,60]]],"anchors":[22,96,36]},"VL":{"chain":"L","sheets":[[[4,7],[19,25],[71,76],[63,68]],[[10,13],[103,107],[86,91],[98,99],[34,39],[46,49]]],"anchors":[23,89,36]},"CH1":{"chain":"H","sheets":[[[134,138],[150,157],[190,198],[177,184]],[[165,168],[209,214],[219,224]]],"anchors":[154,210,168]},"CH2":{"chain":"H","sheets":[[[249,253],[269,274],[310,316],[298,304]],[[292,294],[284,289],[329,334],[342,346]]],"anchors":[271,331,287]},"CH3":{"chain":"H","sheets":[[[357,361],[372,382],[414,423],[401,403],[407,408]],[[396,397],[388,393],[433,438],[447,451]]],"anchors":[377,435,391]},"CL":{"chain":"L","sheets":[[[115,119],[130,140],[174,183],[160,161]],[[146,151],[192,198],[206,211]]],"anchors":[135,195,149]}}}</script>
+
+<script>
+{
+  const $ = (selector) => document.querySelector(selector);
+  const { kabat, domain: fixture } = JSON.parse($("#fold-fixture").textContent);
+  const { chains } = window.DATA;
+  const copy = {
+    en: {
+      title:"Numbering and Ig fold", light:"Light", dark:"Dark", domain:"Domain",
+      display:"Representation", line:"Line", cartoon:"Cartoon", fold:"Ig fold", reset:"Reset view",
+      reference:"1HZH · backbone preview", rotate:"Rotate the domain by dragging or with arrow keys.",
+      residue:"Residue", numbering:"Readout numbering", both:"Both", compare:"CDR boundaries",
+      compareDomain:"Variable domain for comparison",
+      alignment:"Each column is one modeled residue. Select a number to locate it in the structure.",
+      conserved:"Core",
+      mappingSource:"IMGT numbering comparison",
+      vTitle:"V-set Ig fold", cTitle:"C1-set Ig fold", neutral:"Structure domain",
+      vBody:"Nine named β strands form a sandwich. The A strand can contribute an A′ segment to the other face.",
+      cBody:"Seven named β strands form the canonical constant-domain sandwich.",
+      offBody:"Turn on Ig fold to color the two β-sheet faces and mark the conserved core.",
+      sheetA:"Face 1", sheetB:"Face 2", cysteines:"Intra-domain disulfide", tryptophan:"Core tryptophan",
+      deposited:"Colors follow the β-sheet segments deposited for this domain.",
+      index:n=>"Chain position " + n,
+    },
+    zh: {
+      title:"编号对照与 Ig 折叠", light:"浅色", dark:"深色", domain:"结构域",
+      display:"显示方式", line:"线条", cartoon:"卡通", fold:"Ig 折叠", reset:"重置视角",
+      reference:"1HZH · 主链预览", rotate:"拖动或使用方向键旋转结构域。",
+      residue:"残基", numbering:"读数编号体系", both:"并列", compare:"CDR 边界对照",
+      compareDomain:"选择用于对照的可变域",
+      alignment:"每列对应结构中一个有坐标的残基。点击编号可在结构中定位。",
+      conserved:"保守位",
+      mappingSource:"IMGT 编号对照",
+      vTitle:"V-set Ig 折叠", cTitle:"C1-set Ig 折叠", neutral:"结构域",
+      vBody:"9 条命名 β 链构成夹层。A 链的一段可作为 A′，延伸至对侧。",
+      cBody:"典型恒定域的夹层由 7 条命名 β 链构成。",
+      offBody:"开启 Ig 折叠可区分两片 β 折叠，并标记保守核心位点。",
+      sheetA:"第一片", sheetB:"第二片", cysteines:"域内二硫键", tryptophan:"核心色氨酸",
+      deposited:"着色依据该结构域在 1HZH 中提交的 β 折叠片段。",
+      index:n=>"全链第 " + n + " 位",
+    },
+  };
+  const bounds = {
+    imgt: [[27,38],[56,65],[105,117]],
+    VH: [[31,35],[50,65],[95,102]],
+    VL: [[24,34],[50,56],[89,97]],
+  };
+  const domainName = (d) => d === "VL" ? "Vκ" : d === "CL" ? "Cκ" : d;
+  const view = $("#structure"), ctx = view.getContext("2d");
+  const state = { lang:"en", theme:"dark", domain:"VH", compare:"VH", num:"both", fold:true, rep:"cartoon", yaw:-0.75, pitch:0.28, n:fixture.VH.anchors[2] };
+  const t = () => copy[state.lang];
+  const variable = (d) => d === "VH" || d === "VL";
+  const info = () => fixture[state.domain];
+  const residues = (d = state.domain) => chains[fixture[d].chain].filter((r) => r.d === d);
+  const kabatOf = (r, d = state.domain) => kabat[fixture[d].chain][r.n];
+  const displayNumber = (r) => {
+    if (r.eu !== undefined) return "EU " + r.eu;
+    if (state.num === "kabat") return "Kabat " + kabatOf(r);
+    if (state.num === "imgt") return "IMGT " + r.imgt;
+    return "IMGT " + r.imgt + " · Kabat " + kabatOf(r);
+  };
+  const rangeHas = (n, [lo, hi]) => lo <= n && n <= hi;
+  const current = () => residues().find((r) => r.n === state.n);
+  const anchorNumber = (r, letter) => letter + (r.eu ?? r.imgt);
+  function setDomain(d, n = fixture[d].anchors[2]) {
+    state.domain = d;
+    state.n = n;
+    if (variable(d)) state.compare = d;
+    render();
+  }
+
+  function draw() {
+    const { width, height } = view.getBoundingClientRect();
+    if (!width || !height) return;
+    const dpr = devicePixelRatio || 1;
+    if (view.width !== Math.round(width * dpr) || view.height !== Math.round(height * dpr)) {
+      view.width = Math.round(width * dpr);
+      view.height = Math.round(height * dpr);
+    }
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    ctx.clearRect(0,0,width,height);
+    const css = getComputedStyle(document.documentElement);
+    const color = (name) => css.getPropertyValue("--color-" + name);
+    const points = residues();
+    const center = [0,1,2].map((axis) => points.reduce((sum,r)=>sum+r.xyz[axis],0) / points.length);
+    const radius = Math.max(...points.map(({ xyz })=>Math.hypot(...xyz.map((v,i)=>v-center[i]))));
+    const scale = Math.min(width * 0.66, height * 0.79) / (2 * radius);
+    const [a,b] = [state.yaw,state.pitch];
+    const cosA=Math.cos(a),sinA=Math.sin(a),cosB=Math.cos(b),sinB=Math.sin(b);
+    const projected = points.map(({ n, xyz }) => {
+      const [x,y,z] = xyz.map((v,i)=>v-center[i]);
+      const x1=x*cosA+z*sinA, z1=z*cosA-x*sinA;
+      const y1=y*cosB-z1*sinB, z2=y*sinB+z1*cosB;
+      return {n,x:width/2+x1*scale,y:height*0.47-y1*scale,z:z2};
+    });
+    const sheetFor = (n) => info().sheets.findIndex((ranges) => ranges.some((range) => rangeHas(n, range)));
+    const colors = [color("n"), color("c")];
+    const cartoon = state.rep === "cartoon";
+    const segments = projected.slice(1).flatMap((end, i) => {
+      const start = projected[i];
+      return end.n === start.n + 1 ? [{ start, end, z:(start.z + end.z)/2, i }] : [];
+    });
+    segments.sort((left, right) => left.z - right.z);
+    function stroke(start,end,fill,weight) {
+      ctx.strokeStyle=fill;
+      ctx.lineWidth=weight;
+      ctx.lineCap="round";
+      ctx.beginPath();
+      ctx.moveTo(start.x,start.y);
+      ctx.lineTo(end.x,end.y);
+      ctx.stroke();
+    }
+    for(const {start,end,i} of segments) {
+      const sheet = sheetFor(start.n);
+      const isSheet = sheet >= 0 && sheet === sheetFor(end.n);
+      const fill = state.fold
+        ? isSheet ? colors[sheet] : color("3d-unlit")
+        : "color-mix(in oklab, " + colors[0] + " " + (100 - i / points.length * 100) + "%, " + colors[1] + ")";
+      const weight = cartoon ? (state.fold && isSheet ? 9 : 3.5) : (isSheet ? 3.2 : 2);
+      stroke(start,end,fill,weight);
+      if (state.fold && cartoon && isSheet && info().sheets[sheet].some((range)=>range[1]===end.n)) {
+        const direction = Math.atan2(end.y-start.y,end.x-start.x);
+        const dx=Math.cos(direction),dy=Math.sin(direction);
+        const endX=end.x+dx*5,endY=end.y+dy*5;
+        ctx.fillStyle=fill;
+        ctx.beginPath();
+        ctx.moveTo(endX,endY);
+        ctx.lineTo(end.x-dx*8-dy*7,end.y-dy*8+dx*7);
+        ctx.lineTo(end.x-dx*8+dy*7,end.y-dy*8-dx*7);
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
+    const projectedAt = (n) => projected.find((p) => p.n === n);
+    function marker(location, fill, text, labelOffset = -12) {
+      ctx.fillStyle=fill;
+      ctx.strokeStyle=color("ink");
+      ctx.lineWidth=1.5;
+      ctx.beginPath();
+      ctx.arc(location.x,location.y,4.5,0,Math.PI*2);
+      ctx.fill();
+      ctx.stroke();
+      if (!text) return;
+      ctx.font="12px " + css.getPropertyValue("--font-outlier");
+      ctx.textAlign="left";
+      ctx.textBaseline="middle";
+      const x = location.x+varSpace, y = location.y+labelOffset;
+      ctx.fillStyle=color("paper-2");
+      ctx.fillRect(x-3,y-8,ctx.measureText(text).width+6,16);
+      ctx.fillStyle=color("ink");
+      ctx.fillText(text,x,y);
+    }
+    const varSpace=8;
+    if (state.fold) {
+      const [a,b,w] = info().anchors;
+      stroke(projectedAt(a),projectedAt(b),color("ss"),2.5);
+      for (const n of [a,b,w]) {
+        const r=points.find((item)=>item.n===n);
+        marker(projectedAt(n), n===w ? color("accent") : color("ss"), anchorNumber(r,n===w?"W":"C"), n===b ? 12 : -12);
+      }
+    }
+    const cursor=projectedAt(state.n);
+    if (state.fold && info().anchors.includes(state.n)) {
+      ctx.strokeStyle=color("3d-cursor"); ctx.lineWidth=2;
+      ctx.beginPath(); ctx.arc(cursor.x,cursor.y,8,0,Math.PI*2); ctx.stroke();
+    } else {
+      marker(cursor,color("3d-cursor"),null);
+    }
+  }
+
+  function renderReadout() {
+    const list = residues(), r = current();
+    const position = $("#position");
+    position.max = list.length - 1;
+    position.value = list.indexOf(r);
+    position.setAttribute("aria-valuetext", displayNumber(r));
+    $("#number-format").hidden = !variable(state.domain);
+    $("#fold-readout").innerHTML = `<span class="fold-readout-position"><strong>${displayNumber(r)}</strong><span>${domainName(r.d)}</span></span><span class="hint">${t().index(r.n)}</span>`;
+  }
+
+  function renderCard() {
+    const d = state.domain, useVariable = variable(d);
+    const card = $("#fold-card");
+    const [first,last,trp] = info().anchors.map((n)=>residues().find((r)=>r.n===n));
+    const anchors = [[first,t().cysteines,anchorNumber(first,"C") + "–" + anchorNumber(last,"C")],[trp,t().tryptophan,anchorNumber(trp,"W")]];
+    const pair = (r) => useVariable ? "IMGT " + r.imgt + " · Kabat " + kabatOf(r) : "EU " + r.eu;
+    card.innerHTML = state.fold
+      ? `<h2>${useVariable?t().vTitle:t().cTitle}</h2><p>${useVariable?t().vBody:t().cBody}</p>
+        <div class="sheet-list">
+          <p class="sheet-line"><span class="sheet-tag a">${t().sheetA}</span><b>A · B · E · D</b></p>
+          <p class="sheet-line"><span class="sheet-tag b">${t().sheetB}</span><b>${useVariable?"A′ · G · F · C · C′ · C″":"G · F · C"}</b></p>
+        </div>
+        <div class="fold-anchors">${anchors.map(([r,label,positions])=>`<button type="button" class="btn" data-anchor="${r.n}" aria-label="${label} ${pair(r)}">${label} <b>${positions}</b></button>`).join("")}</div>
+        <p class="hint">${t().deposited}</p>
+        <p><a href="https://www.rcsb.org/structure/1HZH">PDB 1HZH</a> · <a href="https://www.imgt.org/IMGTindex/Domain.php">IMGT</a></p>`
+      : `<h2>${domainName(d)} · ${t().neutral}</h2><p>${t().offBody}</p>`;
+  }
+
+  function renderCompare() {
+    const d=state.compare, list=residues(d);
+    const strip = (positions, scheme, i) => {
+      const range = i===undefined ? null : scheme==="imgt" ? bounds.imgt[i] : bounds[d][i];
+      const schemeName = scheme==="imgt" ? "IMGT" : "Kabat";
+      return `<div class="cdr-numbers ${scheme}" style="--positions:${positions.length}"><span>${schemeName}</span>
+        ${positions.map((r)=>{
+          const label = scheme==="imgt" ? r.imgt : kabatOf(r,d);
+          const visible = range ? label : (r.n===fixture[d].anchors[2] ? "W" : "C") + label;
+          return `<button type="button" data-jump="${r.n}" data-on="${range ? rangeHas(Number.parseInt(label),range) : true}"
+            aria-label="${schemeName} ${visible}" aria-pressed="${d===state.domain&&r.n===state.n}">${visible}</button>`;
+        }).join("")}</div>`;
+    };
+    const rows = bounds.imgt.map((imgtRange,i)=>{
+      const members=list.flatMap((r,j)=>rangeHas(Number.parseInt(r.imgt),imgtRange) || rangeHas(Number.parseInt(kabatOf(r,d)),bounds[d][i]) ? [j] : []);
+      const positions=list.slice(Math.max(0,members[0]-2),members.at(-1)+3);
+      return `<div class="cdr-window"><h3>CDR${i+1}</h3><div class="cdr-track">${strip(positions,"imgt",i)}${strip(positions,"kabat",i)}</div></div>`;
+    });
+    const core = list.filter((r)=>fixture[d].anchors.includes(r.n));
+    rows.push(`<div class="cdr-window cdr-core"><h3>${t().conserved}</h3><div class="cdr-track">${strip(core,"imgt")}${strip(core,"kabat")}</div></div>`);
+    $("#number-compare").innerHTML = rows.join("");
+  }
+
+  function render() {
+    const root=document.documentElement;
+    root.lang=state.lang==="zh"?"zh-CN":"en";
+    root.dataset.mode=state.theme;
+    document.title=t().title;
+    for(const el of document.querySelectorAll("[data-text]")) el.textContent=t()[el.dataset.text];
+    for(const el of document.querySelectorAll("[data-aria]")) el.setAttribute("aria-label",t()[el.dataset.aria]);
+    for(const key of ["lang","rep","num","compare"]) {
+      for(const button of document.querySelectorAll("[data-"+key+"]")) {
+        button.setAttribute("aria-pressed",String(button.dataset[key]===state[key]));
+      }
+    }
+    $("#theme").textContent=t()[state.theme==="dark"?"light":"dark"];
+    $("#fold").setAttribute("aria-pressed",String(state.fold));
+    $("#domain").value=state.domain;
+    renderReadout();
+    renderCard();
+    renderCompare();
+    draw();
+  }
+  document.addEventListener("click",(event)=>{
+    const button=event.target.closest("button");
+    if(!button)return;
+    const {lang,rep,num,compare,anchor,jump}=button.dataset;
+    if(lang) state.lang=lang;
+    else if (rep) state.rep=rep;
+    else if (num) state.num=num;
+    else if (compare) state.compare=compare;
+    else if (anchor) {
+      state.n=Number(anchor);
+      view.focus({preventScroll:true});
+    } else if (jump) {
+      setDomain(state.compare,Number(jump));
+      view.focus({preventScroll:true});
+      $("#fold-stage").scrollIntoView({block:"start"});
+      return;
+    } else if(button.id==="fold") state.fold=!state.fold;
+    else if(button.id==="theme") state.theme=state.theme==="dark"?"light":"dark";
+    else if(button.id==="reset") { state.yaw=-0.75; state.pitch=0.28; }
+    else return;
+    render();
+  });
+  $("#domain").addEventListener("change", (event)=>setDomain(event.target.value));
+  $("#position").addEventListener("input",(event)=>{
+    state.n=residues()[Number(event.target.value)].n;
+    renderReadout();
+    renderCompare();
+    draw();
+  });
+  let dragging=null;
+  view.addEventListener("pointerdown",(event)=>{
+    view.setPointerCapture(event.pointerId);
+    dragging=[event.clientX,event.clientY];
+  });
+  view.addEventListener("pointermove",(event)=>{
+    if(!dragging)return;
+    state.yaw+=(event.clientX-dragging[0])*0.01;
+    state.pitch+=(event.clientY-dragging[1])*0.01;
+    dragging=[event.clientX,event.clientY];
+    draw();
+  });
+  view.addEventListener("lostpointercapture",()=>{dragging=null;});
+  view.addEventListener("keydown",(event)=>{
+    const move={ArrowLeft:[-0.13,0],ArrowRight:[0.13,0],ArrowUp:[0,-0.13],ArrowDown:[0,0.13]}[event.key];
+    if(!move)return;
+    event.preventDefault();
+    state.yaw+=move[0];
+    state.pitch+=move[1];
+    draw();
+  });
+  new ResizeObserver(draw).observe(view);
+  render();
+}
+</script>
+</body>
+</html>

@@ -13,6 +13,8 @@ from .chains import load
 from .engineering import engineering_presets
 from .features import all_chains
 from .functions import function_rows
+from .igfold import TOPOLOGY, fold_domains
+from .numbering import kabat_cdr, read_kabat
 from .subclasses import hinges_and_differences, inter_heavy_bonds
 
 OUT_DIR = Path(__file__).resolve().parents[3] / "web"
@@ -57,18 +59,22 @@ def orientation(chains: dict[str, list[dict]]):
 def render_data() -> str:
     chains = all_chains()
     place = orientation(chains)
+    kabat = read_kabat()
     out = {}
     for name, records in chains.items():
         out[name] = []
         for r in records:
             res = r["res"]
             variable = r["domain"] in ("VH", "VL")
+            kabat_number = kabat["positions"][name].get(str(r["n"])) if variable else None
             item = {
                 "n": r["n"],
                 "d": r["domain"],
                 "xyz": [round(v, 1) for v in place(res.find_atom("CA", "*").pos)],
                 "eu": r["eu"],
                 "imgt": r["imgt"],
+                "kabat": kabat_number,
+                "kabatCdr": kabat_cdr(name, kabat_number),
                 # Variable-region letters come from the human framework reference only.
                 "aa": None
                 if variable
@@ -91,6 +97,9 @@ def render_data() -> str:
         "chains": out,
         "cl": {"kappa": refs.read_fasta("P01834"), "lambda": refs.read_fasta("P0DOY2")},
         "engineering": engineering_presets(out, hinge, functions),
+        "kabatCdrs": kabat["cdr"],
+        "folds": fold_domains(chains, place),
+        "foldTopology": TOPOLOGY,
     }
     return json.dumps(data, separators=(",", ":")) + "\n"
 

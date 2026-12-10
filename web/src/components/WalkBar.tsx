@@ -3,12 +3,12 @@ import { useTranslation } from "react-i18next";
 import {
   chains,
   domains,
-  numberOf,
   searchSelectionAt,
   selectedDifference,
   type ActiveChain,
 } from "../data/types";
 import { kinds, lanes } from "../logic/hints";
+import { numberingChoices, readoutNumber } from "../logic/numbering";
 import { speeds } from "../logic/walk";
 import { useWalk } from "../WalkProvider";
 import "./WalkBar.css";
@@ -50,6 +50,7 @@ export function WalkBar() {
   const residues = chains[state.chain];
   const current = residues[state.pos];
   const selected =
+    state.fold ??
     selectedDifference(state.sel)?.d ??
     (searchSelectionAt(state.sel, current) ? current.d : state.sel);
 
@@ -82,7 +83,7 @@ export function WalkBar() {
           max={residues.length - 1}
           value={state.pos}
           aria-label={t("residue")}
-          aria-valuetext={numberOf(current)}
+          aria-valuetext={readoutNumber(current, state.num)}
           onChange={(event) =>
             dispatch({ type: "scrub", pos: event.currentTarget.valueAsNumber })
           }
@@ -111,6 +112,23 @@ export function WalkBar() {
           })}
         </div>
         <div className="status-actions">
+          <div
+            className="seg numbering-choice"
+            role="group"
+            aria-label={t("numbering.system")}
+            inert={!current.kabat}
+          >
+            {numberingChoices.map((num) => (
+              <button
+                type="button"
+                key={num}
+                aria-pressed={state.num === num}
+                onClick={() => dispatch({ type: "numbering", num })}
+              >
+                {t(`numbering.choices.${num}`)}
+              </button>
+            ))}
+          </div>
           <button
             className="btn"
             type="button"

@@ -32,6 +32,17 @@ export const domains = {
   L: ["VL", "CL"],
 } as const;
 export type Domain = (typeof domains)[ActiveChain][number];
+export type FoldDomain = keyof typeof igg.folds;
+export type Numbering = "imgt" | "kabat" | "both";
+export type FoldFace = [number, number][];
+export interface FoldModel {
+  chain: ActiveChain;
+  kind: "v" | "c1";
+  sheets: [FoldFace, FoldFace];
+  bond: [number, number];
+  bridge: [Point, Point];
+  trp: number;
+}
 
 export const parts = [
   ...domains.H,
@@ -112,6 +123,8 @@ export interface Residue {
   xyz: Point;
   eu?: number;
   imgt?: string;
+  kabat?: string;
+  kabatCdr?: Cdr;
   aa?: string;
   fr?: string;
   motif?: Motif;
@@ -145,12 +158,28 @@ export interface IggData {
   diff: Difference[];
   functions: FunctionRow[];
   engineering: Record<EngineeringId, EngineeringPreset>;
+  folds: Record<FoldDomain, FoldModel>;
+  foldTopology: Record<
+    FoldModel["kind"],
+    { count: number; faces: [string[], string[]] }
+  >;
+  kabatCdrs: Record<ActiveChain, Record<Cdr, [number, number]>>;
   cl: { kappa: string; lambda: string };
 }
 
 // The offline export is checked against the committed JSON by the pipeline tests.
-export const { chains, hinge, hhBonds, diff, functions, cl, engineering } =
-  igg as IggData;
+export const {
+  chains,
+  hinge,
+  hhBonds,
+  diff,
+  functions,
+  cl,
+  engineering,
+  folds,
+  foldTopology,
+  kabatCdrs,
+} = igg as IggData;
 
 export const numberOf = (r: Residue) =>
   r.eu === undefined ? `IMGT ${r.imgt}` : `EU ${r.eu}`;

@@ -12,15 +12,16 @@ from .refs import REF_DIR
 OUT = REF_DIR / "1HZH_imgt.json"
 
 
-def number() -> dict[str, dict[str, str]]:
-    """chain -> {label_seq: IMGT position, with insertion letter}."""
+def number(scheme: str = "imgt") -> dict[str, dict[str, str]]:
+    """chain -> {label_seq: assigned position, with insertion letter}."""
     from anarcii import Anarcii
 
     model = Anarcii(cpu=True, verbose=False)
     out = {}
     for chain in "HKLM":
         seq = entity_sequence("1HZH", chain)
-        hit = model.number([(chain, seq)])[chain]
+        assignment = model.number([(chain, seq)])
+        hit = (assignment if scheme == "imgt" else model.to_scheme(scheme))[chain]
         positions, i = {}, hit["query_start"]
         for (num, insert), aa in hit["numbering"]:
             if aa == "-":

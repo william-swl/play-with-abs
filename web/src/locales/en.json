@@ -379,5 +379,36 @@
         "caseNote": "Obinutuzumab (Gazyva) is produced with a reduced core fucose content."
       }
     }
+  },
+  "numbering": {
+    "system": "Readout numbering",
+    "choices": {
+      "imgt": "IMGT",
+      "kabat": "Kabat",
+      "both": "Both"
+    },
+    "compare": "CDR boundaries",
+    "compareDomain": "Variable domain for comparison",
+    "compareAction": "Compare {{domain}}",
+    "core": "Core",
+    "alignment": "Each column is one modeled residue. Select a number to locate it in the structure.",
+    "source": "IMGT numbering comparison"
+  },
+  "fold": {
+    "toggle": "Ig fold",
+    "domain": "Domain",
+    "first": "Face 1",
+    "second": "Face 2",
+    "disulfide": "Intra-domain disulfide",
+    "tryptophan": "Core tryptophan",
+    "deposited": "Colors follow the β-sheet segments deposited for this domain.",
+    "v": {
+      "title": "V-set Ig fold",
+      "body": "{{count}} named β strands form a sandwich. The A strand can contribute an A′ segment to the other face."
+    },
+    "c1": {
+      "title": "C1-set Ig fold",
+      "body": "{{count}} named β strands form the canonical constant-domain sandwich."
+    }
   }
 }

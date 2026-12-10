@@ -68,16 +68,18 @@ function HingeDetail({ arms, locked }: { arms: Arms; locked: boolean }) {
 export function SubclassRail() {
   const { t } = useTranslation();
   const {
-    state: { sub, sel, iso, arms, chain, pos, eng },
+    state: { sub, sel, iso, arms, chain, pos, eng, fold },
     dispatch,
   } = useWalk();
-  const selected = isDifferenceSelection(sel)
-    ? (selectedDifference(sel)?.d ?? null)
-    : isCard(sel)
-      ? sel
-      : searchSelectionAt(sel, chains[chain][pos])
-        ? chains[chain][pos].d
-        : null;
+  const selected =
+    fold ??
+    (isDifferenceSelection(sel)
+      ? (selectedDifference(sel)?.d ?? null)
+      : isCard(sel)
+        ? sel
+        : searchSelectionAt(sel, chains[chain][pos])
+          ? chains[chain][pos].d
+          : null);
   return (
     <nav className="rail" aria-labelledby="subs-title">
       <h2 id="subs-title">{t("subs")}</h2>

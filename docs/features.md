@@ -18,6 +18,16 @@ Tests verify conserved anchors: IMGT 23 is Cys, 41 is Trp, 104 is Cys, and 118 i
 
 Per the [IMGT definition](https://www.imgt.org/IMGTScientificChart/Numbering/IMGTIGVLsuperfamily.html): CDR1 = 27–38, CDR2 = 56–65, CDR3 = 105–117.
 
+## Kabat Numbering and CDR Comparison
+
+**IMGT**, **Kabat** and **Both** change the variable-domain readout. Constant domains use EU. The `num` share parameter stores the chosen display. Enter a scheme prefix to disambiguate searches such as `Kabat 100A`. This result on chain H opens the dual readout at IMGT 111B and Kabat 100A.
+
+The two rows in each CDR comparison window align by the 1HZH full-chain residue index. Each window includes the union of the two CDR definitions and up to two modeled residues at either end. Select a number to move the cursor. Kabat ranges for VH are 31–35, 50–65 and 95–102. For Vκ they are 24–34, 50–56 and 89–97. An insertion belongs to the range of its base number. The core row shows C23, W41 and C104 in IMGT. Their Kabat equivalents are C22, W36 and C92 in VH, and C23, W35 and C88 in Vκ. [Kabat numbering comparison from IMGT](https://www.imgt.org/IMGTScientificChart/Numbering/IMGT-Kabat_part1.html) · [IMGT numbering](https://www.imgt.org/IMGTScientificChart/Numbering/IMGTIGVLsuperfamily.html)
+
+Run `uv run --locked --group numbering python -m abs_pipeline.numbering` in `pipeline/` to regenerate `data/ref/1HZH_kabat.json`. The locked ANARCII release converts each numbered 1HZH sequence to Kabat and preserves its full-chain indices. The offline exporter verifies that both schemes cover the same indices on H, K, L and M. The site exports variable-domain numbering and the established human framework reference letters. [ANARCII paper](https://doi.org/10.1038/s42003-026-10186-z)
+
+Tests for mapping and windows are in `pipeline/tests/test_numbering_fold.py` and `web/src/logic/numbering.test.ts`. Search, link restoration and browser interactions are covered by `search.test.ts`, `url.test.ts` and `numbering-fold.spec.ts`.
+
 ## Functional Sites (Human IgG1, EU, Heavy Chain)
 
 | Category | Positions | Source |
@@ -77,6 +87,23 @@ Depth clipping slices symmetrically in front of and behind the camera target. Mi
 - **Surface**: highlights the surface patch belonging to the current residue in Mol* and overlays an unlabeled 8 px marker dot at its projected α-carbon so back-facing sites remain visible through geometry while still hiding when clipped.
 
 All three cursors share `--color-3d-cursor` for light and dark themes, while disulfide pairings, N/C termini, and every-50th-residue ticks remain visible. Cartoon and surface meshes refresh colors and sync to WebGL whenever the active residue or theme changes. Tests: `trace.test.ts` (interpolation, dot, and clipping), `contrast.test.ts` (theme colors), and `e2e/walk.spec.ts` (modes, labels, click focus, and mesh recoloring).
+
+## Ig-Fold Anatomy
+
+Choose **Ig fold** and a domain to show its two β-sheet faces in line or cartoon mode. The camera starts at the domain and the cursor at its core tryptophan. The view highlights the two cysteines and projects the bond between their sulfur atoms. Moving within the same domain retains the fold display. Selecting Surface or an engineering preset returns the viewer to that display. A share parameter such as `fold=CH2` restores the domain and its focus.
+
+The canonical V-set has nine named strands. Face 1 is A, B, E and D. Face 2 is G, F, C, C′ and C″ with an A′ segment of strand A. C1-set has seven named strands with A, B, E, D on face 1 and G, F, C on face 2. The colors in the structure follow the deposited β segments, where a named strand can span multiple observed segments or include a short extra segment. [IMGT domain guide](https://www.imgt.org/IMGTindex/Domain.php) · [Ig fold overview](https://pmc.ncbi.nlm.nih.gov/articles/PMC4022342/)
+
+| Domain | 1HZH reference | Sheet IDs grouped as face 1 / face 2 | Disulfide / core tryptophan |
+|---|---|---|---|
+| VH | H | A and C / B | IMGT C23–C104 / W41 |
+| Vκ | L | R / S | IMGT C23–C104 / W41 |
+| CH1 | H | D / E | EU C144–C200 / W158 |
+| CH2 | H | F / G | EU C261–C321 / W277 |
+| CH3 | H | H / I | EU C367–C425 / W381 |
+| Cκ | L | T / U | EU C134–C194 / W148 |
+
+The pipeline maps the deposited author residue IDs in `_struct_sheet_range` onto the modeled chain positions and deduplicates coincident ranges. It checks the Cys and Trp identities and a sulfur-to-sulfur distance of 1.8–2.4 Å, then applies the same orientation as the viewer. Tests verify the reference anchors, both faces, sulfur distances, palette roles and shareable domain focus in `test_numbering_fold.py`, `color.test.ts`, `state.test.ts`, `url.test.ts` and `numbering-fold.spec.ts`. [PDB 1HZH](https://www.rcsb.org/structure/1hzh)
 
 ## Domain and Hinge Boundaries
 
