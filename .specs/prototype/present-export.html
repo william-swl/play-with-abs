@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="en" data-mode="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Presentation and export</title>
+<link rel="stylesheet" href="app.css">
+<style>
+  .present-workspace { display: grid; grid-template-columns: minmax(0, 1fr) 300px; min-height: calc(100svh - 56px); }
+  .present-stage { position: relative; display: grid; grid-template-rows: minmax(460px, 1fr) auto; min-width: 0; }
+  .present-view { position: relative; min-height: 0; overflow: hidden; }
+  .present-view canvas { display: block; position: absolute; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+  .present-view canvas:active { cursor: grabbing; }
+  .present-view canvas:focus-visible { outline-offset: -2px; }
+  .present-readout { position: absolute; inset: auto auto var(--space-md) var(--space-md); min-width: 14ch; padding: var(--space-xs) var(--space-sm); }
+  .present-readout b { font: 500 var(--text-title) var(--font-outlier); color: var(--color-ink); }
+  .present-readout p { color: var(--color-muted); font-size: var(--text-sm); }
+  .present-controls { display: flex; gap: var(--space-md); align-items: center; padding: var(--space-sm) var(--space-md); border-top: var(--rule-hair) solid var(--color-rule); }
+  .present-controls .btn { min-width: 84px; }
+  .present-controls input { flex: 1; min-width: 0; accent-color: var(--color-accent); }
+  .present-rail svg { width: min(100%, 220px); max-height: 290px; margin-inline: auto; }
+  .present-rail select { max-width: 100%; }
+  .presentation .present-workspace { grid-template-columns: minmax(0, 1fr); }
+  .presentation .present-rail, .presentation .mode-switch, .presentation .language-switch { display: none; }
+  .presentation .present-stage { min-height: calc(100svh - 56px); }
+  .presentation .present-controls { position: absolute; inset: auto max(var(--space-md), 23%) var(--space-lg); border: var(--rule-hair) solid var(--color-rule-2); border-radius: var(--radius-card); background: var(--color-paper-2); }
+  .presentation .present-readout b { font-size: calc(var(--text-title) * 1.6); }
+  .presentation .present-readout { bottom: var(--space-3xl); }
+  .presentation .present-view { grid-row: 1 / -1; }
+  .present-menu { position: absolute; inset: 48px var(--space-lg) auto auto; z-index: 3; width: 264px; box-shadow: 0 8px 24px #0004; }
+  .present-menu label { display: flex; gap: var(--space-xs); align-items: center; }
+  .present-menu button { text-align: start; }
+  .present-menu small { color: var(--color-muted); font-size: var(--text-xs); }
+  .present-menu .menu-command { display: grid; text-align: start; border-radius: var(--radius-card); min-height: 44px; padding-block: var(--space-2xs); }
+  .save-status { color: var(--color-muted); font-size: var(--text-xs); }
+  #svg-dialog { width: min(420px, 90vw); max-height: min(80vh, 640px); color: var(--color-ink); padding: var(--space-lg); }
+  #svg-dialog::backdrop { background: #10131899; }
+  .svg-preview svg { width: min(100%, 240px); margin-inline: auto; max-height: 340px; }
+  .dialog-bar, .dialog-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-xs); }
+  .dialog-actions { justify-content: flex-end; }
+  @media (max-width: 1279px) { .present-workspace { grid-template-columns: minmax(0, 1fr) 260px; } }
+</style>
+</head>
+<body>
+<header class="bar">
+  <h1 data-text="title">IgG subclasses</h1>
+  <div class="seg language-switch" id="language" role="group" aria-label="Language">
+    <button type="button" data-lang="en" lang="en" aria-pressed="true">EN</button>
+    <button type="button" data-lang="zh" lang="zh-CN" aria-pressed="false">中文</button>
+  </div>
+  <button type="button" class="btn mode-switch" id="theme">Light</button>
+  <button type="button" class="btn" id="present" aria-pressed="false">Present</button>
+  <button type="button" class="btn" id="export" aria-controls="menu" aria-expanded="false" data-text="export">Export</button>
+  <section class="panel card present-menu" id="menu" hidden>
+    <label><input type="checkbox" id="caption" checked> <span data-text="caption">Include figure caption</span></label>
+    <button type="button" class="btn menu-command" id="png">
+      <span data-text="png">Download 3D PNG · 2×</span>
+      <small id="dimensions"></small>
+    </button>
+    <button type="button" class="btn menu-command" id="preview-svg">
+      <span data-text="svg">Preview schematic SVG</span>
+      <small id="svg-variant"></small>
+    </button>
+    <p id="saved" class="save-status" role="status" hidden></p>
+  </section>
+</header>
+<p class="narrow">Open this page in a window at least 1024 px wide.<br><span lang="zh">请在宽度不小于 1024 px 的窗口中打开。</span></p>
+<main class="app present-workspace">
+  <section class="present-stage">
+    <div class="present-view">
+      <canvas id="scene" role="img" tabindex="0"></canvas>
+      <div class="present-readout panel">
+        <b id="residue-number">EU 310</b>
+        <span id="residue-domain">CH2</span>
+        <p id="residue-index"></p>
+      </div>
+    </div>
+    <div class="present-controls">
+      <button type="button" class="btn" id="play" aria-pressed="false">Play</button>
+      <input id="residue" type="range" min="0" step="1">
+      <button type="button" class="btn" id="reset" data-text="reset">Reset view</button>
+    </div>
+  </section>
+  <aside class="present-rail">
+    <section class="panel card">
+      <h2 data-text="schematic">Subclass schematic</h2>
+      <label class="field">
+        <span data-text="variant">Variant</span>
+        <select class="btn" id="variant">
+          <option value="IgG1">IgG1</option>
+          <option value="IgG2-A/B">IgG2 A/B</option>
+          <option value="IgG4-half" data-text="half">IgG4 half</option>
+          <option value="IgG4-S228P">IgG4 S228P</option>
+        </select>
+      </label>
+      <div id="diagram"></div>
+    </section>
+  </aside>
+</main>
+<dialog id="svg-dialog" class="panel">
+  <div class="card">
+    <div class="dialog-bar">
+      <h2 id="svg-title" data-text="svgTitle">Schematic SVG</h2>
+      <button type="button" class="btn" id="close-svg" data-text="close">Close</button>
+    </div>
+    <p id="svg-caption"></p>
+    <div class="svg-preview" id="svg-image"></div>
+    <div class="dialog-actions">
+      <button type="button" class="btn" id="save-svg" data-text="saveSvg">Download SVG</button>
+    </div>
+  </div>
+</dialog>
+<script src="data.js"></script>
+<script type="application/json" id="diagrams">{"IgG1":{"dark":"\u003csvg viewBox=\"-6.57 102.80 313.14 301.20\" role=\"img\" aria-label=\"IgG1\" xmlns=\"http://www.w3.org/2000/svg\">\u003cg transform=\"translate(0 0)\">\u003cg>\u003crect x=\"107\" y=\"268\" width=\"42\" height=\"60\" rx=\"12\" fill=\"#354a5f\" stroke=\"#484e54\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003crect x=\"107\" y=\"332\" width=\"42\" height=\"60\" rx=\"12\" fill=\"#354a5f\" stroke=\"#484e54\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003cpath d=\"M128 270 L140 260 L140 222.5 L132 214.5\" fill=\"none\" stroke=\"#c3c8cc\" stroke-width=\"4px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003crect x=\"91.66547622084393\" y=\"162.16547622084394\" width=\"34\" height=\"58\" rx=\"12\" transform=\"rotate(-45 108.66547622084393 191.16547622084394)\" fill=\"#354a5f\" stroke=\"#484e54\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003crect x=\"47.82485578727798\" y=\"118.32485578727798\" width=\"34\" height=\"58\" rx=\"12\" transform=\"rotate(-45 64.82485578727798 147.32485578727798)\" fill=\"#354a5f\" stroke=\"#484e54\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003crect x=\"64.79541853575512\" y=\"189.03553390593274\" width=\"34\" height=\"58\" rx=\"12\" transform=\"rotate(-45 81.79541853575512 218.03553390593274)\" fill=\"#222c37\" stroke=\"#484e54\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003crect x=\"20.954798102189173\" y=\"145.19491347236678\" width=\"34\" height=\"58\" rx=\"12\" transform=\"rotate(-45 37.95479810218917 174.19491347236678)\" fill=\"#222c37\" stroke=\"#484e54\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003cpath d=\"M143 286l3-5h6l3 5-3 5h-6z\" fill=\"#9da2a8\" stroke=\"#484e54\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003cline x1=\"100.88730162779191\" y1=\"237.12741699796953\" x2=\"140\" y2=\"234.35\" fill=\"#000000\" stroke=\"#6ebcfc\" stroke-width=\"4px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003c/g>\u003cg transform=\"translate(0 0)\">\u003cg>\u003crect x=\"151\" y=\"268\" width=\"42\" height=\"60\" rx=\"12\" fill=\"#354a5f\" stroke=\"#484e54\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003crect x=\"151\" y=\"332\" width=\"42\" height=\"60\" rx=\"12\" fill=\"#354a5f\" stroke=\"#484e54\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003cpath d=\"M172 270 L160 260 L160 222.5 L168 214.5\" fill=\"none\" stroke=\"#c3c8cc\" stroke-width=\"4px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003crect x=\"174.33452377915606\" y=\"162.16547622084394\" width=\"34\" height=\"58\" rx=\"12\" transform=\"rotate(45 191.33452377915606 191.16547622084394)\" fill=\"#354a5f\" stroke=\"#484e54\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003crect x=\"218.17514421272202\" y=\"118.32485578727798\" width=\"34\" height=\"58\" rx=\"12\" transform=\"rotate(45 235.17514421272202 147.32485578727798)\" fill=\"#354a5f\" stroke=\"#484e54\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003crect x=\"201.20458146424488\" y=\"189.03553390593274\" width=\"34\" height=\"58\" rx=\"12\" transform=\"rotate(45 218.20458146424488 218.03553390593274)\" fill=\"#222c37\" stroke=\"#484e54\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003crect x=\"245.04520189781084\" y=\"145.19491347236678\" width=\"34\" height=\"58\" rx=\"12\" transform=\"rotate(45 262.04520189781084 174.19491347236678)\" fill=\"#222c37\" stroke=\"#484e54\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003cpath d=\"M145 302l3-5h6l3 5-3 5h-6z\" fill=\"#9da2a8\" stroke=\"#484e54\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003cline x1=\"199.1126983722081\" y1=\"237.12741699796953\" x2=\"160\" y2=\"234.35\" fill=\"#000000\" stroke=\"#6ebcfc\" stroke-width=\"4px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003c/g>\u003cg transform=\"translate(0 0)\">\u003cg>\u003cline x1=\"140\" y1=\"250.15\" x2=\"160\" y2=\"250.15\" fill=\"#000000\" stroke=\"#6ebcfc\" stroke-width=\"4px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003cline x1=\"140\" y1=\"258.05\" x2=\"160\" y2=\"258.05\" fill=\"#000000\" stroke=\"#6ebcfc\" stroke-width=\"4px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003c/g>\u003c/svg>","light":"\u003csvg viewBox=\"-6.57 102.80 313.14 301.20\" role=\"img\" aria-label=\"IgG1\" xmlns=\"http://www.w3.org/2000/svg\">\u003cg transform=\"translate(0 0)\">\u003cg>\u003crect x=\"107\" y=\"268\" width=\"42\" height=\"60\" rx=\"12\" fill=\"#a0bbd7\" stroke=\"#8b857f\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003crect x=\"107\" y=\"332\" width=\"42\" height=\"60\" rx=\"12\" fill=\"#a0bbd7\" stroke=\"#8b857f\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003cpath d=\"M128 270 L140 260 L140 222.5 L132 214.5\" fill=\"none\" stroke=\"#37322e\" stroke-width=\"4px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003crect x=\"91.66547622084393\" y=\"162.16547622084394\" width=\"34\" height=\"58\" rx=\"12\" transform=\"rotate(-45 108.66547622084393 191.16547622084394)\" fill=\"#a0bbd7\" stroke=\"#8b857f\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003crect x=\"47.82485578727798\" y=\"118.32485578727798\" width=\"34\" height=\"58\" rx=\"12\" transform=\"rotate(-45 64.82485578727798 147.32485578727798)\" fill=\"#a0bbd7\" stroke=\"#8b857f\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003crect x=\"64.79541853575512\" y=\"189.03553390593274\" width=\"34\" height=\"58\" rx=\"12\" transform=\"rotate(-45 81.79541853575512 218.03553390593274)\" fill=\"#cfdceb\" stroke=\"#8b857f\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003crect x=\"20.954798102189173\" y=\"145.19491347236678\" width=\"34\" height=\"58\" rx=\"12\" transform=\"rotate(-45 37.95479810218917 174.19491347236678)\" fill=\"#cfdceb\" stroke=\"#8b857f\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003cpath d=\"M143 286l3-5h6l3 5-3 5h-6z\" fill=\"#5d5751\" stroke=\"#8b857f\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003cline x1=\"100.88730162779191\" y1=\"237.12741699796953\" x2=\"140\" y2=\"234.35\" fill=\"#000000\" stroke=\"#005fa8\" stroke-width=\"4px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003c/g>\u003cg transform=\"translate(0 0)\">\u003cg>\u003crect x=\"151\" y=\"268\" width=\"42\" height=\"60\" rx=\"12\" fill=\"#a0bbd7\" stroke=\"#8b857f\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003crect x=\"151\" y=\"332\" width=\"42\" height=\"60\" rx=\"12\" fill=\"#a0bbd7\" stroke=\"#8b857f\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003cpath d=\"M172 270 L160 260 L160 222.5 L168 214.5\" fill=\"none\" stroke=\"#37322e\" stroke-width=\"4px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003crect x=\"174.33452377915606\" y=\"162.16547622084394\" width=\"34\" height=\"58\" rx=\"12\" transform=\"rotate(45 191.33452377915606 191.16547622084394)\" fill=\"#a0bbd7\" stroke=\"#8b857f\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003crect x=\"218.17514421272202\" y=\"118.32485578727798\" width=\"34\" height=\"58\" rx=\"12\" transform=\"rotate(45 235.17514421272202 147.32485578727798)\" fill=\"#a0bbd7\" stroke=\"#8b857f\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003crect x=\"201.20458146424488\" y=\"189.03553390593274\" width=\"34\" height=\"58\" rx=\"12\" transform=\"rotate(45 218.20458146424488 218.03553390593274)\" fill=\"#cfdceb\" stroke=\"#8b857f\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003crect x=\"245.04520189781084\" y=\"145.19491347236678\" width=\"34\" height=\"58\" rx=\"12\" transform=\"rotate(45 262.04520189781084 174.19491347236678)\" fill=\"#cfdceb\" stroke=\"#8b857f\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003cpath d=\"M145 302l3-5h6l3 5-3 5h-6z\" fill=\"#5d5751\" stroke=\"#8b857f\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003cline x1=\"199.1126983722081\" y1=\"237.12741699796953\" x2=\"160\" y2=\"234.35\" fill=\"#000000\" stroke=\"#005fa8\" stroke-width=\"4px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003c/g>\u003cg transform=\"translate(0 0)\">\u003cg>\u003cline x1=\"140\" y1=\"250.15\" x2=\"160\" y2=\"250.15\" fill=\"#000000\" stroke=\"#005fa8\" stroke-width=\"4px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003cline x1=\"140\" y1=\"258.05\" x2=\"160\" y2=\"258.05\" fill=\"#000000\" stroke=\"#005fa8\" stroke-width=\"4px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003c/g>\u003c/svg>"},"IgG2-A/B":{"dark":"\u003csvg viewBox=\"-6.57 107.90 313.14 296.10\" role=\"img\" aria-label=\"IgG2-A/B\" xmlns=\"http://www.w3.org/2000/svg\">\u003cg transform=\"translate(0 0)\">\u003cg>\u003crect x=\"107\" y=\"268\" width=\"42\" height=\"60\" rx=\"12\" fill=\"#354a5f\" stroke=\"#484e54\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003crect x=\"107\" y=\"332\" width=\"42\" height=\"60\" rx=\"12\" fill=\"#354a5f\" stroke=\"#484e54\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003cpath d=\"M128 270 L140 260 L140 227.6 L132 219.6\" fill=\"none\" stroke=\"#c3c8cc\" stroke-width=\"4px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003crect x=\"91.66547622084393\" y=\"167.26547622084394\" width=\"34\" height=\"58\" rx=\"12\" transform=\"rotate(-45 108.66547622084393 196.26547622084394)\" fill=\"#354a5f\" stroke=\"#484e54\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003crect x=\"47.82485578727798\" y=\"123.42485578727798\" width=\"34\" height=\"58\" rx=\"12\" transform=\"rotate(-45 64.82485578727798 152.42485578727798)\" fill=\"#354a5f\" stroke=\"#484e54\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003crect x=\"64.79541853575512\" y=\"194.13553390593273\" width=\"34\" height=\"58\" rx=\"12\" transform=\"rotate(-45 81.79541853575512 223.13553390593273)\" fill=\"#222c37\" stroke=\"#484e54\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003crect x=\"20.954798102189173\" y=\"150.29491347236677\" width=\"34\" height=\"58\" rx=\"12\" transform=\"rotate(-45 37.95479810218917 179.29491347236677)\" fill=\"#222c37\" stroke=\"#484e54\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003cpath d=\"M143 286l3-5h6l3 5-3 5h-6z\" fill=\"#9da2a8\" stroke=\"#484e54\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003cline x1=\"103.7157287525381\" y1=\"191.3157287525381\" x2=\"160\" y2=\"237.63333333333333\" fill=\"#000000\" stroke=\"#6ebcfc\" stroke-width=\"4px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003cline x1=\"100.88730162779191\" y1=\"242.22741699796953\" x2=\"140\" y2=\"237.63333333333333\" fill=\"#000000\" stroke=\"#6ebcfc\" stroke-width=\"4px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003c/g>\u003cg transform=\"translate(0 0)\">\u003cg>\u003crect x=\"151\" y=\"268\" width=\"42\" height=\"60\" rx=\"12\" fill=\"#354a5f\" stroke=\"#484e54\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003crect x=\"151\" y=\"332\" width=\"42\" height=\"60\" rx=\"12\" fill=\"#354a5f\" stroke=\"#484e54\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003cpath d=\"M172 270 L160 260 L160 227.6 L168 219.6\" fill=\"none\" stroke=\"#c3c8cc\" stroke-width=\"4px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003crect x=\"174.33452377915606\" y=\"167.26547622084394\" width=\"34\" height=\"58\" rx=\"12\" transform=\"rotate(45 191.33452377915606 196.26547622084394)\" fill=\"#354a5f\" stroke=\"#484e54\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003crect x=\"218.17514421272202\" y=\"123.42485578727798\" width=\"34\" height=\"58\" rx=\"12\" transform=\"rotate(45 235.17514421272202 152.42485578727798)\" fill=\"#354a5f\" stroke=\"#484e54\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003crect x=\"201.20458146424488\" y=\"194.13553390593273\" width=\"34\" height=\"58\" rx=\"12\" transform=\"rotate(45 218.20458146424488 223.13553390593273)\" fill=\"#222c37\" stroke=\"#484e54\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003crect x=\"245.04520189781084\" y=\"150.29491347236677\" width=\"34\" height=\"58\" rx=\"12\" transform=\"rotate(45 262.04520189781084 179.29491347236677)\" fill=\"#222c37\" stroke=\"#484e54\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003cpath d=\"M145 302l3-5h6l3 5-3 5h-6z\" fill=\"#9da2a8\" stroke=\"#484e54\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003cline x1=\"199.1126983722081\" y1=\"242.22741699796953\" x2=\"199.1126983722081\" y2=\"194.14415587728428\" fill=\"#000000\" stroke=\"#6ebcfc\" stroke-width=\"4px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003c/g>\u003cg transform=\"translate(0 0)\">\u003cg>\u003cline x1=\"140\" y1=\"240.5\" x2=\"160\" y2=\"240.5\" fill=\"#000000\" stroke=\"#6ebcfc\" stroke-width=\"4px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003cline x1=\"140\" y1=\"249.1\" x2=\"160\" y2=\"249.1\" fill=\"#000000\" stroke=\"#6ebcfc\" stroke-width=\"4px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003cline x1=\"140\" y1=\"257.7\" x2=\"160\" y2=\"257.7\" fill=\"#000000\" stroke=\"#6ebcfc\" stroke-width=\"4px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003c/g>\u003c/svg>","light":"\u003csvg viewBox=\"-6.57 107.90 313.14 296.10\" role=\"img\" aria-label=\"IgG2-A/B\" xmlns=\"http://www.w3.org/2000/svg\">\u003cg transform=\"translate(0 0)\">\u003cg>\u003crect x=\"107\" y=\"268\" width=\"42\" height=\"60\" rx=\"12\" fill=\"#a0bbd7\" stroke=\"#8b857f\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003crect x=\"107\" y=\"332\" width=\"42\" height=\"60\" rx=\"12\" fill=\"#a0bbd7\" stroke=\"#8b857f\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003cpath d=\"M128 270 L140 260 L140 227.6 L132 219.6\" fill=\"none\" stroke=\"#37322e\" stroke-width=\"4px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003crect x=\"91.66547622084393\" y=\"167.26547622084394\" width=\"34\" height=\"58\" rx=\"12\" transform=\"rotate(-45 108.66547622084393 196.26547622084394)\" fill=\"#a0bbd7\" stroke=\"#8b857f\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003crect x=\"47.82485578727798\" y=\"123.42485578727798\" width=\"34\" height=\"58\" rx=\"12\" transform=\"rotate(-45 64.82485578727798 152.42485578727798)\" fill=\"#a0bbd7\" stroke=\"#8b857f\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003crect x=\"64.79541853575512\" y=\"194.13553390593273\" width=\"34\" height=\"58\" rx=\"12\" transform=\"rotate(-45 81.79541853575512 223.13553390593273)\" fill=\"#cfdceb\" stroke=\"#8b857f\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003crect x=\"20.954798102189173\" y=\"150.29491347236677\" width=\"34\" height=\"58\" rx=\"12\" transform=\"rotate(-45 37.95479810218917 179.29491347236677)\" fill=\"#cfdceb\" stroke=\"#8b857f\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003cpath d=\"M143 286l3-5h6l3 5-3 5h-6z\" fill=\"#5d5751\" stroke=\"#8b857f\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003cline x1=\"103.7157287525381\" y1=\"191.3157287525381\" x2=\"160\" y2=\"237.63333333333333\" fill=\"#000000\" stroke=\"#005fa8\" stroke-width=\"4px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003cline x1=\"100.88730162779191\" y1=\"242.22741699796953\" x2=\"140\" y2=\"237.63333333333333\" fill=\"#000000\" stroke=\"#005fa8\" stroke-width=\"4px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003c/g>\u003cg transform=\"translate(0 0)\">\u003cg>\u003crect x=\"151\" y=\"268\" width=\"42\" height=\"60\" rx=\"12\" fill=\"#a0bbd7\" stroke=\"#8b857f\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003crect x=\"151\" y=\"332\" width=\"42\" height=\"60\" rx=\"12\" fill=\"#a0bbd7\" stroke=\"#8b857f\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003cpath d=\"M172 270 L160 260 L160 227.6 L168 219.6\" fill=\"none\" stroke=\"#37322e\" stroke-width=\"4px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003crect x=\"174.33452377915606\" y=\"167.26547622084394\" width=\"34\" height=\"58\" rx=\"12\" transform=\"rotate(45 191.33452377915606 196.26547622084394)\" fill=\"#a0bbd7\" stroke=\"#8b857f\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003crect x=\"218.17514421272202\" y=\"123.42485578727798\" width=\"34\" height=\"58\" rx=\"12\" transform=\"rotate(45 235.17514421272202 152.42485578727798)\" fill=\"#a0bbd7\" stroke=\"#8b857f\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003crect x=\"201.20458146424488\" y=\"194.13553390593273\" width=\"34\" height=\"58\" rx=\"12\" transform=\"rotate(45 218.20458146424488 223.13553390593273)\" fill=\"#cfdceb\" stroke=\"#8b857f\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003crect x=\"245.04520189781084\" y=\"150.29491347236677\" width=\"34\" height=\"58\" rx=\"12\" transform=\"rotate(45 262.04520189781084 179.29491347236677)\" fill=\"#cfdceb\" stroke=\"#8b857f\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003cpath d=\"M145 302l3-5h6l3 5-3 5h-6z\" fill=\"#5d5751\" stroke=\"#8b857f\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003cline x1=\"199.1126983722081\" y1=\"242.22741699796953\" x2=\"199.1126983722081\" y2=\"194.14415587728428\" fill=\"#000000\" stroke=\"#005fa8\" stroke-width=\"4px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003c/g>\u003cg transform=\"translate(0 0)\">\u003cg>\u003cline x1=\"140\" y1=\"240.5\" x2=\"160\" y2=\"240.5\" fill=\"#000000\" stroke=\"#005fa8\" stroke-width=\"4px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003cline x1=\"140\" y1=\"249.1\" x2=\"160\" y2=\"249.1\" fill=\"#000000\" stroke=\"#005fa8\" stroke-width=\"4px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003cline x1=\"140\" y1=\"257.7\" x2=\"160\" y2=\"257.7\" fill=\"#000000\" stroke=\"#005fa8\" stroke-width=\"4px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003c/g>\u003c/svg>"},"IgG4-half":{"dark":"\u003csvg viewBox=\"-26.57 107.90 353.14 296.10\" role=\"img\" aria-label=\"IgG4-half\" xmlns=\"http://www.w3.org/2000/svg\">\u003cg transform=\"translate(-20 0)\">\u003cg>\u003crect x=\"107\" y=\"268\" width=\"42\" height=\"60\" rx=\"12\" fill=\"#354a5f\" stroke=\"#484e54\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003crect x=\"107\" y=\"332\" width=\"42\" height=\"60\" rx=\"12\" fill=\"#354a5f\" stroke=\"#484e54\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003cpath d=\"M128 270 L140 260 L140 227.6 L132 219.6\" fill=\"none\" stroke=\"#c3c8cc\" stroke-width=\"4px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003crect x=\"91.66547622084393\" y=\"167.26547622084394\" width=\"34\" height=\"58\" rx=\"12\" transform=\"rotate(-45 108.66547622084393 196.26547622084394)\" fill=\"#354a5f\" stroke=\"#484e54\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003crect x=\"47.82485578727798\" y=\"123.42485578727798\" width=\"34\" height=\"58\" rx=\"12\" transform=\"rotate(-45 64.82485578727798 152.42485578727798)\" fill=\"#354a5f\" stroke=\"#484e54\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003crect x=\"64.79541853575512\" y=\"194.13553390593273\" width=\"34\" height=\"58\" rx=\"12\" transform=\"rotate(-45 81.79541853575512 223.13553390593273)\" fill=\"#222c37\" stroke=\"#484e54\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003crect x=\"20.954798102189173\" y=\"150.29491347236677\" width=\"34\" height=\"58\" rx=\"12\" transform=\"rotate(-45 37.95479810218917 179.29491347236677)\" fill=\"#222c37\" stroke=\"#484e54\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003cpath d=\"M143 286l3-5h6l3 5-3 5h-6z\" fill=\"#9da2a8\" stroke=\"#484e54\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003cline x1=\"100.88730162779191\" y1=\"242.22741699796953\" x2=\"100.88730162779191\" y2=\"194.14415587728428\" fill=\"#000000\" stroke=\"#6ebcfc\" stroke-width=\"4px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003cpath d=\"M140 249.1 C156 244.1 156 262.7 140 257.7\" fill=\"none\" stroke=\"#6ebcfc\" stroke-width=\"4px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003c/g>\u003cg transform=\"translate(20 0)\">\u003cg>\u003crect x=\"151\" y=\"268\" width=\"42\" height=\"60\" rx=\"12\" fill=\"#354a5f\" stroke=\"#484e54\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003crect x=\"151\" y=\"332\" width=\"42\" height=\"60\" rx=\"12\" fill=\"#354a5f\" stroke=\"#484e54\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003cpath d=\"M172 270 L160 260 L160 227.6 L168 219.6\" fill=\"none\" stroke=\"#c3c8cc\" stroke-width=\"4px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003crect x=\"174.33452377915606\" y=\"167.26547622084394\" width=\"34\" height=\"58\" rx=\"12\" transform=\"rotate(45 191.33452377915606 196.26547622084394)\" fill=\"#354a5f\" stroke=\"#484e54\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003crect x=\"218.17514421272202\" y=\"123.42485578727798\" width=\"34\" height=\"58\" rx=\"12\" transform=\"rotate(45 235.17514421272202 152.42485578727798)\" fill=\"#354a5f\" stroke=\"#484e54\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003crect x=\"201.20458146424488\" y=\"194.13553390593273\" width=\"34\" height=\"58\" rx=\"12\" transform=\"rotate(45 218.20458146424488 223.13553390593273)\" fill=\"#222c37\" stroke=\"#484e54\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003crect x=\"245.04520189781084\" y=\"150.29491347236677\" width=\"34\" height=\"58\" rx=\"12\" transform=\"rotate(45 262.04520189781084 179.29491347236677)\" fill=\"#222c37\" stroke=\"#484e54\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003cpath d=\"M145 302l3-5h6l3 5-3 5h-6z\" fill=\"#9da2a8\" stroke=\"#484e54\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003cline x1=\"199.1126983722081\" y1=\"242.22741699796953\" x2=\"199.1126983722081\" y2=\"194.14415587728428\" fill=\"#000000\" stroke=\"#6ebcfc\" stroke-width=\"4px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003cpath d=\"M160 249.1 C144 244.1 144 262.7 160 257.7\" fill=\"none\" stroke=\"#6ebcfc\" stroke-width=\"4px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003c/g>\u003c/svg>","light":"\u003csvg viewBox=\"-26.57 107.90 353.14 296.10\" role=\"img\" aria-label=\"IgG4-half\" xmlns=\"http://www.w3.org/2000/svg\">\u003cg transform=\"translate(-20 0)\">\u003cg>\u003crect x=\"107\" y=\"268\" width=\"42\" height=\"60\" rx=\"12\" fill=\"#a0bbd7\" stroke=\"#8b857f\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003crect x=\"107\" y=\"332\" width=\"42\" height=\"60\" rx=\"12\" fill=\"#a0bbd7\" stroke=\"#8b857f\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003cpath d=\"M128 270 L140 260 L140 227.6 L132 219.6\" fill=\"none\" stroke=\"#37322e\" stroke-width=\"4px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003crect x=\"91.66547622084393\" y=\"167.26547622084394\" width=\"34\" height=\"58\" rx=\"12\" transform=\"rotate(-45 108.66547622084393 196.26547622084394)\" fill=\"#a0bbd7\" stroke=\"#8b857f\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003crect x=\"47.82485578727798\" y=\"123.42485578727798\" width=\"34\" height=\"58\" rx=\"12\" transform=\"rotate(-45 64.82485578727798 152.42485578727798)\" fill=\"#a0bbd7\" stroke=\"#8b857f\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003crect x=\"64.79541853575512\" y=\"194.13553390593273\" width=\"34\" height=\"58\" rx=\"12\" transform=\"rotate(-45 81.79541853575512 223.13553390593273)\" fill=\"#cfdceb\" stroke=\"#8b857f\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003crect x=\"20.954798102189173\" y=\"150.29491347236677\" width=\"34\" height=\"58\" rx=\"12\" transform=\"rotate(-45 37.95479810218917 179.29491347236677)\" fill=\"#cfdceb\" stroke=\"#8b857f\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003cpath d=\"M143 286l3-5h6l3 5-3 5h-6z\" fill=\"#5d5751\" stroke=\"#8b857f\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003cline x1=\"100.88730162779191\" y1=\"242.22741699796953\" x2=\"100.88730162779191\" y2=\"194.14415587728428\" fill=\"#000000\" stroke=\"#005fa8\" stroke-width=\"4px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003cpath d=\"M140 249.1 C156 244.1 156 262.7 140 257.7\" fill=\"none\" stroke=\"#005fa8\" stroke-width=\"4px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003c/g>\u003cg transform=\"translate(20 0)\">\u003cg>\u003crect x=\"151\" y=\"268\" width=\"42\" height=\"60\" rx=\"12\" fill=\"#a0bbd7\" stroke=\"#8b857f\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003crect x=\"151\" y=\"332\" width=\"42\" height=\"60\" rx=\"12\" fill=\"#a0bbd7\" stroke=\"#8b857f\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003cpath d=\"M172 270 L160 260 L160 227.6 L168 219.6\" fill=\"none\" stroke=\"#37322e\" stroke-width=\"4px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003crect x=\"174.33452377915606\" y=\"167.26547622084394\" width=\"34\" height=\"58\" rx=\"12\" transform=\"rotate(45 191.33452377915606 196.26547622084394)\" fill=\"#a0bbd7\" stroke=\"#8b857f\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003crect x=\"218.17514421272202\" y=\"123.42485578727798\" width=\"34\" height=\"58\" rx=\"12\" transform=\"rotate(45 235.17514421272202 152.42485578727798)\" fill=\"#a0bbd7\" stroke=\"#8b857f\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003crect x=\"201.20458146424488\" y=\"194.13553390593273\" width=\"34\" height=\"58\" rx=\"12\" transform=\"rotate(45 218.20458146424488 223.13553390593273)\" fill=\"#cfdceb\" stroke=\"#8b857f\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003crect x=\"245.04520189781084\" y=\"150.29491347236677\" width=\"34\" height=\"58\" rx=\"12\" transform=\"rotate(45 262.04520189781084 179.29491347236677)\" fill=\"#cfdceb\" stroke=\"#8b857f\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003cpath d=\"M145 302l3-5h6l3 5-3 5h-6z\" fill=\"#5d5751\" stroke=\"#8b857f\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003cline x1=\"199.1126983722081\" y1=\"242.22741699796953\" x2=\"199.1126983722081\" y2=\"194.14415587728428\" fill=\"#000000\" stroke=\"#005fa8\" stroke-width=\"4px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003cpath d=\"M160 249.1 C144 244.1 144 262.7 160 257.7\" fill=\"none\" stroke=\"#005fa8\" stroke-width=\"4px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003c/g>\u003c/svg>"},"IgG4-S228P":{"dark":"\u003csvg viewBox=\"-6.57 107.90 313.14 296.10\" role=\"img\" aria-label=\"IgG4-S228P\" xmlns=\"http://www.w3.org/2000/svg\">\u003cg transform=\"translate(0 0)\">\u003cg>\u003crect x=\"107\" y=\"268\" width=\"42\" height=\"60\" rx=\"12\" fill=\"#354a5f\" stroke=\"#484e54\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003crect x=\"107\" y=\"332\" width=\"42\" height=\"60\" rx=\"12\" fill=\"#354a5f\" stroke=\"#484e54\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003cpath d=\"M128 270 L140 260 L140 227.6 L132 219.6\" fill=\"none\" stroke=\"#f7b83d\" stroke-width=\"3.5px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003crect x=\"91.66547622084393\" y=\"167.26547622084394\" width=\"34\" height=\"58\" rx=\"12\" transform=\"rotate(-45 108.66547622084393 196.26547622084394)\" fill=\"#354a5f\" stroke=\"#484e54\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003crect x=\"47.82485578727798\" y=\"123.42485578727798\" width=\"34\" height=\"58\" rx=\"12\" transform=\"rotate(-45 64.82485578727798 152.42485578727798)\" fill=\"#354a5f\" stroke=\"#484e54\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003crect x=\"64.79541853575512\" y=\"194.13553390593273\" width=\"34\" height=\"58\" rx=\"12\" transform=\"rotate(-45 81.79541853575512 223.13553390593273)\" fill=\"#222c37\" stroke=\"#484e54\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003crect x=\"20.954798102189173\" y=\"150.29491347236677\" width=\"34\" height=\"58\" rx=\"12\" transform=\"rotate(-45 37.95479810218917 179.29491347236677)\" fill=\"#222c37\" stroke=\"#484e54\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003cpath d=\"M143 286l3-5h6l3 5-3 5h-6z\" fill=\"#9da2a8\" stroke=\"#484e54\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003cline x1=\"100.88730162779191\" y1=\"242.22741699796953\" x2=\"100.88730162779191\" y2=\"194.14415587728428\" fill=\"#000000\" stroke=\"#6ebcfc\" stroke-width=\"4px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003c/g>\u003cg transform=\"translate(0 0)\">\u003cg>\u003crect x=\"151\" y=\"268\" width=\"42\" height=\"60\" rx=\"12\" fill=\"#354a5f\" stroke=\"#484e54\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003crect x=\"151\" y=\"332\" width=\"42\" height=\"60\" rx=\"12\" fill=\"#354a5f\" stroke=\"#484e54\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003cpath d=\"M172 270 L160 260 L160 227.6 L168 219.6\" fill=\"none\" stroke=\"#f7b83d\" stroke-width=\"3.5px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003crect x=\"174.33452377915606\" y=\"167.26547622084394\" width=\"34\" height=\"58\" rx=\"12\" transform=\"rotate(45 191.33452377915606 196.26547622084394)\" fill=\"#354a5f\" stroke=\"#484e54\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003crect x=\"218.17514421272202\" y=\"123.42485578727798\" width=\"34\" height=\"58\" rx=\"12\" transform=\"rotate(45 235.17514421272202 152.42485578727798)\" fill=\"#354a5f\" stroke=\"#484e54\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003crect x=\"201.20458146424488\" y=\"194.13553390593273\" width=\"34\" height=\"58\" rx=\"12\" transform=\"rotate(45 218.20458146424488 223.13553390593273)\" fill=\"#222c37\" stroke=\"#484e54\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003crect x=\"245.04520189781084\" y=\"150.29491347236677\" width=\"34\" height=\"58\" rx=\"12\" transform=\"rotate(45 262.04520189781084 179.29491347236677)\" fill=\"#222c37\" stroke=\"#484e54\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003cpath d=\"M145 302l3-5h6l3 5-3 5h-6z\" fill=\"#9da2a8\" stroke=\"#484e54\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003cline x1=\"199.1126983722081\" y1=\"242.22741699796953\" x2=\"199.1126983722081\" y2=\"194.14415587728428\" fill=\"#000000\" stroke=\"#6ebcfc\" stroke-width=\"4px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003c/g>\u003cg transform=\"translate(0 0)\">\u003cg>\u003cline x1=\"140\" y1=\"249.1\" x2=\"160\" y2=\"249.1\" fill=\"#000000\" stroke=\"#6ebcfc\" stroke-width=\"4px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003cline x1=\"140\" y1=\"257.7\" x2=\"160\" y2=\"257.7\" fill=\"#000000\" stroke=\"#6ebcfc\" stroke-width=\"4px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003c/g>\u003c/svg>","light":"\u003csvg viewBox=\"-6.57 107.90 313.14 296.10\" role=\"img\" aria-label=\"IgG4-S228P\" xmlns=\"http://www.w3.org/2000/svg\">\u003cg transform=\"translate(0 0)\">\u003cg>\u003crect x=\"107\" y=\"268\" width=\"42\" height=\"60\" rx=\"12\" fill=\"#a0bbd7\" stroke=\"#8b857f\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003crect x=\"107\" y=\"332\" width=\"42\" height=\"60\" rx=\"12\" fill=\"#a0bbd7\" stroke=\"#8b857f\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003cpath d=\"M128 270 L140 260 L140 227.6 L132 219.6\" fill=\"none\" stroke=\"#915200\" stroke-width=\"3.5px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003crect x=\"91.66547622084393\" y=\"167.26547622084394\" width=\"34\" height=\"58\" rx=\"12\" transform=\"rotate(-45 108.66547622084393 196.26547622084394)\" fill=\"#a0bbd7\" stroke=\"#8b857f\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003crect x=\"47.82485578727798\" y=\"123.42485578727798\" width=\"34\" height=\"58\" rx=\"12\" transform=\"rotate(-45 64.82485578727798 152.42485578727798)\" fill=\"#a0bbd7\" stroke=\"#8b857f\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003crect x=\"64.79541853575512\" y=\"194.13553390593273\" width=\"34\" height=\"58\" rx=\"12\" transform=\"rotate(-45 81.79541853575512 223.13553390593273)\" fill=\"#cfdceb\" stroke=\"#8b857f\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003crect x=\"20.954798102189173\" y=\"150.29491347236677\" width=\"34\" height=\"58\" rx=\"12\" transform=\"rotate(-45 37.95479810218917 179.29491347236677)\" fill=\"#cfdceb\" stroke=\"#8b857f\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003cpath d=\"M143 286l3-5h6l3 5-3 5h-6z\" fill=\"#5d5751\" stroke=\"#8b857f\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003cline x1=\"100.88730162779191\" y1=\"242.22741699796953\" x2=\"100.88730162779191\" y2=\"194.14415587728428\" fill=\"#000000\" stroke=\"#005fa8\" stroke-width=\"4px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003c/g>\u003cg transform=\"translate(0 0)\">\u003cg>\u003crect x=\"151\" y=\"268\" width=\"42\" height=\"60\" rx=\"12\" fill=\"#a0bbd7\" stroke=\"#8b857f\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003crect x=\"151\" y=\"332\" width=\"42\" height=\"60\" rx=\"12\" fill=\"#a0bbd7\" stroke=\"#8b857f\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003cpath d=\"M172 270 L160 260 L160 227.6 L168 219.6\" fill=\"none\" stroke=\"#915200\" stroke-width=\"3.5px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003crect x=\"174.33452377915606\" y=\"167.26547622084394\" width=\"34\" height=\"58\" rx=\"12\" transform=\"rotate(45 191.33452377915606 196.26547622084394)\" fill=\"#a0bbd7\" stroke=\"#8b857f\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003crect x=\"218.17514421272202\" y=\"123.42485578727798\" width=\"34\" height=\"58\" rx=\"12\" transform=\"rotate(45 235.17514421272202 152.42485578727798)\" fill=\"#a0bbd7\" stroke=\"#8b857f\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003crect x=\"201.20458146424488\" y=\"194.13553390593273\" width=\"34\" height=\"58\" rx=\"12\" transform=\"rotate(45 218.20458146424488 223.13553390593273)\" fill=\"#cfdceb\" stroke=\"#8b857f\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003crect x=\"245.04520189781084\" y=\"150.29491347236677\" width=\"34\" height=\"58\" rx=\"12\" transform=\"rotate(45 262.04520189781084 179.29491347236677)\" fill=\"#cfdceb\" stroke=\"#8b857f\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003cpath d=\"M145 302l3-5h6l3 5-3 5h-6z\" fill=\"#5d5751\" stroke=\"#8b857f\" stroke-width=\"1px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003cg>\u003cline x1=\"199.1126983722081\" y1=\"242.22741699796953\" x2=\"199.1126983722081\" y2=\"194.14415587728428\" fill=\"#000000\" stroke=\"#005fa8\" stroke-width=\"4px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003c/g>\u003cg transform=\"translate(0 0)\">\u003cg>\u003cline x1=\"140\" y1=\"249.1\" x2=\"160\" y2=\"249.1\" fill=\"#000000\" stroke=\"#005fa8\" stroke-width=\"4px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003cline x1=\"140\" y1=\"257.7\" x2=\"160\" y2=\"257.7\" fill=\"#000000\" stroke=\"#005fa8\" stroke-width=\"4px\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" opacity=\"1\"/>\u003c/g>\u003c/g>\u003c/svg>"}}</script>
+<script>
+const ui = {
+  en: {
+    title: "IgG subclasses", language: "Language", present: "Present", exit: "Exit presentation",
+    export: "Export", caption: "Include figure caption", png: "Download 3D PNG · 2×",
+    svg: "Preview schematic SVG", svgTitle: "Schematic SVG", saveSvg: "Download SVG", close: "Close",
+    schematic: "Subclass schematic", variant: "Variant", half: "IgG4 half", reset: "Reset view",
+    play: "Play", pause: "Pause", light: "Light", dark: "Dark", line: "Line",
+    scene: "Rotatable 1HZH structure. Drag or use the arrow keys.", residue: "Residue",
+    index: (n, total) => `residue ${n} of ${total}`,
+    saved: "PNG downloaded.", pngError: "PNG export failed. Try again.",
+  },
+  zh: {
+    title: "IgG 亚型", language: "语言", present: "演示模式", exit: "退出演示",
+    export: "导出", caption: "附图注", png: "下载 3D PNG · 2×",
+    svg: "预览示意图 SVG", svgTitle: "示意图 SVG", saveSvg: "下载 SVG", close: "关闭",
+    schematic: "亚型示意图", variant: "构型", half: "IgG4 半分子", reset: "重置视角",
+    play: "播放", pause: "暂停", light: "浅色", dark: "深色", line: "线条",
+    scene: "可旋转的 1HZH 结构。拖动或使用方向键。", residue: "残基",
+    index: (n, total) => `第 ${n} / ${total} 个残基`,
+    saved: "已下载 PNG。", pngError: "PNG 导出失败。请重试。",
+  },
+};
+const el = id => document.getElementById(id);
+const root = document.documentElement;
+const records = window.DATA.chains;
+const diagrams = JSON.parse(el("diagrams").textContent);
+const surface = el("scene");
+const variants = el("variant");
+const ruler = el("residue");
+const dialog = el("svg-dialog");
+dialog.setAttribute("aria-labelledby","svg-title");
+let locale = "en";
+let presenting = false;
+let position = records.H.findIndex(r => r.eu === 310);
+let angle = [0,0];
+let pointer = null;
+let player;
+let size = [1,1];
+
+function paint(canvas, width, height, density, caption = false) {
+  const css = getComputedStyle(root);
+  const ink = name => css.getPropertyValue(name).trim();
+  canvas.width = Math.round(width*density);
+  canvas.height = Math.round(height*density);
+  const ctx = canvas.getContext("2d");
+  ctx.setTransform(density,0,0,density,0,0);
+  ctx.fillStyle = ink("--color-paper");
+  ctx.fillRect(0,0,width,height);
+  const scale = Math.min(width/188,height/176);
+  const [pitch,yaw] = angle;
+  const project = ([x,y,z]) => {
+    const across = x*Math.cos(yaw)+z*Math.sin(yaw);
+    const depth = z*Math.cos(yaw)-x*Math.sin(yaw);
+    return [width/2+across*scale,height/2-18-(y*Math.cos(pitch)-depth*Math.sin(pitch))*scale,
+      y*Math.sin(pitch)+depth*Math.cos(pitch)];
+  };
+  const segments = [];
+  for(const [key,chain] of Object.entries(records)){
+    for(let i=1;i<chain.length;i++){
+      const a=chain[i-1], b=chain[i];
+      if(b.n!==a.n+1)continue;
+      const start=project(a.xyz), end=project(b.xyz);
+      segments.push({start,end,walked:key==="H" && i<=position,depth:(start[2]+end[2])/2,t:i/(chain.length-1)});
+    }
+  }
+  ctx.lineCap="round";
+  for(const {start,end,walked,t} of segments.sort((a,b)=>a.depth-b.depth)){
+    ctx.beginPath();
+    ctx.moveTo(start[0],start[1]);
+    ctx.lineTo(end[0],end[1]);
+    ctx.lineWidth=walked?3.1:1.4;
+    ctx.strokeStyle=walked
+      ? `color-mix(in oklab, ${ink("--color-n")} ${100*(1-t)}%, ${ink("--color-c")})`
+      : ink("--color-context");
+    ctx.stroke();
+  }
+  const [x,y] = project(records.H[position].xyz);
+  ctx.beginPath();
+  ctx.arc(x,y,6,0,Math.PI*2);
+  ctx.fillStyle=ink("--color-3d-cursor");
+  ctx.fill();
+  if (caption) {
+    const label = `IgG1 · ${ui[locale].line} · PDB 1HZH`;
+    ctx.font="14px system-ui";
+    const w = ctx.measureText(label).width;
+    ctx.fillStyle=ink("--color-paper-2");
+    ctx.fillRect(width-w-35,height-44,w+20,28);
+    ctx.fillStyle=ink("--color-ink");
+    ctx.fillText(label,width-w-25,height-26);
+  }
+}
+
+function draw() {
+  const {width,height}=surface.getBoundingClientRect();
+  if(width<1 || height<1) return;
+  size=[Math.round(width),Math.round(height)];
+  paint(surface,...size,devicePixelRatio||1);
+  el("dimensions").textContent=`${2*size[0]} × ${2*size[1]} px`;
+}
+
+function update() {
+  const t=ui[locale];
+  const mode=root.dataset.mode;
+  const current=records.H[position];
+  const number=current.eu ? `EU ${current.eu}` : `IMGT ${current.imgt}`;
+  root.lang=locale==="zh"?"zh-CN":"en";
+  for(const node of document.querySelectorAll("[data-text]"))node.textContent=t[node.dataset.text];
+  for(const b of document.querySelectorAll("[data-lang]"))b.setAttribute("aria-pressed",b.dataset.lang===locale);
+  el("language").setAttribute("aria-label",t.language);
+  surface.setAttribute("aria-label",t.scene);
+  ruler.setAttribute("aria-label",t.residue);
+  ruler.setAttribute("aria-valuetext",number);
+  ruler.max=records.H.length-1;
+  ruler.value=position;
+  el("theme").textContent=mode==="dark"?t.light:t.dark;
+  el("present").textContent=presenting?t.exit:t.present;
+  el("present").setAttribute("aria-pressed",presenting);
+  el("play").textContent=player?t.pause:t.play;
+  el("play").setAttribute("aria-pressed",Boolean(player));
+  el("residue-number").textContent=number;
+  el("residue-domain").textContent=current.d;
+  el("residue-index").textContent=t.index(current.n,records.H.at(-1).n);
+  el("diagram").innerHTML=diagrams[variants.value][mode];
+  el("svg-variant").textContent=variants.selectedOptions[0].textContent;
+  draw();
+}
+
+function setMenu(next) {
+  el("menu").hidden=!next;
+  el("export").setAttribute("aria-expanded",next);
+  el("saved").hidden=true;
+}
+async function setPresentation(next) {
+  presenting=next;
+  document.body.classList.toggle("presentation",next);
+  setMenu(false);
+  update();
+  if(next && root.requestFullscreen) {
+    try { await root.requestFullscreen(); } catch { /* CSS layout remains active. */ }
+  } else if (!next && document.fullscreenElement) {
+    await document.exitFullscreen();
+  }
+}
+function save(blob,name) {
+  const url=URL.createObjectURL(blob);
+  const anchor=document.createElement("a");
+  anchor.href=url;
+  anchor.download=name;
+  anchor.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+el("present").addEventListener("click",()=>void setPresentation(!presenting));
+document.addEventListener("fullscreenchange",()=>{
+  if(!document.fullscreenElement && presenting) void setPresentation(false);
+});
+el("export").addEventListener("click",()=>setMenu(el("menu").hidden));
+el("png").addEventListener("click",()=>{
+  const output=document.createElement("canvas");
+  paint(output,...size,2,el("caption").checked);
+  output.toBlob(blob=>{
+    const saved=el("saved");
+    if(blob)save(blob,"IgG1-1HZH-2x.png");
+    saved.textContent=blob?ui[locale].saved:ui[locale].pngError;
+    saved.hidden=false;
+  });
+});
+el("preview-svg").addEventListener("click",()=>{
+  setMenu(false);
+  el("svg-caption").textContent=variants.selectedOptions[0].textContent;
+  el("svg-image").innerHTML=diagrams[variants.value][root.dataset.mode];
+  dialog.showModal();
+});
+el("close-svg").addEventListener("click",()=>dialog.close());
+dialog.addEventListener("close",()=>el("export").focus());
+el("save-svg").addEventListener("click",()=>{
+  const name=variants.value.replaceAll("/","-");
+  save(new Blob([diagrams[variants.value][root.dataset.mode]],{type:"image/svg+xml"}),name+".svg");
+});
+document.addEventListener("keydown",event=>{
+  if(event.key!=="Escape" || dialog.open)return;
+  if(!el("menu").hidden){ setMenu(false); el("export").focus(); }
+  else if(presenting) void setPresentation(false);
+});
+el("theme").addEventListener("click",()=>{root.dataset.mode=root.dataset.mode==="dark"?"light":"dark";update();});
+for(const button of document.querySelectorAll("[data-lang]")){
+  button.addEventListener("click",()=>{locale=button.dataset.lang;update();});
+}
+variants.addEventListener("change",update);
+ruler.addEventListener("input",()=>{position=ruler.valueAsNumber;update();});
+el("play").addEventListener("click",()=>{
+  if(player){clearInterval(player);player=undefined;}
+  else player=setInterval(()=>{
+    position=(position+1)%records.H.length;
+    const r=records.H[position];
+    ruler.value=position;
+    const number=r.eu?`EU ${r.eu}`:`IMGT ${r.imgt}`;
+    ruler.setAttribute("aria-valuetext",number);
+    el("residue-number").textContent=number;
+    el("residue-domain").textContent=r.d;
+    el("residue-index").textContent=ui[locale].index(r.n,records.H.at(-1).n);
+    draw();
+  },75);
+  update();
+});
+el("reset").addEventListener("click",()=>{angle=[0,0];draw();});
+surface.addEventListener("pointerdown",event=>{
+  surface.setPointerCapture(event.pointerId);
+  pointer=[event.clientX,event.clientY];
+});
+surface.addEventListener("pointermove",event=>{
+  if(!pointer)return;
+  angle[0]+=(event.clientY-pointer[1])*0.01;
+  angle[1]+=(event.clientX-pointer[0])*0.01;
+  pointer=[event.clientX,event.clientY];
+  draw();
+});
+surface.addEventListener("lostpointercapture",()=>{pointer=null;});
+surface.addEventListener("keydown",event=>{
+  const shifts={ArrowLeft:[0,-0.14],ArrowRight:[0,0.14],ArrowUp:[-0.14,0],ArrowDown:[0.14,0]};
+  const shift=shifts[event.key];
+  if(!shift)return;
+  event.preventDefault();
+  angle=angle.map((value,i)=>value+shift[i]);
+  draw();
+});
+new ResizeObserver(draw).observe(surface);
+update();
+</script>
+</body>
+</html>

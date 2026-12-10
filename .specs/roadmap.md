@@ -184,7 +184,7 @@ data/ref/fc_functions.json (新增)
 | 工程预设位点、方向和适用亚型 | `engineering.md` | `test_engineering.py`、`state.test.ts`、`url.test.ts`、`diagram.test.ts`、`engineering.spec.ts` | 已有 |
 | Kabat 编号、CDR 边界与 Ig 折叠拓扑 | `features.md`·编号对照与 Ig 折叠 | `test_numbering_fold.py`、`numbering.test.ts`、`search.test.ts`、`color.test.ts`、`url.test.ts`、`numbering-fold.spec.ts` | 已有 |
 | 参考复合物选型、RMSD、界面接触及按需加载 | `complexes.md` | `test_complexes.py`、`state.test.ts`、`url.test.ts`、`partners.spec.ts` | 已有 |
-| 演示布局、PNG 合成与独立 SVG 序列化 | `features.md`·演示与导出 | 导出单测及演示与下载 e2e | M10 计划 |
+| 演示布局、PNG 合成与独立 SVG 序列化 | `features.md`·演示与导出 | `export.test.ts`、`export.spec.ts` | 已有 |
 
 表中文档均在 `docs/`（英文）与 `docs/zh/`（中文）双语同步维护。
 
@@ -307,17 +307,20 @@ M6–M10 按序推进，每个里程碑单独开分支和 PR。先确认对应�
 - [x] 准备[结合伙伴原型](prototype/complexes.html)，以公开结构预览三个伙伴的刚体叠合、工程位点和加载状态。
 - [x] 确认伙伴叠加原型；离线叠合 4N0U、3SGJ、6FCZ，在 1HZH Fc 坐标系中导出伙伴坐标、Fc Cα RMSD 和来源接触位点。
 - [x] 接入按需加载、缓存、失败重试和分享链接；说明卡标注来源、模型局限和参考位点，并兼容 IgG1 工程预设。
+- [x] 验收：PR #13 与标签调整 PR #14 已合并。main 的管线、前端和 Pages 部署通过，线上复验三种伙伴、按需请求、预设、分享链接及 C1q/LALA 标签布局。
 
 #### M10 演示模式与配图导出
 
-- [ ] 确认演示和导出原型；实现全屏切换、2× PNG 与独立 SVG 导出。
-- [ ] 完成下载测试和 Chrome、Firefox、Safari 桌面验收。
+- [x] 准备[演示与导出原型](prototype/present-export.html)，涵盖演示控制、PNG 图注和独立 SVG 预览。
+- [x] 确认演示与导出原型；原生全屏和 CSS 降级复用当前 3D 查看器，进出时保留镜头与游标。
+- [x] 实现 2× PNG 与独立 SVG 导出。PNG 合成 Mol* 离屏图像、走线和可见标注，图注可选。SVG 内联颜色与字体，保留亚型构型和 IgG4 铰链放大图。
+- [x] 完成下载测试和桌面 Chrome、Firefox、Safari 验收。
 
 ## 7. 风险与对策
 
 | 风险 | 对策 |
 |---|---|
-| CI 无头浏览器没有 WebGL，3D 相关 e2e 不稳定 | Chromium 用 SwiftShader 软件渲染；e2e 只断言 DOM 状态（读数、URL、提示），不比较画面像素；3D 画面靠 M2–M5 的人工对照 |
+| CI 无头浏览器没有 WebGL，3D 相关 e2e 不稳定 | Chromium 用 SwiftShader 软件渲染；交互断言使用 DOM 状态，PNG 导出核对尺寸和有效画面，另用桌面浏览器核对视图 |
 | Mol* 体积大，拖慢首屏 | 只按需导入用到的 Mol* 模块（原型已如此）；动态 import 拆成独立代码块，2D 先可用 |
 | 原型的命令式渲染迁到 React 后行为细节走样（焦点保持、播放节奏、拉近时机） | 迁移前把 `act()`、`step()`、`play()` 的规则逐条写成 reducer / `walk` 测试，再实现 |
 | 拉近动画与 React 重渲染打架 | Mol* 相机只由 `Viewer3D` 内部的 effect 驱动，状态里只存“目标结构域”，不存相机参数 |
@@ -327,7 +330,7 @@ M6–M10 按序推进，每个里程碑单独开分支和 PR。先确认对应�
 
 ## 8. 待确认与已确认
 
-待确认：M9–M10 的界面原型。
+待推进：M5 打磨与发布。
 
 已确认（2026-12-10）：M6 原型，先推进 M6–M10，再处理 M5 发版。
 

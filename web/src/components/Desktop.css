@@ -1,0 +1,78 @@
+.presentation-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+.presentation {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  background: var(--color-paper);
+}
+.presentation .language-switch,
+.presentation .theme-switch,
+.presentation .quick-jump,
+.presentation .below,
+.presentation .stage > .rail,
+.presentation .stage > .details-rail,
+.presentation .tools,
+.presentation .viewer-options,
+.presentation .walk-bottom,
+.presentation .walk .ruler,
+.presentation .walk .lane,
+.presentation .callout .tips {
+  display: none;
+}
+.presentation .stage {
+  grid-template-columns: minmax(0, 1fr);
+  height: calc(100dvh - 56px);
+  min-height: 0;
+  border: 0;
+}
+.presentation .center {
+  position: relative;
+  grid-column: 1;
+  grid-template-rows: minmax(0, 1fr);
+}
+.presentation .walk {
+  position: absolute;
+  inset: auto max(var(--space-md), 23%) var(--space-lg);
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  padding: var(--space-sm) var(--space-md);
+  border: var(--rule-hair) solid var(--color-rule-2);
+  border-radius: var(--radius-card);
+  background: var(--color-paper-2);
+}
+.presentation .walk input {
+  margin: 0;
+}
+.present-reset {
+  display: none;
+}
+.presentation .present-reset {
+  display: inline-block;
+}
+.presentation .callout {
+  bottom: var(--space-3xl);
+  left: var(--space-md);
+  width: max-content;
+  max-width: 45%;
+}
+.presentation .readout {
+  padding: var(--space-xs) var(--space-sm);
+  border-radius: var(--radius-card);
+  font-size: var(--text-lg);
+}
+.presentation .readout strong {
+  font-size: var(--text-2xl);
+}
+.presentation .residue-count {
+  font-size: var(--text-sm);
+}
+@media (1024px <= width < 1280px) {
+  .bar:has(.presentation-actions) {
+    gap: var(--space-sm);
+  }
+}

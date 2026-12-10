@@ -9,6 +9,7 @@ import {
   type Display,
   type PartnerId,
 } from "../data/types";
+import type { ImageSource } from "../logic/export";
 import { foldDomains, isFoldDomain } from "../logic/numbering";
 import type { Mode } from "../theme";
 import type { createViewer } from "../viewer/viewer";
@@ -17,6 +18,7 @@ import { useWalk } from "../WalkProvider";
 import { Callout } from "./Callout";
 import { EngineeringBar } from "./EngineeringBar";
 import { PartnerToggle } from "./PartnerToggle";
+import { WalkBar } from "./WalkBar";
 import "./Viewer3D.css";
 
 type Viewer = Awaited<ReturnType<typeof createViewer>>;
@@ -27,7 +29,13 @@ const chainControls: [ActiveChain, "heavy" | "lightChain"][] = [
 ];
 const displays: Display[] = ["line", "cartoon", "surface"];
 
-export function Viewer3D({ mode }: { mode: Mode }) {
+export function Viewer3D({
+  mode,
+  onImageSource,
+}: {
+  mode: Mode;
+  onImageSource: (source: ImageSource) => void;
+}) {
   const { t } = useTranslation();
   const { state, dispatch, progress } = useWalk();
   const { chain, pos, rep, sel, focus, depth, eng, fold, partner } = state;
@@ -83,6 +91,11 @@ export function Viewer3D({ mode }: { mode: Mode }) {
           return;
         }
         setViewer(instance);
+        onImageSource({
+          stage: container,
+          capture: instance.capture,
+          size: instance.exportSize,
+        });
       } catch (error) {
         instance?.dispose();
         if (controller.signal.aborted) return;
@@ -96,7 +109,7 @@ export function Viewer3D({ mode }: { mode: Mode }) {
       controller.abort();
       instance?.dispose();
     };
-  }, [dispatch]);
+  }, [dispatch, onImageSource]);
 
   useEffect(() => {
     if (!viewer) return;
@@ -143,6 +156,11 @@ export function Viewer3D({ mode }: { mode: Mode }) {
   useEffect(() => {
     viewer?.focus(chain, focus, depth, fold, ready);
   }, [viewer, chain, focus, depth, fold, ready]);
+
+  function reset() {
+    viewer?.reset();
+    dispatch({ type: "reset" });
+  }
 
   return (
     <>
@@ -253,19 +271,12 @@ export function Viewer3D({ mode }: { mode: Mode }) {
           >
             −
           </button>
-          <button
-            type="button"
-            disabled={!viewer}
-            onClick={() => {
-              viewer?.reset();
-              dispatch({ type: "reset" });
-            }}
-          >
+          <button type="button" disabled={!viewer} onClick={reset}>
             {t("reset")}
           </button>
         </div>
       </div>
-      <div>
+      <div className="viewer-options">
         <PartnerToggle ready={ready} />
         <EngineeringBar />
       </div>
@@ -336,6 +347,7 @@ export function Viewer3D({ mode }: { mode: Mode }) {
           </div>
         )}
       </div>
+      <WalkBar presentationReset={viewer ? reset : undefined} />
     </>
   );
 }

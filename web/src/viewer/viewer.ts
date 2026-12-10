@@ -39,6 +39,7 @@ import {
   type Residue,
 } from "../data/types";
 import { siteLabel } from "../logic/engineering";
+import type { ImageSource } from "../logic/export";
 import { partnerLandmarks } from "../logic/partners";
 import { washFeather, washWeight } from "../logic/walk";
 import {
@@ -74,6 +75,7 @@ type OnPick = (chain: Chain, index: number) => void;
 
 const color = (c: Point) => Color.fromRgb(...c);
 const cssRgb = (c: Point) => `rgb(${c.join(" ")})`;
+const cameraHelper = { axes: { name: "off" as const, params: {} } };
 // Keep the selected chain and its attached glycan opaque during focus.
 const OPAQUE = { H: ["H", "A"], K: ["K", "B"], L: ["L"], M: ["M"] };
 
@@ -377,7 +379,7 @@ async function initViewer(
   for (const r of reps.surface)
     setSubtreeVisibility(plugin.state.data, r.ref, true);
   canvas3d.setProps({
-    camera: { helper: { axes: { name: "off", params: {} } } },
+    camera: { helper: cameraHelper },
     multiSample: { mode: "off" },
     postprocessing: {
       antialiasing: {
@@ -453,6 +455,47 @@ async function initViewer(
       scale: Vec3.distance(home.position, home.target) / distance,
     };
   }
+  function paintTrace(
+    context: CanvasRenderingContext2D,
+    width: number,
+    height: number,
+    density: number,
+    { project, scale, slice }: ReturnType<typeof projector>,
+  ) {
+    const model = state.fold ? folds[state.fold] : null;
+    context.setTransform(density, 0, 0, density, 0, 0);
+    const chain = activeChain();
+    drawTrace(
+      context,
+      chains,
+      {
+        chain,
+        progress: activeProgress(),
+        feather: feather(),
+        domain: state.domain,
+        isolated: state.fold,
+      },
+      project,
+      {
+        paper: colors.paper,
+        context: cssRgb(colors.context),
+        cursor: colors.cursor,
+        colour: (i, weight) => {
+          if (!model) return cssRgb(colors.walk(chain, i, weight));
+          const face = foldFace(model, chains[chain][i].n);
+          const previous = foldFace(model, chains[chain][i - 1].n);
+          return cssRgb(colors.fold[face === previous ? face : "loop"]);
+        },
+        scale,
+        width,
+        height,
+        slice,
+        ghost,
+        interfaceColor: state.partner ? cssRgb(colors.partnerFc) : undefined,
+      },
+    );
+  }
+
   function place() {
     const { project, scale, slice } = projector();
     const model = state.fold ? folds[state.fold] : null;
@@ -469,37 +512,7 @@ async function initViewer(
         trace.width = Math.round(width * dpr);
         trace.height = Math.round(height * dpr);
       }
-      ink.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const chain = activeChain();
-      drawTrace(
-        ink,
-        chains,
-        {
-          chain,
-          progress: activeProgress(),
-          feather: feather(),
-          domain: state.domain,
-          isolated: state.fold,
-        },
-        project,
-        {
-          paper: colors.paper,
-          context: cssRgb(colors.context),
-          cursor: colors.cursor,
-          colour: (i, weight) => {
-            if (!model) return cssRgb(colors.walk(chain, i, weight));
-            const face = foldFace(model, chains[chain][i].n);
-            const previous = foldFace(model, chains[chain][i - 1].n);
-            return cssRgb(colors.fold[face === previous ? face : "loop"]);
-          },
-          scale,
-          width,
-          height,
-          slice,
-          ghost,
-          interfaceColor: state.partner ? cssRgb(colors.partnerFc) : undefined,
-        },
-      );
+      paintTrace(ink, width, height, dpr, { project, scale, slice });
     }
     if (model) {
       const bridge = layer.querySelector<SVGSVGElement>(".fold-bridge");
@@ -851,8 +864,87 @@ async function initViewer(
     if (force || (changed && (shown === "line" || !state.domain))) invalidate();
   }
 
+  const exportScale = 2;
+  const exportSize = () =>
+    [host.clientWidth * exportScale, host.clientHeight * exportScale] as const;
+  let imagePass: ReturnType<typeof canvas3d.getImagePass> | undefined;
+  const capture: ImageSource["capture"] = async (caption) => {
+    const { encodePng, paintCaption, paintMarks } =
+      await import("../logic/export");
+    await fading;
+    if (signal.aborted || canvas3d.webgl.isContextLost)
+      throw new Error("Viewer unavailable");
+    canvas3d.commit(true);
+    const width = host.clientWidth;
+    const height = host.clientHeight;
+    const output = document.createElement("canvas");
+    [output.width, output.height] = exportSize();
+    const ctx = output.getContext("2d");
+    if (!ctx || !width || !height) throw new Error("Scene has no frame");
+
+    const projection = projector();
+    if (state.rep !== "line" || state.partner) {
+      const { maxRenderbufferSize, maxTextureSize } = canvas3d.webgl;
+      if (
+        Math.max(output.width, output.height) >
+        Math.min(maxRenderbufferSize, maxTextureSize)
+      )
+        throw new Error("Requested image exceeds the GPU texture size");
+      const { renderer, postprocessing, multiSample, marking } = canvas3d.props;
+      const props = {
+        renderer,
+        postprocessing,
+        multiSample,
+        marking,
+        cameraHelper,
+      };
+      imagePass ??= canvas3d.getImagePass(props);
+      imagePass.setProps(props);
+      try {
+        const pixels = await imagePass.getImageData(
+          SyncRuntimeContext,
+          output.width,
+          output.height,
+        );
+        ctx.putImageData(pixels, 0, 0);
+      } finally {
+        imagePass.setSize(32, 32);
+        canvas3d.requestDraw();
+      }
+    }
+    if (state.rep === "line") {
+      if (state.partner) {
+        // Compositing a transparent trace must preserve the rendered partner beneath it.
+        const overlay = document.createElement("canvas");
+        overlay.width = output.width;
+        overlay.height = output.height;
+        const overlayContext = overlay.getContext("2d");
+        if (!overlayContext) throw new Error("Overlay canvas unavailable");
+        paintTrace(overlayContext, width, height, exportScale, projection);
+        ctx.drawImage(overlay, 0, 0);
+      } else {
+        paintTrace(ctx, width, height, exportScale, projection);
+      }
+    }
+    place();
+    ctx.setTransform(exportScale, 0, 0, exportScale, 0, 0);
+    paintMarks(ctx, layer);
+    if (caption) {
+      paintCaption(
+        ctx,
+        caption(state.partner),
+        width,
+        height,
+        getComputedStyle(document.documentElement),
+      );
+    }
+    return encodePng(output);
+  };
+
   return {
     dispose,
+    capture,
+    exportSize,
     focus,
     setPartner: partnerLayer.select,
     show(next: ViewerState, nextProgress: number) {

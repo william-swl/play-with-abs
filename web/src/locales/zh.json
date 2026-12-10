@@ -394,6 +394,22 @@
     "alignment": "每列对应结构中一个有坐标的残基。点击编号可在结构中定位。",
     "source": "IMGT 编号对照"
   },
+  "export": {
+    "menu": "导出",
+    "present": "演示模式",
+    "exit": "退出演示",
+    "caption": "附图注",
+    "png": "下载 3D PNG · 2×",
+    "svg": "预览示意图 SVG",
+    "preview": "示意图 SVG",
+    "saveSvg": "下载 SVG",
+    "close": "关闭",
+    "unavailable": "3D 加载后可导出",
+    "saving": "正在生成 PNG…",
+    "saved": "已下载 PNG。",
+    "error": "PNG 导出失败。请重试。",
+    "svgError": "无法打开 SVG 预览。请重试。"
+  },
   "partners": {
     "label": "结合伙伴",
     "none": "无",

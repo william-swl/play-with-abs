@@ -394,6 +394,22 @@
     "alignment": "Each column is one modeled residue. Select a number to locate it in the structure.",
     "source": "IMGT numbering comparison"
   },
+  "export": {
+    "menu": "Export",
+    "present": "Present",
+    "exit": "Exit presentation",
+    "caption": "Include figure caption",
+    "png": "Download 3D PNG · 2×",
+    "svg": "Preview schematic SVG",
+    "preview": "Schematic SVG",
+    "saveSvg": "Download SVG",
+    "close": "Close",
+    "unavailable": "Available when 3D is ready",
+    "saving": "Preparing PNG…",
+    "saved": "PNG downloaded.",
+    "error": "PNG export failed. Try again.",
+    "svgError": "SVG preview could not open. Try again."
+  },
   "partners": {
     "label": "Binding partner",
     "none": "None",

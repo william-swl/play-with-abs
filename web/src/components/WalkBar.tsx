@@ -44,7 +44,11 @@ const SiteLanes = memo(function SiteLanes({ chain }: { chain: ActiveChain }) {
   );
 });
 
-export function WalkBar() {
+export function WalkBar({
+  presentationReset,
+}: {
+  presentationReset?: () => void;
+}) {
   const { t } = useTranslation();
   const { state, dispatch } = useWalk();
   const residues = chains[state.chain];
@@ -90,6 +94,14 @@ export function WalkBar() {
         />
         <SiteLanes chain={state.chain} />
       </div>
+      <button
+        type="button"
+        className="btn present-reset"
+        onClick={presentationReset}
+        disabled={!presentationReset}
+      >
+        {t("reset")}
+      </button>
       <div className="walk-bottom">
         <div className="letters" aria-hidden="true">
           {Array.from({ length: 49 }, (_, i) => {
