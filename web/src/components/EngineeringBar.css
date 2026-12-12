@@ -1,5 +1,5 @@
 .engineering {
-  padding: 0 var(--space-md) var(--space-xs);
+  min-width: 0;
 }
 .engineering > summary {
   width: fit-content;

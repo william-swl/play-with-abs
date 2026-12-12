@@ -15,26 +15,13 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--space-sm);
+  gap: var(--space-xs) var(--space-sm);
   padding: var(--space-sm) var(--space-md);
 }
-.legend {
-  display: flex;
-  align-items: center;
-  gap: var(--space-xs);
-  font-size: var(--text-sm);
-  color: var(--color-muted);
-}
-.legend i {
-  width: 72px;
-  height: 6px;
-  border-radius: var(--radius-pill);
-  background: linear-gradient(
-    90deg in oklab,
-    var(--color-3d-n),
-    var(--color-3d-c)
-  );
+/* Row one picks what to look at; row two holds the overlays. */
+.tools.viewer-options {
+  align-items: flex-start;
+  padding-top: 0;
 }
 .center {
   grid-column: 2;

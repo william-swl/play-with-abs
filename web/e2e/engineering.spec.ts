@@ -8,7 +8,7 @@ test("S228P selects IgG4, renders the engineered hinge and restores its share li
   await page.goto("./?sub=IgG4&arms=half");
   const half = page.getByRole("button", { name: "Half", exact: true });
   await expect(half).toHaveAttribute("aria-pressed", "true");
-  await page.getByText("Engineering presets", { exact: true }).click();
+  await page.getByText("Engineering", { exact: true }).click();
   const preset = page.getByRole("button", { name: "S228P", exact: true });
   await preset.click();
 

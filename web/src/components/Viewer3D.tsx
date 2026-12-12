@@ -189,14 +189,24 @@ export function Viewer3D({
             </button>
           ))}
         </div>
-        {!fold && !partner && (
-          <span className="legend">
-            <span>{t("nEnd")}</span>
-            <i />
-            <span>{t("cEnd")}</span>
-          </span>
-        )}
         <div className="fold-tools">
+          <button
+            type="button"
+            className="btn"
+            aria-pressed={fold !== null}
+            onClick={() =>
+              dispatch({
+                type: "fold",
+                domain: fold
+                  ? null
+                  : isFoldDomain(currentDomain)
+                    ? currentDomain
+                    : "VH",
+              })
+            }
+          >
+            {t("fold.toggle")}
+          </button>
           {fold && (
             <label className="fold-domain">
               {t("fold.domain")}
@@ -217,66 +227,9 @@ export function Viewer3D({
               </select>
             </label>
           )}
-          <button
-            type="button"
-            className="btn"
-            aria-pressed={fold !== null}
-            onClick={() =>
-              dispatch({
-                type: "fold",
-                domain: fold
-                  ? null
-                  : isFoldDomain(currentDomain)
-                    ? currentDomain
-                    : "VH",
-              })
-            }
-          >
-            {t("fold.toggle")}
-          </button>
-        </div>
-        <div className="depth-ctl">
-          <label htmlFor="viewer-depth">{t("depth")}</label>
-          <input
-            id="viewer-depth"
-            type="range"
-            min={minDepth}
-            max={fullDepth}
-            value={depth}
-            aria-valuetext={depthLabel}
-            disabled={!viewer}
-            onChange={(event) =>
-              dispatch({
-                type: "depth",
-                depth: event.currentTarget.valueAsNumber,
-              })
-            }
-          />
-          <output htmlFor="viewer-depth">{depthLabel}</output>
-        </div>
-        <div className="seg">
-          <button
-            type="button"
-            aria-label={t("zoomIn")}
-            disabled={!viewer}
-            onClick={() => viewer?.zoom(1.2)}
-          >
-            +
-          </button>
-          <button
-            type="button"
-            aria-label={t("zoomOut")}
-            disabled={!viewer}
-            onClick={() => viewer?.zoom(1 / 1.2)}
-          >
-            −
-          </button>
-          <button type="button" disabled={!viewer} onClick={reset}>
-            {t("reset")}
-          </button>
         </div>
       </div>
-      <div className="viewer-options">
+      <div className="tools viewer-options">
         <PartnerToggle ready={ready} />
         <EngineeringBar />
       </div>
@@ -311,41 +264,85 @@ export function Viewer3D({
           </div>
         )}
         <Callout />
-        {viewer && partner && phase !== "ready" && (
-          <div className="panel partner-status">
-            {phase === "error" ? (
-              <>
-                <p role="alert">{t("partners.error")}</p>
-                <button
-                  type="button"
-                  className="btn"
-                  onClick={() => retryPartner((version) => version + 1)}
-                >
-                  {t("retry")}
-                </button>
-              </>
-            ) : (
-              <p role="status">{t("partners.loading")}</p>
-            )}
+        <div className="view-corner">
+          <div className="camera">
+            <div className="depth-ctl">
+              <label htmlFor="viewer-depth">{t("depth")}</label>
+              <input
+                id="viewer-depth"
+                type="range"
+                min={minDepth}
+                max={fullDepth}
+                value={depth}
+                aria-valuetext={depthLabel}
+                disabled={!viewer}
+                onChange={(event) =>
+                  dispatch({
+                    type: "depth",
+                    depth: event.currentTarget.valueAsNumber,
+                  })
+                }
+              />
+              <output htmlFor="viewer-depth">{depthLabel}</output>
+            </div>
+            <div className="seg">
+              <button
+                type="button"
+                aria-label={t("zoomIn")}
+                disabled={!viewer}
+                onClick={() => viewer?.zoom(1.2)}
+              >
+                +
+              </button>
+              <button
+                type="button"
+                aria-label={t("zoomOut")}
+                disabled={!viewer}
+                onClick={() => viewer?.zoom(1 / 1.2)}
+              >
+                −
+              </button>
+              <button type="button" disabled={!viewer} onClick={reset}>
+                {t("reset")}
+              </button>
+            </div>
           </div>
-        )}
-        {(eng || ready) && (
-          <div className="viewer-notes">
-            {ready && (
-              <p className="panel eng-marker-note partner-tag">
-                {t("partners.alignment", {
-                  pdb: partners[ready].pdb,
-                  rmsd: partners[ready].rmsd.toFixed(2),
-                })}
-              </p>
-            )}
-            {eng && (
-              <p className="panel eng-marker-note">
-                {t("engineering.reference")}
-              </p>
-            )}
-          </div>
-        )}
+          {viewer && partner && phase !== "ready" && (
+            <div className="panel partner-status">
+              {phase === "error" ? (
+                <>
+                  <p role="alert">{t("partners.error")}</p>
+                  <button
+                    type="button"
+                    className="btn"
+                    onClick={() => retryPartner((version) => version + 1)}
+                  >
+                    {t("retry")}
+                  </button>
+                </>
+              ) : (
+                <p role="status">{t("partners.loading")}</p>
+              )}
+            </div>
+          )}
+          {(eng || ready) && (
+            <div className="viewer-notes">
+              {ready && (
+                <p className="panel eng-marker-note partner-tag">
+                  {t("partners.alignment", {
+                    pdb: partners[ready].pdb,
+                    rmsd: partners[ready].rmsd.toFixed(2),
+                  })}
+                </p>
+              )}
+              {eng && (
+                <p className="panel eng-marker-note">
+                  {t("engineering.reference")}
+                </p>
+              )}
+            </div>
+          )}
+        </div>
       </div>
       <WalkBar presentationReset={viewer ? reset : undefined} />
     </>

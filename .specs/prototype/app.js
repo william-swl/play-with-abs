@@ -165,10 +165,6 @@ function renderHints() {
   el.innerHTML = list.map((h) => `<div class="tip" data-kind="${h.kind}"><b>${h.title}</b><p>${h.text} <a href="${SOURCES[h.source][1]}" aria-label="${t.source}: ${SOURCES[h.source][0]}">${SOURCES[h.source][0]}</a></p></div>`).join("");
 }
 
-function renderLanes() {
-  const res = residues(), present = new Set(res.flatMap(kinds));
-  $("#lanes").innerHTML = ["cdr", "ss", "fcrn", "fx"].filter((k) => present.has(k)).map((k) => `<div class="lane" data-kind="${k}"><span>${T().lanes[k]}</span><svg viewBox="0 0 ${res.length} 1" preserveAspectRatio="none" aria-hidden="true">${res.map((r, i) => (kinds(r).includes(k) ? `<line x1="${i + 0.5}" y1="0" x2="${i + 0.5}" y2="1"/>` : "")).join("")}</svg></div>`).join("");
-}
 
 function renderWalk() {
   const t = T(), res = residues(), r = res[S.pos];
@@ -249,7 +245,7 @@ function render() {
   $("#mode").textContent = S.mode === "dark" ? t.light : t.dark;
   document.querySelectorAll(".bar .seg, .proto .seg, .tools [data-ctl]").forEach((g) => g.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.v === S[g.dataset.ctl])));
   $("#follow").setAttribute("aria-pressed", S.follow);
-  renderFour(); renderAlign(); renderTable(); renderLanes(); renderWalk(); renderView(); renderCard();
+  renderFour(); renderAlign(); renderTable(); renderWalk(); renderView(); renderCard();
   if (key) document.querySelector(`[data-key="${key}"]`)?.focus();
   const q = new URLSearchParams();
   for (const k of ["sub", "sel", "chain", "pos", "rep", "iso", "arms", "state"]) q.set(k, S[k]);

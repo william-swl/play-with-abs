@@ -16,8 +16,6 @@
   "line": "线条",
   "cartoon": "卡通",
   "surface": "表面",
-  "nEnd": "N 端",
-  "cEnd": "C 端",
   "play": "播放",
   "pause": "暂停",
   "noLetter": "可变区残基不显示",
@@ -140,7 +138,7 @@
   },
   "hingeAa": "铰链",
   "bonds": "H–H 键",
-  "viewNote": "结构为人 IgG1（1HZH）。可变区用 IMGT 编号，恒定区用 EU 编号。卡通模式中粉色细棍是 N297 糖链。拖动旋转，也可用方向键。",
+  "viewNote": "结构为人 IgG1（1HZH）。可变区并列显示 IMGT 和 Kabat 编号，恒定区用 EU 编号。卡通模式中粉色细棍是 N297 糖链。拖动旋转，也可用方向键。",
   "emptyCard": "点选一个结构域、一条键或一列位点查看说明。",
   "background": "背景",
   "sourceLabel": "来源：",
@@ -249,7 +247,7 @@
   "frameworkLetter": "FR 参考",
   "search": {
     "label": "快速跳转",
-    "placeholder": "查找位点、结构域或 CDR…",
+    "placeholder": "查找位点、结构域、CDR、IMGT 或 Kabat 编号…",
     "groups": {
       "suggested": "推荐",
       "sites": "功能位点",
@@ -257,7 +255,7 @@
       "bonds": "二硫键",
       "residues": "残基"
     },
-    "empty": "未找到匹配位点。试试 N297、IMGT 104 或 FcRn。",
+    "empty": "未找到匹配位点。试试 N297、IMGT 104、H100A 或 FcRn。",
     "count_one": "{{count}} 个结果",
     "count_other": "{{count}} 个结果",
     "context": "{{chain}} · {{position}}",
@@ -381,11 +379,9 @@
     }
   },
   "numbering": {
-    "system": "读数编号体系",
     "choices": {
       "imgt": "IMGT",
-      "kabat": "Kabat",
-      "both": "并列"
+      "kabat": "Kabat"
     },
     "compare": "CDR 边界对照",
     "compareDomain": "选择用于对照的可变域",

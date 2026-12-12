@@ -1,21 +1,3 @@
-.lane {
-  display: grid;
-  grid-template-columns: var(--space-2xl) minmax(0, 1fr);
-  align-items: center;
-  font-size: var(--text-xs);
-  color: var(--color-muted);
-  line-height: 1.15;
-  margin-left: calc(-1 * var(--space-2xl));
-}
-.lane svg {
-  width: 100%;
-  height: 8px;
-}
-.lane line {
-  stroke: var(--tick);
-  stroke-width: 2px;
-  vector-effect: non-scaling-stroke;
-}
 .walk {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
@@ -24,8 +6,29 @@
   padding: var(--space-xs) var(--space-md) var(--space-sm);
   border-top: var(--rule-hair) solid var(--color-rule);
 }
-.play {
-  min-width: 84px;
+.playback {
+  display: grid;
+  gap: var(--space-xs);
+  align-content: start;
+}
+.playback .seg button {
+  flex: 1;
+}
+.seg.speed button {
+  min-height: 28px;
+  padding-inline: var(--space-xs);
+  font-family: var(--font-outlier);
+  font-size: var(--text-xs);
+}
+.btn[aria-pressed="true"] {
+  background: var(--color-accent-soft);
+  color: var(--color-ink);
+}
+.track {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2xs);
+  min-width: 0;
 }
 .ruler {
   display: flex;
@@ -55,42 +58,80 @@
   border-bottom-color: var(--color-accent);
   background: var(--color-accent-soft);
 }
-input[type="range"] {
+.sites {
+  display: block;
   width: 100%;
-  margin: var(--space-2xs) 0 0;
-  accent-color: var(--color-accent);
-  min-height: 24px;
+  height: 8px;
+}
+.sites line {
+  stroke: var(--tick);
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke;
+}
+
+/* The filled part of the track repeats the N→C colouring of the structure. */
+.walk-range {
+  --fill:
+    linear-gradient(90deg, transparent var(--p), var(--color-rule) var(--p)),
+    linear-gradient(90deg in oklab, var(--color-3d-n), var(--color-3d-c));
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 24px;
+  margin: 0;
+  background: transparent;
   cursor: pointer;
 }
+.walk-range.is-plain {
+  --fill: linear-gradient(
+    90deg,
+    var(--color-accent) var(--p),
+    var(--color-rule) var(--p)
+  );
+}
+.walk-range::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: var(--fill);
+}
+.walk-range::-moz-range-track {
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: var(--fill);
+}
+.walk-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  box-sizing: border-box;
+  width: 16px;
+  height: 16px;
+  margin-top: -5px;
+  border: 2px solid var(--color-paper);
+  border-radius: 50%;
+  background: var(--color-3d-cursor);
+  box-shadow: 0 0 0 var(--rule-hair) var(--color-rule-2);
+}
+.walk-range::-moz-range-thumb {
+  box-sizing: border-box;
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--color-paper);
+  border-radius: 50%;
+  background: var(--color-3d-cursor);
+  box-shadow: 0 0 0 var(--rule-hair) var(--color-rule-2);
+}
+.walk-range:focus-visible {
+  outline-offset: 2px;
+}
+
 .walk-bottom {
-  grid-column: 1 / -1;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-xs) var(--space-sm);
-}
-.status-actions {
-  margin-inline-start: auto;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-xs);
-}
-.numbering-choice[inert] {
-  visibility: hidden;
-}
-.seg.speed button {
-  min-height: 28px;
-  padding-inline: var(--space-xs);
-  font-family: var(--font-outlier);
-  font-size: var(--text-xs);
-}
-.btn[aria-pressed="true"] {
-  background: var(--color-accent-soft);
-  color: var(--color-ink);
+  gap: var(--space-2xs) var(--space-md);
 }
 .letters {
-  flex: 1 1 14rem;
+  flex: 1 1 12rem;
   min-width: 0;
   display: flex;
   justify-content: center;
@@ -111,4 +152,22 @@ input[type="range"] {
   background: var(--color-accent-soft);
   color: var(--color-ink);
   border-radius: var(--radius-pill);
+}
+.site-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2xs) var(--space-sm);
+  font-size: var(--text-xs);
+  color: var(--color-muted);
+  white-space: nowrap;
+}
+.site-key span::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-inline-end: var(--space-2xs);
+  border-radius: 2px;
+  background: var(--tick);
+  vertical-align: -1px;
 }

@@ -4,11 +4,9 @@ import {
   numberOf,
   type Cdr,
   type FoldDomain,
-  type Numbering,
   type Residue,
 } from "../data/types";
 
-export const numberingChoices = ["imgt", "kabat", "both"] as const;
 export const foldDomains = Object.keys(folds) as FoldDomain[];
 export const cdrs = ["CDR1", "CDR2", "CDR3"] as const;
 
@@ -25,10 +23,10 @@ export function foldTarget(domain: FoldDomain) {
   };
 }
 
-export function readoutNumber(r: Residue, num: Numbering) {
-  if (r.eu !== undefined || !r.kabat || num === "imgt") return numberOf(r);
-  const kabat = `Kabat ${r.kabat}`;
-  return num === "both" ? `${numberOf(r)} · ${kabat}` : kabat;
+// Variable domains always read IMGT and Kabat side by side; constant domains read EU.
+export function readoutNumber(r: Residue) {
+  if (r.eu !== undefined || !r.kabat) return numberOf(r);
+  return `${numberOf(r)} · Kabat ${r.kabat}`;
 }
 
 export function comparisonWindow(list: Residue[], cdr: Cdr) {

@@ -16,8 +16,6 @@
   "line": "Line",
   "cartoon": "Cartoon",
   "surface": "Surface",
-  "nEnd": "N terminus",
-  "cEnd": "C terminus",
   "play": "Play",
   "pause": "Pause",
   "noLetter": "variable-region residue not shown",
@@ -140,7 +138,7 @@
   },
   "hingeAa": "hinge",
   "bonds": "H–H bonds",
-  "viewNote": "Structure: human IgG1 (1HZH). Variable domains use IMGT numbering, constant domains EU. Cartoon view shows the N297 glycan as pink sticks. Drag to rotate; arrow keys also work.",
+  "viewNote": "Structure: human IgG1 (1HZH). Variable domains show IMGT and Kabat numbers side by side, constant domains EU. Cartoon view shows the N297 glycan as pink sticks. Drag to rotate; arrow keys also work.",
   "emptyCard": "Pick a domain, a bond or a column to read about it.",
   "background": "Background",
   "sourceLabel": "Source:",
@@ -249,7 +247,7 @@
   "frameworkLetter": "FR reference",
   "search": {
     "label": "Quick jump",
-    "placeholder": "Jump to a site, domain, or CDR…",
+    "placeholder": "Jump to a site, domain, CDR, IMGT or Kabat number…",
     "groups": {
       "suggested": "Suggested",
       "sites": "Functional sites",
@@ -257,7 +255,7 @@
       "bonds": "Disulfide bonds",
       "residues": "Residues"
     },
-    "empty": "No matching sites. Try N297, IMGT 104, or FcRn.",
+    "empty": "No matching sites. Try N297, IMGT 104, H100A, or FcRn.",
     "count_one": "{{count}} result",
     "count_other": "{{count}} results",
     "context": "{{chain}} · {{position}}",
@@ -328,7 +326,7 @@
     }
   },
   "engineering": {
-    "toggle": "Engineering presets",
+    "toggle": "Engineering",
     "natural": "Natural",
     "lock": "S228P stabilizes the hinge. The Fab-arm exchange control is locked in the paired state.",
     "noFucose": "N297 glycan without core fucose",
@@ -381,11 +379,9 @@
     }
   },
   "numbering": {
-    "system": "Readout numbering",
     "choices": {
       "imgt": "IMGT",
-      "kabat": "Kabat",
-      "both": "Both"
+      "kabat": "Kabat"
     },
     "compare": "CDR boundaries",
     "compareDomain": "Variable domain for comparison",

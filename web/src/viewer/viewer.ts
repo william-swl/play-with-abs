@@ -27,7 +27,6 @@ import {
   engineering,
   folds,
   partners,
-  numberOf,
   type ActiveChain,
   type Chain,
   type Display,
@@ -169,11 +168,6 @@ async function initViewer(
     const context = get("--color-3d-context");
     const paper = get("--color-paper");
     const sugar = color(oklabToRgb(get("--color-3d-sugar")));
-    const outline = mixOklab(
-      paper,
-      get("--color-muted"),
-      state.mode === "light" ? 0.44 : 0.22,
-    );
     const white = Color(0xffffff);
     canvas3d.setProps({
       cameraFog: { name: "off", params: {} },
@@ -198,7 +192,7 @@ async function initViewer(
           params: {
             ...PD.getDefaultValues(SsaoParams),
             color: color(
-              oklabToRgb(mixOklab(paper, get("--color-muted"), 0.38)),
+              oklabToRgb(mixOklab(paper, get("--color-muted"), 0.24)),
             ),
             samples: 12,
             radius: 3.5,
@@ -206,15 +200,8 @@ async function initViewer(
             resolutionScale: 0.5,
           },
         },
-        outline: {
-          name: "on",
-          params: {
-            scale: 1,
-            threshold: 0.48,
-            color: color(oklabToRgb(outline)),
-            includeTransparent: false,
-          },
-        },
+        // No silhouette outline: it read as a dirty grey edge on cartoon and surface.
+        outline: { name: "off", params: {} },
         bloom: { name: "off", params: {} },
       },
     });
@@ -562,18 +549,11 @@ async function initViewer(
     }
     const overlay = state.partner ? partnerLandmarks(state.partner) : [];
     const current = chains[state.chain][state.pos];
-    const every = state.partner
-      ? []
-      : list.filter((r) => {
-          const v = r.eu ?? Number(r.imgt);
-          return v && v % 50 === 0;
-        });
     const cur = list[activePosition()];
     const bond = cur.bond;
     const partner = bond && chains[bond.chain].find((r) => r.n === bond.n);
     const sites = state.eng ? engineering[state.eng].sites : [];
     layer.innerHTML = [
-      ...every.map((r) => mark(r, numberOf(r), "is-tick")),
       state.partner ? "" : mark(list[0], "N", "is-end"),
       state.partner ? "" : mark(list[list.length - 1], "C", "is-end"),
       partner && bond ? mark(partner, `↔ ${bond.label}`, "is-partner") : "",

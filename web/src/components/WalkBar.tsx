@@ -1,4 +1,4 @@
-import { memo } from "react";
+import { memo, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import {
   chains,
@@ -8,39 +8,38 @@ import {
   type ActiveChain,
 } from "../data/types";
 import { kinds, lanes } from "../logic/hints";
-import { numberingChoices, readoutNumber } from "../logic/numbering";
+import { readoutNumber } from "../logic/numbering";
 import { speeds } from "../logic/walk";
 import { useWalk } from "../WalkProvider";
 import "./WalkBar.css";
 
-const SiteLanes = memo(function SiteLanes({ chain }: { chain: ActiveChain }) {
-  const { t } = useTranslation();
+// One row of site marks; a residue in several groups shows the first one in `lanes` order.
+const SiteMarks = memo(function SiteMarks({ chain }: { chain: ActiveChain }) {
   const residues = chains[chain];
-  const memberships = residues.map(kinds);
   return (
-    <div>
-      {lanes.map((kind) => {
-        const marks = memberships.flatMap((groups, i) =>
-          groups.includes(kind) ? [i + 0.5] : [],
-        );
+    <svg
+      className="sites"
+      viewBox={`0 0 ${residues.length} 1`}
+      preserveAspectRatio="none"
+      aria-hidden="true"
+    >
+      {residues.map((residue, i) => {
+        const own = kinds(residue);
+        const kind = lanes.find((lane) => own.includes(lane));
         return (
-          marks.length > 0 && (
-            <div className="lane" data-kind={kind} key={kind}>
-              <span>{t(`lanes.${kind}`)}</span>
-              <svg
-                viewBox={`0 0 ${residues.length} 1`}
-                preserveAspectRatio="none"
-                aria-hidden="true"
-              >
-                {marks.map((x) => (
-                  <line key={x} x1={x} x2={x} y1={0} y2={1} />
-                ))}
-              </svg>
-            </div>
+          kind && (
+            <line
+              key={i}
+              data-kind={kind}
+              x1={i + 0.5}
+              x2={i + 0.5}
+              y1={0}
+              y2={1}
+            />
           )
         );
       })}
-    </div>
+    </svg>
   );
 });
 
@@ -57,16 +56,43 @@ export function WalkBar({
     state.fold ??
     selectedDifference(state.sel)?.d ??
     (searchSelectionAt(state.sel, current) ? current.d : state.sel);
+  // the slider fill repeats the N→C colouring only while the structure shows it
+  const plain = state.fold !== null || state.partner !== null;
+  const fill = {
+    "--p": `${(state.pos / (residues.length - 1)) * 100}%`,
+  } as CSSProperties;
 
   return (
     <div className="walk">
-      <button
-        className="btn play"
-        type="button"
-        onClick={() => dispatch({ type: "play" })}
-      >
-        {t(state.playing ? "pause" : "play")}
-      </button>
+      <div className="playback">
+        <button
+          className="btn play"
+          type="button"
+          onClick={() => dispatch({ type: "play" })}
+        >
+          {t(state.playing ? "pause" : "play")}
+        </button>
+        <div className="seg speed" role="group" aria-label={t("speed")}>
+          {speeds.map((speed) => (
+            <button
+              key={speed}
+              type="button"
+              aria-pressed={state.speed === speed}
+              onClick={() => dispatch({ type: "speed", speed })}
+            >
+              {speed}×
+            </button>
+          ))}
+        </div>
+        <button
+          className="btn follow"
+          type="button"
+          aria-pressed={state.follow}
+          onClick={() => dispatch({ type: "follow" })}
+        >
+          {t("follow")}
+        </button>
+      </div>
       <div className="track">
         <div className="ruler">
           {domains[state.chain].map((domain) => (
@@ -81,18 +107,49 @@ export function WalkBar({
             </button>
           ))}
         </div>
+        <SiteMarks chain={state.chain} />
         <input
+          className={plain ? "walk-range is-plain" : "walk-range"}
+          style={fill}
           type="range"
           min={0}
           max={residues.length - 1}
           value={state.pos}
           aria-label={t("residue")}
-          aria-valuetext={readoutNumber(current, state.num)}
+          aria-valuetext={readoutNumber(current)}
           onChange={(event) =>
             dispatch({ type: "scrub", pos: event.currentTarget.valueAsNumber })
           }
         />
-        <SiteLanes chain={state.chain} />
+        <div className="walk-bottom">
+          <div className="letters" aria-hidden="true">
+            {Array.from({ length: 49 }, (_, i) => {
+              const r = residues[state.pos + i - 24];
+              return (
+                <span
+                  key={i}
+                  className={i === 24 ? "cur" : ""}
+                  data-kind={
+                    r?.fr
+                      ? "fr"
+                      : r
+                        ? (kinds(r).find((kind) => kind !== "fr") ?? "")
+                        : ""
+                  }
+                >
+                  {r ? (r.aa ?? r.fr ?? "") : ""}
+                </span>
+              );
+            })}
+          </div>
+          <div className="site-key" aria-hidden="true">
+            {lanes.map((kind) => (
+              <span key={kind} data-kind={kind}>
+                {t(`lanes.${kind}`)}
+              </span>
+            ))}
+          </div>
+        </div>
       </div>
       <button
         type="button"
@@ -102,67 +159,6 @@ export function WalkBar({
       >
         {t("reset")}
       </button>
-      <div className="walk-bottom">
-        <div className="letters" aria-hidden="true">
-          {Array.from({ length: 49 }, (_, i) => {
-            const r = residues[state.pos + i - 24];
-            return (
-              <span
-                key={i}
-                className={i === 24 ? "cur" : ""}
-                data-kind={
-                  r?.fr
-                    ? "fr"
-                    : r
-                      ? (kinds(r).find((kind) => kind !== "fr") ?? "")
-                      : ""
-                }
-              >
-                {r ? (r.aa ?? r.fr ?? "•") : ""}
-              </span>
-            );
-          })}
-        </div>
-        <div className="status-actions">
-          <div
-            className="seg numbering-choice"
-            role="group"
-            aria-label={t("numbering.system")}
-            inert={!current.kabat}
-          >
-            {numberingChoices.map((num) => (
-              <button
-                type="button"
-                key={num}
-                aria-pressed={state.num === num}
-                onClick={() => dispatch({ type: "numbering", num })}
-              >
-                {t(`numbering.choices.${num}`)}
-              </button>
-            ))}
-          </div>
-          <button
-            className="btn"
-            type="button"
-            aria-pressed={state.follow}
-            onClick={() => dispatch({ type: "follow" })}
-          >
-            {t("follow")}
-          </button>
-          <div className="seg speed" role="group" aria-label={t("speed")}>
-            {speeds.map((speed) => (
-              <button
-                key={speed}
-                type="button"
-                aria-pressed={state.speed === speed}
-                onClick={() => dispatch({ type: "speed", speed })}
-              >
-                {speed}×
-              </button>
-            ))}
-          </div>
-        </div>
-      </div>
     </div>
   );
 }

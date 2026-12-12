@@ -99,7 +99,6 @@
         <button type="button" data-rep="cartoon" data-t="cartoon" aria-pressed="true">Cartoon</button>
         <button type="button" data-rep="surface" data-t="surface" aria-pressed="false">Surface</button>
       </div>
-      <span class="legend" aria-hidden="true">N<i></i>C</span>
       <button class="btn" id="rotate" type="button" aria-pressed="false" data-t="reverse">Reverse view</button>
       <div class="depth-ctl">
         <label for="depth" data-t="depth">Depth</label>
@@ -301,9 +300,6 @@
         marker.append(span);
       }
       $(".marks").append(marker);
-    }
-    for (const r of focus) {
-      if ((r.eu ?? Number(r.imgt)) % 50 === 0) mark(project(r.xyz), numberOf(r), "is-tick");
     }
     for (const [r, label] of [[residues[0], "N"], [residues.at(-1), "C"]]) {
       if (r.d === domain) mark(project(r.xyz), label, "is-end");

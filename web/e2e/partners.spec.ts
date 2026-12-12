@@ -28,7 +28,7 @@ test("partners load on demand and preserve their landmarks, cache and engineerin
   await landmarks.getByRole("button", { name: "H435", exact: true }).click();
   await expect(page.locator(".readout strong")).toHaveText("EU 435");
   await expect(page.locator(".partner-site span")).toHaveText("H435");
-  await page.getByText("Engineering presets", { exact: true }).click();
+  await page.getByText("Engineering", { exact: true }).click();
   await page.getByRole("button", { name: "YTE", exact: true }).click();
   await expect(page.locator(".partner-tag")).toBeVisible();
   await expect(page.locator(".eng-mark")).toHaveCount(3);
@@ -99,7 +99,7 @@ test("a failed or replaced partner request leaves the antibody usable", async ({
   // This pair of neighboring positions needs different label placement when stacked.
   await page.setViewportSize({ width: 1440, height: 940 });
   await page.getByRole("button", { name: "Cartoon", exact: true }).click();
-  await page.getByText("Engineering presets", { exact: true }).click();
+  await page.getByText("Engineering", { exact: true }).click();
   await page.getByRole("button", { name: "LALA", exact: true }).click();
   const landmark = page.locator(".partner-site span", { hasText: "P329" });
   const engineering = page.locator(".eng-mark span", { hasText: "L234A" });

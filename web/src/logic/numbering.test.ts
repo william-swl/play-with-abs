@@ -2,17 +2,13 @@ import { expect, test } from "vitest";
 import { chains } from "../data/types";
 import { comparisonWindow, readoutNumber } from "./numbering";
 
-test("variable readout switches scheme while constant domains use EU", () => {
+test("variable readout shows IMGT and Kabat while constant domains use EU", () => {
   const trp = chains.H.find((r) => r.imgt === "41")!;
-  expect(readoutNumber(trp, "imgt")).toBe("IMGT 41");
-  expect(readoutNumber(trp, "kabat")).toBe("Kabat 36");
-  expect(readoutNumber(trp, "both")).toBe("IMGT 41 · Kabat 36");
-  expect(
-    readoutNumber(
-      chains.H.find((r) => r.eu === 297)!,
-      "both",
-    ),
-  ).toBe("EU 297");
+  expect(readoutNumber(trp)).toBe("IMGT 41 · Kabat 36");
+  expect(readoutNumber(chains.H.find((r) => r.kabat === "100A")!)).toBe(
+    "IMGT 111B · Kabat 100A",
+  );
+  expect(readoutNumber(chains.H.find((r) => r.eu === 297)!)).toBe("EU 297");
 });
 
 test("the comparison uses the union of the two boundaries, with two flanking residues", () => {

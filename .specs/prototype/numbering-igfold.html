@@ -95,11 +95,6 @@
       <div class="fold-position">
         <label for="position" data-text="residue">Residue</label>
         <input type="range" id="position" min="0" value="0">
-        <div id="number-format" class="seg" role="group" data-aria="numbering">
-          <button type="button" data-num="imgt" aria-pressed="false">IMGT</button>
-          <button type="button" data-num="kabat" aria-pressed="false">Kabat</button>
-          <button type="button" data-num="both" data-text="both" aria-pressed="true">Both</button>
-        </div>
       </div>
     </section>
     <aside>
@@ -170,7 +165,7 @@
   };
   const domainName = (d) => d === "VL" ? "Vκ" : d === "CL" ? "Cκ" : d;
   const view = $("#structure"), ctx = view.getContext("2d");
-  const state = { lang:"en", theme:"dark", domain:"VH", compare:"VH", num:"both", fold:true, rep:"cartoon", yaw:-0.75, pitch:0.28, n:fixture.VH.anchors[2] };
+  const state = { lang:"en", theme:"dark", domain:"VH", compare:"VH", fold:true, rep:"cartoon", yaw:-0.75, pitch:0.28, n:fixture.VH.anchors[2] };
   const t = () => copy[state.lang];
   const variable = (d) => d === "VH" || d === "VL";
   const info = () => fixture[state.domain];
@@ -178,8 +173,6 @@
   const kabatOf = (r, d = state.domain) => kabat[fixture[d].chain][r.n];
   const displayNumber = (r) => {
     if (r.eu !== undefined) return "EU " + r.eu;
-    if (state.num === "kabat") return "Kabat " + kabatOf(r);
-    if (state.num === "imgt") return "IMGT " + r.imgt;
     return "IMGT " + r.imgt + " · Kabat " + kabatOf(r);
   };
   const rangeHas = (n, [lo, hi]) => lo <= n && n <= hi;
@@ -297,7 +290,6 @@
     position.max = list.length - 1;
     position.value = list.indexOf(r);
     position.setAttribute("aria-valuetext", displayNumber(r));
-    $("#number-format").hidden = !variable(state.domain);
     $("#fold-readout").innerHTML = `<span class="fold-readout-position"><strong>${displayNumber(r)}</strong><span>${domainName(r.d)}</span></span><span class="hint">${t().index(r.n)}</span>`;
   }
 
@@ -365,10 +357,9 @@
   document.addEventListener("click",(event)=>{
     const button=event.target.closest("button");
     if(!button)return;
-    const {lang,rep,num,compare,anchor,jump}=button.dataset;
+    const {lang,rep,compare,anchor,jump}=button.dataset;
     if(lang) state.lang=lang;
     else if (rep) state.rep=rep;
-    else if (num) state.num=num;
     else if (compare) state.compare=compare;
     else if (anchor) {
       state.n=Number(anchor);

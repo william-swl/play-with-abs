@@ -10,8 +10,9 @@
   overflow: hidden;
   background: var(--color-paper);
 }
-.presentation .language-switch,
-.presentation .theme-switch,
+.presentation .prefs,
+.presentation .bar-divider,
+.presentation .view-corner .camera,
 .presentation .quick-jump,
 .presentation .below,
 .presentation .site-footer,
@@ -21,7 +22,8 @@
 .presentation .viewer-options,
 .presentation .walk-bottom,
 .presentation .walk .ruler,
-.presentation .walk .lane,
+.presentation .walk .sites,
+.presentation .playback > :not(.play),
 .presentation .callout .tips {
   display: none;
 }

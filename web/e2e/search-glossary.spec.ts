@@ -54,8 +54,8 @@ test("groups IMGT matches, opens and dismisses bilingual glossary popovers", asy
     page.getByRole("group", { name: "Residues", exact: true }),
   ).toBeVisible();
   await expect(page.getByRole("option")).toHaveText([
-    "IMGT 104H · VH",
-    "IMGT 104L · VL",
+    "IMGT 104 · Kabat 92H · VH",
+    "IMGT 104 · Kabat 88L · VL",
   ]);
   await englishSearch.press("ArrowUp");
   await expect(page.getByRole("option", { selected: true })).toContainText(
