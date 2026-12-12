@@ -73,6 +73,8 @@ test("rotates the focused 3D view with arrow keys", async ({ page }) => {
 test("reaches every control with Tab and shows a focus indicator", async ({
   page,
 }) => {
+  // hundreds of Tab presses, each followed by a style probe, run slowly on CI runners
+  test.setTimeout(120_000);
   await page.goto("./");
   await expect(page.locator("canvas.structure")).toHaveAttribute(
     "tabindex",
