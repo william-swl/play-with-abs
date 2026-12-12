@@ -8,7 +8,7 @@ import { useWalk } from "../WalkProvider";
 export function Callout() {
   const { t } = useTranslation();
   const {
-    state: { chain, pos, sub, num },
+    state: { chain, pos, sub },
   } = useWalk();
   const residues = chains[chain];
   const current = residues[pos];
@@ -62,7 +62,7 @@ export function Callout() {
       </div>
       <p className="readout">
         <span className="readout-main">
-          <strong>{readoutNumber(current, num)}</strong> <span>{domain}</span>{" "}
+          <strong>{readoutNumber(current)}</strong> <span>{domain}</span>{" "}
           <span>
             {current.fr ? (
               <>

@@ -47,11 +47,11 @@ export function DifferenceAlignment() {
                       type="button"
                       className="site"
                       aria-pressed={sel === id}
-                      aria-label={`EU ${site.eu}`}
                       aria-describedby={`alignment-${id}`}
                       onClick={() => dispatch({ type: "select", eu: site.eu })}
                     >
-                      <span className="eu" aria-hidden="true">
+                      <span className="eu">
+                        <span className="visually-hidden">EU </span>
                         {site.eu}
                       </span>
                       {site.aa.map((letter, i) => (
@@ -63,7 +63,11 @@ export function DifferenceAlignment() {
                           {!letter || letter === "-" ? "−" : letter}
                         </span>
                       ))}
-                      <span id={`alignment-${id}`} className="visually-hidden">
+                      <span
+                        id={`alignment-${id}`}
+                        className="visually-hidden"
+                        aria-hidden="true"
+                      >
                         {site.aa
                           .map(
                             (letter, i) =>

@@ -12,9 +12,24 @@
   margin-right: auto;
 }
 
+/* Output actions first, then the viewer's preferences at the edge. */
+.bar-divider {
+  align-self: stretch;
+  width: var(--rule-hair);
+  margin-block: var(--space-sm);
+  background: var(--color-rule);
+}
+.prefs {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
 @media (width < 1024px) {
   .bar > .seg,
-  .bar > .btn {
+  .bar > .btn,
+  .bar > .prefs,
+  .bar > .bar-divider {
     display: none;
   }
 }

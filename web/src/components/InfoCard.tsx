@@ -10,7 +10,6 @@ import {
   subclasses,
   type ActiveChain,
   type EngineeringId,
-  type Numbering,
   type Residue,
   type SearchSelection,
 } from "../data/types";
@@ -29,12 +28,10 @@ function PositionInfo({
   selection,
   chain,
   residue,
-  num,
 }: {
   selection: SearchSelection;
   chain: ActiveChain;
   residue: Residue;
-  num: Numbering;
 }) {
   const { t } = useTranslation();
   const note = hints(residue, chain).find(
@@ -48,7 +45,7 @@ function PositionInfo({
         ? t("hint.ss")
         : note?.kind === "fcrn" || note?.kind === "fx"
           ? t(`search.site.${note.source}`)
-          : readoutNumber(residue, num);
+          : readoutNumber(residue);
   const body = !note
     ? t("search.residueBody", { chain, domain: t(`cards.${residue.d}.name`) })
     : note.kind === "ss"
@@ -111,7 +108,7 @@ function EngineeringInfo({ id }: { id: EngineeringId }) {
 export function InfoCard() {
   const { t } = useTranslation();
   const {
-    state: { sub, sel, chain, pos, eng, fold, num, partner },
+    state: { sub, sel, chain, pos, eng, fold, partner },
   } = useWalk();
   if (partner) {
     return (
@@ -204,7 +201,6 @@ export function InfoCard() {
                 selection={position}
                 chain={chain}
                 residue={residue}
-                num={num}
               />
             )}
             {!site && !card && !position && <p>{t("emptyCard")}</p>}

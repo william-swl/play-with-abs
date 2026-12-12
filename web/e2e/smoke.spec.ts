@@ -100,6 +100,12 @@ test("shows the loading state and retries a failed structure request", async ({
   );
   await page.getByRole("button", { name: "Load again" }).click();
   expect((await response).ok()).toBe(true);
+  await expect(page.locator("canvas.structure")).toHaveAttribute(
+    "tabindex",
+    "0",
+    { timeout: 45_000 },
+  );
+  await expect(page.getByRole("alert")).toHaveCount(0);
 });
 
 test("shows a recoverable viewer error when WebGL is unavailable", async ({
@@ -124,4 +130,60 @@ test("shows a recoverable viewer error when WebGL is unavailable", async ({
   );
   await expect(page.getByRole("button", { name: "Load again" })).toBeEnabled();
   expect(errors).toEqual([]);
+});
+
+test("credits data sources, licenses and the renderer in the footer", async ({
+  page,
+}) => {
+  await page.route("**/igg1.cif", (route) => route.fulfill({ status: 503 }));
+  await page.goto("./");
+  const footer = page.getByRole("contentinfo");
+  for (const [name, href] of [
+    ["PDB 1HZH", "https://www.rcsb.org/structure/1HZH"],
+    ["CC0 1.0", "https://www.rcsb.org/pages/usage-policy"],
+    ["CC BY 4.0", "https://creativecommons.org/licenses/by/4.0/"],
+    ["doi:10.1093/nar/gkab314", "https://doi.org/10.1093/nar/gkab314"],
+    ["MIT", "https://github.com/william-swl/play-with-abs/blob/main/LICENSE"],
+  ])
+    await expect(
+      footer.getByRole("link", { name, exact: true }),
+    ).toHaveAttribute("href", href);
+  await expect(footer).toContainText("P01857, P01859, P01860, P01861");
+  await expect(footer).toContainText("v1.0.0");
+
+  await page.getByRole("button", { name: "中文" }).click();
+  await expect(
+    footer.getByRole("heading", { name: "数据与致谢" }),
+  ).toBeVisible();
+});
+
+test("the 2D page works before the Mol* chunk arrives", async ({ page }) => {
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  let requested = false;
+  await page.route(/\/assets\/viewer-[\w-]+\.js$/, async (route) => {
+    requested = true;
+    await held;
+    await route.continue();
+  });
+  await page.goto("./");
+  await page.getByRole("button", { name: "IgG3", exact: true }).click();
+  await page.getByRole("button", { name: "Hinge", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "IgG3 Hinge" })).toBeVisible();
+  await page.getByRole("button", { name: "EU 409", exact: true }).click();
+  await expect(page).toHaveURL(/sel=eu409/);
+  expect(requested).toBe(true);
+  await expect(page.locator("canvas.structure")).toHaveAttribute(
+    "tabindex",
+    "-1",
+  );
+
+  release();
+  await expect(page.locator("canvas.structure")).toHaveAttribute(
+    "tabindex",
+    "0",
+    { timeout: 45_000 },
+  );
 });

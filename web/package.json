@@ -1,5 +1,6 @@
 {
   "name": "play-with-abs",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -24,6 +25,7 @@
     "react-i18next": "^18.0.3"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.65.2",
     "@testing-library/react": "^16.3.3",

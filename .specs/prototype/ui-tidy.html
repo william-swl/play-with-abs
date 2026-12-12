@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en" data-mode="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tidy layout</title>
+<link rel="stylesheet" href="app.css">
+<style>
+  /* Top bar: search in the middle, output actions, then preferences at the edge */
+  .bar { gap: var(--space-md); }
+  .bar h1 { margin-right: 0; }
+  .search { flex: 0 1 420px; margin-inline: auto; display: flex; align-items: center; gap: var(--space-xs); min-height: 32px; padding: 0 var(--space-sm); border: var(--rule-hair) solid var(--color-rule-2); border-radius: var(--radius-pill); background: var(--color-paper-2); color: var(--color-muted); font-size: var(--text-sm); }
+  .search input { flex: 1; min-width: 0; border: 0; background: none; color: var(--color-ink); font: inherit; outline: none; }
+  .search input::placeholder { color: var(--color-muted); }
+  .group { display: flex; gap: var(--space-xs); align-items: center; }
+  .divider { width: var(--rule-hair); align-self: stretch; margin-block: var(--space-sm); background: var(--color-rule); }
+
+  /* One fixed toolbar row: what to look at, then what to lay on top */
+  .center { grid-template-rows: auto auto minmax(0, 1fr) auto; }
+  .tools { justify-content: flex-start; gap: var(--space-xs) var(--space-sm); }
+  .tools.overlays { padding-top: 0; }
+  .tools label { display: flex; align-items: center; gap: var(--space-2xs); font-size: var(--text-sm); color: var(--color-muted); white-space: nowrap; }
+  .tools select { min-height: 32px; }
+
+  /* Camera controls float at a fixed corner of the view */
+  .camera { position: absolute; top: var(--space-sm); right: var(--space-md); display: flex; gap: var(--space-xs); align-items: center; z-index: 1; }
+  .depth { display: flex; align-items: center; gap: var(--space-xs); min-height: 32px; padding: 0 var(--space-sm); font-size: var(--text-xs); color: var(--color-muted); background: var(--color-paper-2); border: var(--rule-hair) solid var(--color-rule-2); border-radius: var(--radius-pill); }
+  .depth input { width: 84px; margin: 0; min-height: 0; accent-color: var(--color-accent); }
+  .depth output { font-family: var(--font-outlier); min-width: 4ch; text-align: right; }
+  .view svg.scene { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .scene polyline { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+  .readout-box { position: absolute; left: var(--space-sm); bottom: var(--space-xs); display: grid; gap: var(--space-2xs); width: min(320px, 46%); }
+  .readout-box .panel { padding: var(--space-xs) var(--space-sm); }
+  .num { font: 500 var(--text-md) var(--font-outlier); color: var(--color-ink); }
+  .num small { font-size: var(--text-sm); color: var(--color-muted); font-weight: 400; }
+  .sub { font-size: var(--text-xs); color: var(--color-muted); }
+
+  /* Walk bar: playback controls stacked under Play, sites in one row */
+  .walk { grid-template-columns: 148px minmax(0, 1fr); row-gap: var(--space-2xs); }
+  .playback { grid-row: span 3; display: grid; gap: var(--space-xs); align-content: start; }
+  .playback .btn, .playback .seg { width: 100%; }
+  .playback .seg button { flex: 1; min-width: 0; padding-inline: 0; }
+  .sites { display: block; width: 100%; height: 8px; }
+  .sites line { stroke: var(--tick); stroke-width: 2px; vector-effect: non-scaling-stroke; }
+  input.walk-range { -webkit-appearance: none; appearance: none; height: 20px; margin: 0; background: transparent; }
+  input.walk-range::-webkit-slider-runnable-track { height: 6px; border-radius: var(--radius-pill); background: var(--fill); }
+  input.walk-range::-moz-range-track { height: 6px; border-radius: var(--radius-pill); background: var(--fill); }
+  input.walk-range::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; margin-top: -5px; border-radius: 50%; background: var(--color-3d-cursor); border: 2px solid var(--color-paper); box-shadow: 0 0 0 1px var(--color-rule-2); }
+  input.walk-range::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: var(--color-3d-cursor); border: 2px solid var(--color-paper); }
+  .walk-range { --fill: linear-gradient(90deg, transparent var(--p), var(--color-rule) var(--p)), linear-gradient(90deg in oklab, var(--color-3d-n), var(--color-3d-c)); }
+  .walk-range.is-plain { --fill: linear-gradient(90deg, var(--color-accent) var(--p), var(--color-rule) var(--p)); }
+  .bottom { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2xs) var(--space-md); }
+  .bottom .letters { flex: 1 1 12rem; min-width: 0; justify-content: flex-start; }
+  .key { display: flex; gap: var(--space-sm); font-size: var(--text-xs); color: var(--color-muted); white-space: nowrap; }
+  .key span::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: var(--space-2xs); border-radius: 2px; background: var(--tick); vertical-align: -1px; }
+  [data-kind="fr"] { --tick: var(--color-fr); }
+
+  .rail .four { min-height: 360px; }
+  .rail .col { align-items: center; justify-content: flex-start; }
+  .proto { max-width: 1440px; margin: 0 auto; padding: var(--space-md) var(--space-lg) var(--space-xl); display: grid; gap: var(--space-sm); font-size: var(--text-sm); color: var(--color-ink-2); }
+  .proto .group { flex-wrap: wrap; }
+  .proto ol { padding-left: 1.2em; display: grid; gap: var(--space-2xs); }
+</style>
+</head>
+<body>
+<header class="bar">
+  <h1 data-t="title"></h1>
+  <label class="search"><span aria-hidden="true">⌕</span><input type="search" data-tp="search"></label>
+  <div class="group"><button class="btn" type="button" data-t="present"></button><button class="btn" type="button" data-t="export"></button></div>
+  <span class="divider" aria-hidden="true"></span>
+  <div class="group">
+    <div class="seg" id="lang" role="group" aria-label="Language"><button type="button" data-v="en" lang="en">EN</button><button type="button" data-v="zh" lang="zh-CN">中文</button></div>
+    <button class="btn" type="button" id="theme"></button>
+  </div>
+</header>
+<p class="narrow">Open this page in a window at least 1024 px wide.<br><span lang="zh">请在宽度不小于 1024 px 的窗口中打开。</span></p>
+<main class="app">
+  <div class="stage">
+    <nav class="rail">
+      <h2 data-t="subs"></h2>
+      <div class="four"><div class="col" data-current="true"><button class="name" aria-pressed="true">IgG1</button></div><div class="col"><button class="name">IgG2</button></div><div class="col"><button class="name">IgG3</button></div><div class="col"><button class="name">IgG4</button></div></div>
+      <p class="hint" data-t="railNote"></p>
+    </nav>
+    <section class="center">
+      <div class="tools">
+        <div class="seg" id="chain" role="group"><button type="button" data-v="H" data-t="heavy"></button><button type="button" data-v="L" data-t="light"></button></div>
+        <div class="seg" id="rep" role="group"><button type="button" data-v="line" data-t="line"></button><button type="button" data-v="cartoon" data-t="cartoon"></button><button type="button" data-v="surface" data-t="surface"></button></div>
+        <button class="btn" type="button" id="fold" data-t="fold"></button>
+        <label id="foldDomain" hidden><span data-t="domain"></span><select class="btn"><option>VH</option><option>CH1</option><option>CH2</option><option>CH3</option><option>Vκ</option><option>Cκ</option></select></label>
+      </div>
+      <div class="tools overlays">
+        <label><span data-t="partner"></span><span class="seg" id="partner"><button type="button" data-v="none" data-t="none"></button><button type="button" data-v="fcrn">FcRn</button><button type="button" data-v="fcgr">FcγRIIIa</button><button type="button" data-v="c1q">C1q</button></span></label>
+        <button class="btn" type="button" data-t="eng"></button>
+      </div>
+      <div class="view">
+        <svg class="scene" id="scene" aria-hidden="true"></svg>
+        <div class="camera">
+          <label class="depth"><span data-t="depth"></span><input type="range" min="15" max="100" value="100" id="depth"><output id="depthOut"></output></label>
+          <div class="seg"><button type="button" aria-label="Zoom in">+</button><button type="button" aria-label="Zoom out">−</button><button type="button" data-t="reset"></button></div>
+        </div>
+        <div class="readout-box" aria-live="off">
+          <p class="tip" id="tip" hidden></p>
+          <div class="panel"><div class="num" id="num"></div><div class="sub" id="where"></div></div>
+        </div>
+      </div>
+      <div class="walk">
+        <div class="playback">
+          <button class="btn play" type="button" id="play"></button>
+          <div class="seg is-compact" id="speed" role="group"><button type="button" data-v="0.5">0.5×</button><button type="button" data-v="1">1×</button><button type="button" data-v="2">2×</button><button type="button" data-v="4">4×</button></div>
+          <button class="btn" type="button" id="follow" data-t="follow" aria-pressed="true"></button>
+        </div>
+        <div class="ruler" id="ruler"></div>
+        <div><svg class="sites" id="sites" preserveAspectRatio="none" aria-hidden="true"></svg><input class="walk-range" type="range" id="pos" min="0"></div>
+        <div class="bottom">
+          <div class="letters" id="letters" aria-hidden="true"></div>
+          <div class="key"><span data-kind="cdr">CDR</span><span data-kind="ss">S–S</span><span data-kind="fcrn">FcRn</span><span data-kind="fx" data-t="fx"></span><span data-kind="fr">FR</span></div>
+        </div>
+      </div>
+    </section>
+    <aside><div class="panel card"><p data-t="empty"></p></div><p class="hint" data-t="viewNote"></p></aside>
+  </div>
+</main>
+<section class="proto">
+  <div class="group"><b data-t="protoStates"></b>
+    <div class="seg" id="scenario"><button type="button" data-v="walk" data-t="sWalk"></button><button type="button" data-v="var" data-t="sVar"></button><button type="button" data-v="fold" data-t="sFold"></button><button type="button" data-v="partner" data-t="sPartner"></button></div>
+  </div>
+  <ol>
+    <li data-t="n1"></li><li data-t="n2"></li><li data-t="n3"></li><li data-t="n4"></li><li data-t="n5"></li><li data-t="n6"></li><li data-t="n7"></li>
+  </ol>
+</section>
+<script src="ui-tidy-data.js"></script>
+<script>
+const T = {
+  en: { title: "IgG subclasses", search: "Jump to a site, domain, CDR, IMGT or Kabat number…", present: "Present", export: "Export", subs: "Subclass", railNote: "Hinge length is compressed, not to scale. Blue lines are disulfide bonds. Click a part to find it in 3D.", heavy: "Heavy chain", light: "Light chain", line: "Line", cartoon: "Cartoon", surface: "Surface", fold: "Ig fold", domain: "Domain", partner: "Binding partner", none: "None", eng: "Engineering ▸", depth: "Depth", full: "Full", reset: "Reset view", play: "Play", pause: "Pause", follow: "Follow camera", fx: "Effector", residue: "residue {i} of {n}", empty: "Pick a domain, a bond or a column to read about it.", viewNote: "Structure: human IgG1 (1HZH). Variable domains show IMGT and Kabat numbers side by side, constant domains EU. Drag to rotate; arrow keys also work.", light2: "Light", dark2: "Dark", protoStates: "Prototype state", sWalk: "Walk (constant region)", sVar: "Variable region", sFold: "Ig fold", sPartner: "Binding partner", cdrTip: "CDR3 · IMGT 105–117", n1: "Domains on the ruler jump to the first residue of the domain.", n2: "While playing, the colour wash ends exactly at the moving cursor.", n3: "Variable domains always read IMGT · Kabat; no numbering switch. Search accepts Kabat with a chain prefix (H100A, L27) or the Kabat prefix.", n4: "No 50-residue tick marks on the structure; only N and C ends.", n5: "Cartoon and surface drop the grey outline (shown in the app, not in this mock).", n6: "Site types share one row above the slider; the colour key sits beside the sequence letters.", n7: "Camera controls stay in the view's top-right corner in every state. Row one picks what to look at; row two holds overlays. The slider fill replaces the separate N→C legend." },
+  zh: { title: "IgG 亚型", search: "跳转到位点、结构域、CDR、IMGT 或 Kabat 编号…", present: "演示", export: "导出", subs: "亚型", railNote: "铰链长度经压缩，不按比例。蓝线为二硫键。点击部件可在 3D 中定位。", heavy: "重链", light: "轻链", line: "线条", cartoon: "卡通", surface: "表面", fold: "Ig 折叠", domain: "结构域", partner: "结合伙伴", none: "无", eng: "工程预设 ▸", depth: "景深", full: "全部", reset: "重置视角", play: "播放", pause: "暂停", follow: "镜头跟随", fx: "效应", residue: "第 {i} / {n} 个残基", empty: "选择结构域、二硫键或一列位点查看说明。", viewNote: "结构：人 IgG1（1HZH）。可变区并列显示 IMGT 和 Kabat 编号，恒定区用 EU。拖动旋转，也可用方向键。", light2: "浅色", dark2: "深色", protoStates: "原型状态", sWalk: "走向（恒定区）", sVar: "可变区", sFold: "Ig 折叠", sPartner: "结合伙伴", cdrTip: "CDR3 · IMGT 105–117", n1: "点击进度条上的结构域，跳到该域第一个残基。", n2: "播放时，晕染前沿与移动的小球严格同步。", n3: "可变区固定显示 IMGT · Kabat，不再提供编号切换。搜索支持带链前缀的 Kabat（H100A、L27）或 Kabat 前缀。", n4: "结构上不再常驻 50 倍数刻度，只保留 N、C 端。", n5: "卡通和表面去掉灰色描边（在正式网站中体现，本原型不渲染 3D 网格）。", n6: "各类位点合并为进度条上方一行，颜色图例放在序列字母旁。", n7: "相机控件在任何状态下都固定在视图右上角。工具栏第一行选择看什么，第二行放叠加层。进度条渐变填充取代单独的 N→C 图例。" },
+};
+const root = document.documentElement;
+const S = { lang: "en", chain: "H", rep: "line", fold: false, partner: "none", speed: 1, follow: true, playing: false, progress: 400 };
+const list = () => TIDY[S.chain];
+const $ = (id) => document.getElementById(id);
+const t = (k) => T[S.lang][k];
+const press = (seg, v) => seg.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === String(v))));
+
+function frame() {
+  const pts = [...list().map((r) => [r[5], r[6]]), ...TIDY.ctx.flat()];
+  const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+  return { x0: Math.min(...xs) - 8, y0: Math.min(...ys) - 8, w: Math.max(...xs) - Math.min(...xs) + 16, h: Math.max(...ys) - Math.min(...ys) + 16 };
+}
+function mix(a, b, k) { return `color-mix(in oklab, ${b} ${Math.round(k * 100)}%, ${a})`; }
+
+function drawScene() {
+  const f = frame(), svg = $("scene"), L = list(), p = S.progress;
+  svg.setAttribute("viewBox", `${f.x0} ${-f.y0 - f.h} ${f.w} ${f.h}`);
+  const pt = (r) => `${r[0]},${-r[1]}`;
+  let html = TIDY.ctx.map((c) => `<polyline points="${c.map(pt).join(" ")}" stroke="var(--color-3d-context)" stroke-width="1.1" opacity="0.7"/>`).join("");
+  const domainOnly = S.fold ? "VH" : null;
+  html += `<polyline points="${L.map((r) => `${r[5]},${-r[6]}`).join(" ")}" stroke="var(--color-paper)" stroke-width="2.6"/>`;
+  for (let i = 1; i < L.length; i++) {
+    const a = L[i - 1], b = L[i];
+    // a segment is coloured once the cursor has passed its start; the part ahead of the cursor stays unlit
+    const k = domainOnly ? Number(b[0] === domainOnly) : Math.max(0, Math.min(1, p - (i - 1)));
+    const ramp = mix("var(--color-3d-n)", "var(--color-3d-c)", i / (L.length - 1));
+    const col = k === 0 ? "var(--color-3d-unlit)" : k === 1 ? ramp : mix("var(--color-3d-unlit)", ramp, k);
+    html += `<polyline points="${a[5]},${-a[6]} ${b[5]},${-b[6]}" stroke="${col}" stroke-width="1.6"/>`;
+  }
+  const i = Math.floor(p), r = L[i], n = L[Math.min(i + 1, L.length - 1)], fr = p - i;
+  const cx = r[5] + (n[5] - r[5]) * fr, cy = r[6] + (n[6] - r[6]) * fr;
+  const end = (q, s) => `<text x="${q[5] + 1.5}" y="${-q[6] - 1.5}" font-size="4" font-weight="500" fill="var(--color-ink)">${s}</text>`;
+  html += end(L[0], "N") + end(L[L.length - 1], "C");
+  html += `<circle cx="${cx}" cy="${-cy}" r="1.6" fill="var(--color-3d-cursor)" stroke="var(--color-paper)" stroke-width="0.6"/>`;
+  svg.innerHTML = html;
+}
+
+function drawBar() {
+  const L = list(), i = Math.floor(S.progress), r = L[i];
+  const domains = [...new Set(L.map((x) => x[0]))];
+  $("ruler").innerHTML = domains.map((d) => `<button type="button" data-d="${d}" aria-pressed="${S.fold ? d === "VH" : false}" style="flex:${L.filter((x) => x[0] === d).length}">${d === "hinge" ? (S.lang === "zh" ? "铰链" : "Hinge") : d}</button>`).join("");
+  const kinds = ["cdr", "ss", "fcrn", "fx", "fr"];
+  $("sites").setAttribute("viewBox", `0 0 ${L.length} 1`);
+  $("sites").innerHTML = L.flatMap((x, k) => { const own = x[4].split(" ").filter(Boolean); const kind = kinds.find((c) => own.includes(c)); return kind ? [`<line data-kind="${kind}" x1="${k + 0.5}" x2="${k + 0.5}" y1="0" y2="1"/>`] : []; }).join("");
+  const pos = $("pos"); pos.max = L.length - 1; pos.value = i;
+  pos.style.setProperty("--p", `${(S.progress / (L.length - 1)) * 100}%`);
+  pos.classList.toggle("is-plain", S.fold || S.partner !== "none");
+  $("letters").innerHTML = Array.from({ length: 41 }, (_, k) => { const x = L[i + k - 20]; const kind = x ? kinds.find((c) => x[4].includes(c)) ?? "" : ""; return `<span class="${k === 20 ? "cur" : ""}" data-kind="${kind}">${x ? x[3] || "&nbsp;" : ""}</span>`; }).join("");
+  const variable = r[0].startsWith("V");
+  $("num").innerHTML = (variable ? `${r[1]} <small>·</small> Kabat ${r[2]}` : r[1]) + ` <small>${r[0]} ${r[3]}</small>`;
+  $("where").textContent = t("residue").replace("{i}", i + 1).replace("{n}", L.length);
+  const tip = $("tip"); tip.hidden = !r[4].includes("cdr"); tip.innerHTML = `<b>${t("cdrTip")}</b>`; tip.dataset.kind = "cdr";
+}
+
+function render() {
+  root.lang = S.lang === "zh" ? "zh-CN" : "en";
+  document.querySelectorAll("[data-t]").forEach((el) => { el.textContent = t(el.dataset.t); });
+  document.querySelectorAll("[data-tp]").forEach((el) => { el.placeholder = t(el.dataset.tp); });
+  $("theme").textContent = root.dataset.mode === "dark" ? t("light2") : t("dark2");
+  $("play").textContent = t(S.playing ? "pause" : "play");
+  press($("lang"), S.lang); press($("chain"), S.chain); press($("rep"), S.rep); press($("partner"), S.partner); press($("speed"), S.speed);
+  $("fold").setAttribute("aria-pressed", String(S.fold)); $("foldDomain").hidden = !S.fold;
+  $("follow").setAttribute("aria-pressed", String(S.follow));
+  const d = $("depth"); $("depthOut").textContent = d.value === "100" ? t("full") : d.value + "%";
+  drawScene(); drawBar();
+}
+
+let raf;
+function tick(prev) {
+  raf = requestAnimationFrame((now) => {
+    const end = list().length - 1;
+    S.progress = Math.min(end, S.progress + ((now - (prev ?? now)) / 1000) * 20 * S.speed);
+    if (S.progress >= end) S.playing = false;
+    render();
+    if (S.playing) tick(now);
+  });
+}
+function stop() { S.playing = false; cancelAnimationFrame(raf); }
+
+$("lang").onclick = (e) => { const b = e.target.closest("button"); if (b) { S.lang = b.dataset.v; render(); } };
+$("theme").onclick = () => { root.dataset.mode = root.dataset.mode === "dark" ? "light" : "dark"; render(); };
+$("chain").onclick = (e) => { const b = e.target.closest("button"); if (b) { stop(); S.chain = b.dataset.v; S.progress = list().length - 1; render(); } };
+$("rep").onclick = (e) => { const b = e.target.closest("button"); if (b) { S.rep = b.dataset.v; render(); } };
+$("partner").onclick = (e) => { const b = e.target.closest("button"); if (b) { S.partner = b.dataset.v; render(); } };
+$("speed").onclick = (e) => { const b = e.target.closest("button"); if (b) { S.speed = Number(b.dataset.v); render(); } };
+$("follow").onclick = () => { S.follow = !S.follow; render(); };
+$("fold").onclick = () => { S.fold = !S.fold; render(); };
+$("depth").oninput = render;
+$("pos").oninput = (e) => { stop(); S.progress = e.target.valueAsNumber; render(); };
+$("ruler").onclick = (e) => { const b = e.target.closest("button"); if (b) { stop(); S.progress = list().findIndex((x) => x[0] === b.dataset.d); render(); } };
+$("play").onclick = () => { if (S.playing) { stop(); render(); return; } if (S.progress >= list().length - 1) S.progress = 0; S.playing = true; render(); tick(); };
+$("scenario").onclick = (e) => {
+  const b = e.target.closest("button"); if (!b) return; stop();
+  Object.assign(S, { chain: "H", fold: false, partner: "none" });
+  if (b.dataset.v === "walk") S.progress = 300;
+  if (b.dataset.v === "var") S.progress = 110;
+  if (b.dataset.v === "fold") { S.fold = true; S.progress = 35; $("depth").value = 60; }
+  if (b.dataset.v === "partner") { S.partner = "fcrn"; S.progress = 245; }
+  if (b.dataset.v !== "fold") $("depth").value = 100;
+  press($("scenario"), b.dataset.v); render();
+};
+render();
+</script>
+</body>
+</html>

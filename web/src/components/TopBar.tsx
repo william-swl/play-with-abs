@@ -20,32 +20,35 @@ export function TopBar({
     <header className="bar">
       <h1>{t("title")}</h1>
       {children}
-      <div
-        className="seg language-switch"
-        role="group"
-        aria-label={t("language")}
-      >
-        <button
-          type="button"
-          lang="en"
-          aria-pressed={i18n.resolvedLanguage === "en"}
-          onClick={() => void i18n.changeLanguage("en")}
+      {actions}
+      {actions && <span className="bar-divider" aria-hidden="true" />}
+      <div className="prefs">
+        <div
+          className="seg language-switch"
+          role="group"
+          aria-label={t("language")}
         >
-          EN
-        </button>
-        <button
-          type="button"
-          lang="zh-CN"
-          aria-pressed={i18n.resolvedLanguage === "zh"}
-          onClick={() => void i18n.changeLanguage("zh")}
-        >
-          中文
+          <button
+            type="button"
+            lang="en"
+            aria-pressed={i18n.resolvedLanguage === "en"}
+            onClick={() => void i18n.changeLanguage("en")}
+          >
+            EN
+          </button>
+          <button
+            type="button"
+            lang="zh-CN"
+            aria-pressed={i18n.resolvedLanguage === "zh"}
+            onClick={() => void i18n.changeLanguage("zh")}
+          >
+            中文
+          </button>
+        </div>
+        <button type="button" className="btn theme-switch" onClick={toggleMode}>
+          {t(mode === "dark" ? "light" : "dark")}
         </button>
       </div>
-      <button type="button" className="btn theme-switch" onClick={toggleMode}>
-        {t(mode === "dark" ? "light" : "dark")}
-      </button>
-      {actions}
     </header>
   );
 }

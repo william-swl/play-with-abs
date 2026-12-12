@@ -67,17 +67,17 @@ test("disabling follow and resetting exit the zoom without interrupting playback
   });
 });
 
-test("selecting a domain moves to the end of that domain", () => {
+test("selecting a domain moves to the start of that domain", () => {
   const selection = reduce(play(initial), { type: "select", domain: "CL" });
   expect(selection).toMatchObject({
     chain: "L",
-    pos: chains.L.length - 1,
+    pos: 108,
     sel: "CL",
     playing: false,
     focus: { domain: "CL" },
     depth: 60,
   });
-  expect(chains.L[selection.pos].eu).toBe(214);
+  expect(chains.L[selection.pos].eu).toBe(108);
 });
 
 test("subclass, diagram, ruler, structure and playback selections share one state", () => {
@@ -92,7 +92,7 @@ test("subclass, diagram, ruler, structure and playback selections share one stat
     chain: "H",
     playing: false,
   });
-  expect(chains.H[domain.pos].eu).toBe(340);
+  expect(chains.H[domain.pos].eu).toBe(231);
   expect(reduce(domain, { type: "select", domain: "CL" })).toMatchObject({
     sub: "IgG2",
     sel: "CL",
@@ -264,13 +264,11 @@ test("fold focus stays on its domain when a matching residue is picked", () => {
     chain: "H",
     index,
     selection: "jump-residue",
-    num: "both",
   });
   expect(picked).toMatchObject({
     fold: "VH",
     pos: index,
     depth: 60,
-    num: "both",
     focus: { domain: "VH" },
   });
   expect(reduce(picked, { type: "select", domain: "CH2" }).fold).toBe("CH2");

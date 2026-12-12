@@ -68,7 +68,10 @@ test("switches all three displays and keeps the selected residue", async ({
     const display = page.getByRole("button", { name, exact: true });
     await display.click();
     await expect(display).toHaveAttribute("aria-pressed", "true");
-    await expect(residue).toHaveAttribute("aria-valuetext", "IMGT 23");
+    await expect(residue).toHaveAttribute(
+      "aria-valuetext",
+      "IMGT 23 · Kabat 22",
+    );
     if (name === "Line") await expect(trace).toBeVisible();
     else await expect(trace).toBeHidden();
     if (name === "Surface") {
@@ -82,7 +85,7 @@ test("switches all three displays and keeps the selected residue", async ({
       "↔ IMGT 104",
     );
     await expect(page.locator(".mark.is-end span")).toHaveText(["N", "C"]);
-    await expect(page.locator(".mark.is-tick").first()).toHaveText("IMGT 50");
+    await expect(page.locator(".mark.is-tick")).toHaveCount(0);
     if (name === "Surface") {
       await residue.fill("0");
       await depth.fill("15");
@@ -90,7 +93,10 @@ test("switches all three displays and keeps the selected residue", async ({
       await depth.fill("100");
       await expect(point.locator("i")).toBeVisible();
       await residue.fill("21");
-      await expect(residue).toHaveAttribute("aria-valuetext", "IMGT 23");
+      await expect(residue).toHaveAttribute(
+        "aria-valuetext",
+        "IMGT 23 · Kabat 22",
+      );
       await page.addStyleTag({
         content: ':root[data-mode="light"] { --color-3d-cursor: #fe12a7; }',
       });
@@ -154,7 +160,7 @@ test("shows human framework letters and both kinds of variable-region hints", as
   await page.route("**/igg1.cif", (route) => route.fulfill({ status: 503 }));
   await page.goto("./?chain=H&pos=22");
   const residue = page.getByRole("slider", { name: "Residue" });
-  await expect(residue).toHaveAttribute("aria-valuetext", "IMGT 23");
+  await expect(residue).toHaveAttribute("aria-valuetext", "IMGT 23 · Kabat 22");
   await expect(page.locator(".readout")).toContainText("FR reference");
   await expect(page.locator('.letters .cur[data-kind="fr"]')).toHaveText("C");
   await expect(page.locator(".tip[data-kind=fr] .motif")).toHaveText("C23");
@@ -164,7 +170,7 @@ test("shows human framework letters and both kinds of variable-region hints", as
   ).toHaveAttribute("href", /IMGTIGVLsuperfamily/);
 
   await residue.press("ArrowRight");
-  await expect(page.locator(".letters .cur")).toHaveText("•");
+  await expect(page.locator(".letters .cur")).toHaveText("");
   await expect(page.locator(".readout")).toContainText(
     "variable-region residue not shown",
   );
@@ -216,7 +222,11 @@ test("depth cuts the scene and labels, and focus restores the correct depth", as
 
   await page.getByRole("button", { name: "VH", exact: true }).click();
   await expect(depth).toHaveValue("60");
-  await expect(residue).toHaveAttribute("aria-valuetext", "IMGT 128");
+  await expect(residue).toHaveAttribute("aria-valuetext", "IMGT 1 · Kabat 1");
+  // move the cursor into the middle of VH, clear of the readout and its hints
+  await residue.fill("60");
+  await expect(depth).toHaveValue("60");
+  const middle = await residue.getAttribute("aria-valuetext");
   const cursorPosition = () =>
     trace.evaluate((canvas: HTMLCanvasElement) => {
       const ctx = canvas.getContext("2d")!;
@@ -247,7 +257,7 @@ test("depth cuts the scene and labels, and focus restores the correct depth", as
   const position = (await cursorPosition())!;
   await page.mouse.click(position.x, position.y);
   await expect(depth).toHaveValue("45");
-  await expect(residue).toHaveAttribute("aria-valuetext", "IMGT 128");
+  await expect(residue).toHaveAttribute("aria-valuetext", middle!);
 
   await page.getByRole("button", { name: "EU 409", exact: true }).click();
   await expect(depth).toHaveValue("45");
@@ -255,4 +265,39 @@ test("depth cuts the scene and labels, and focus restores the correct depth", as
   await page.getByRole("button", { name: "Reset view" }).click();
   await expect(depth).toHaveAttribute("aria-valuetext", "Full");
   await expect.poll(() => page.locator(".mark[hidden]").count()).toBe(0);
+});
+
+test("camera and playback controls keep their place across modes, with sites in one row", async ({
+  page,
+}) => {
+  await page.route("**/igg1.cif", (route) => route.fulfill({ status: 503 }));
+  await page.goto("./");
+  const reset = page.getByRole("button", { name: "Reset view" });
+  const follow = page.getByRole("button", { name: "Follow camera" });
+  const where = async () => [
+    await reset.boundingBox(),
+    await follow.boundingBox(),
+  ];
+  const before = await where();
+  await page.getByRole("button", { name: "Ig fold" }).click();
+  await expect(
+    page.getByRole("combobox", { name: "Domain", exact: true }),
+  ).toBeVisible();
+  expect(await where()).toEqual(before);
+  await page.getByRole("button", { name: "Ig fold" }).click();
+  await page
+    .getByRole("group", { name: "Binding partner" })
+    .getByRole("button", { name: "FcRn", exact: true })
+    .click();
+  expect(await where()).toEqual(before);
+  // the speed choice sits directly under Play, the site marks in a single row
+  const play = (await page
+    .getByRole("button", { name: "Play" })
+    .boundingBox())!;
+  const speed = (await page
+    .getByRole("group", { name: "Playback speed" })
+    .boundingBox())!;
+  expect(speed.y).toBeGreaterThan(play.y);
+  expect(Math.abs(speed.x - play.x)).toBeLessThan(2);
+  await expect(page.locator(".walk svg.sites")).toHaveCount(1);
 });

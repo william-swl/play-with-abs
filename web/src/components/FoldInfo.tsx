@@ -40,7 +40,7 @@ export function FoldInfo({ domain }: { domain: FoldDomain }) {
         <button
           type="button"
           className="btn"
-          aria-label={`${t("fold.disulfide")} ${readoutNumber(a, "both")}`}
+          aria-label={`${t("fold.disulfide")} ${readoutNumber(a)}`}
           onClick={() => jump(indices[0])}
         >
           {t("fold.disulfide")}{" "}
@@ -51,7 +51,7 @@ export function FoldInfo({ domain }: { domain: FoldDomain }) {
         <button
           type="button"
           className="btn"
-          aria-label={`${t("fold.tryptophan")} ${readoutNumber(w, "both")}`}
+          aria-label={`${t("fold.tryptophan")} ${readoutNumber(w)}`}
           onClick={() => jump(indices[2])}
         >
           {t("fold.tryptophan")} <b>W{position(w)}</b>

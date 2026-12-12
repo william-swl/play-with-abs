@@ -93,13 +93,17 @@ test("reuses the select and pick actions and restores the same focused result", 
   }
 });
 
-test("Kabat prefixes keep their insertion labels and open a dual-number readout", () => {
-  const [hit] = searchResidues("ＫＡＢＡＴ 100a");
-  expect(hit).toMatchObject({ chain: "H", kind: "residue", kabat: true });
-  expect(chains.H[hit.index]).toMatchObject({ imgt: "111B", kabat: "100A" });
-  expect(searchAction(hit, "IgG1")).toMatchObject({
-    type: "pick",
-    num: "both",
-    selection: "jump-residue",
-  });
+test("Kabat numbers are found with the scheme name or a chain prefix, keeping insertion labels", () => {
+  for (const query of ["ＫＡＢＡＴ 100a", "H100A", "h 100a"]) {
+    const [hit] = searchResidues(query);
+    expect(hit).toMatchObject({ chain: "H", kind: "residue" });
+    expect(chains.H[hit.index]).toMatchObject({ imgt: "111B", kabat: "100A" });
+    expect(searchAction(hit, "IgG1")).toMatchObject({
+      type: "pick",
+      selection: "jump-residue",
+    });
+  }
+  const [light] = searchResidues("L27");
+  expect(light).toMatchObject({ chain: "L", kind: "residue" });
+  expect(chains.L[light.index].kabat).toBe("27");
 });

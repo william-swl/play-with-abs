@@ -33,7 +33,6 @@ export const domains = {
 } as const;
 export type Domain = (typeof domains)[ActiveChain][number];
 export type FoldDomain = keyof typeof igg.folds;
-export type Numbering = "imgt" | "kabat" | "both";
 export type PartnerId = keyof typeof igg.partners;
 export type PartnerLandmark = { chain: "H" | "K"; eu: number };
 export interface PartnerModel {

@@ -19,14 +19,13 @@ import {
   type Domain,
   type EngineeringId,
   type FoldDomain,
-  type Numbering,
   type SearchSelection,
 } from "./data/types";
 import { compatibleEngineering, engineeringTarget } from "./logic/engineering";
 import { partnerPosition } from "./logic/partners";
 import { foldTarget, isFoldDomain } from "./logic/numbering";
 import { decodeView, type SharedView } from "./logic/url";
-import { atEnd, domainEnd, type Speed } from "./logic/walk";
+import { atEnd, domainStart, type Speed } from "./logic/walk";
 import {
   domainDepth,
   fullDepth,
@@ -55,7 +54,6 @@ export type Action =
       chain: Chain;
       index: number;
       selection?: SearchSelection;
-      num?: Numbering;
     }
   | { type: "select"; domain: Domain }
   | { type: "select"; eu: number }
@@ -67,7 +65,6 @@ export type Action =
   | { type: "partner"; partner: PartnerId | null }
   | { type: "partner-site"; eu: number }
   | { type: "fold"; domain: FoldDomain | null }
-  | { type: "numbering"; num: Numbering }
   | { type: "play" | "follow" | "reset" };
 export type WalkDispatch = Dispatch<Action>;
 
@@ -136,8 +133,6 @@ export function walkReducer(state: WalkState, action: Action): WalkState {
         focus: null,
       };
     }
-    case "numbering":
-      return { ...state, num: action.num };
     case "fold":
       if (action.domain === null) return { ...state, fold: null };
       return {
@@ -250,7 +245,6 @@ export function walkReducer(state: WalkState, action: Action): WalkState {
             pos,
             partner,
             fold,
-            num: action.num ?? state.num,
             sel:
               searchSelectionAt(action.selection ?? null, chains[chain][pos]) ??
               state.sub,
@@ -297,7 +291,7 @@ export function walkReducer(state: WalkState, action: Action): WalkState {
           fold: state.fold && isFoldDomain(sel) ? sel : null,
           sel,
           chain,
-          pos: domainEnd(chains[chain], sel),
+          pos: domainStart(chains[chain], sel),
           playing: false,
           focus: { domain: sel },
           depth: domainDepth,

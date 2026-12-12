@@ -16,6 +16,11 @@
 .depth-ctl input[type="range"] {
   width: 84px;
   margin: 0;
+  accent-color: var(--color-accent);
+  cursor: pointer;
+}
+.depth-ctl input[type="range"]:disabled {
+  cursor: not-allowed;
 }
 .depth-ctl output {
   min-width: 34px;
@@ -332,9 +337,7 @@
   color: var(--color-muted);
   font-size: var(--text-sm);
 }
-.partner-toolbar {
-  padding: 0 var(--space-md) var(--space-xs);
-}
+
 .partner-legend {
   margin-inline-start: auto;
 }
@@ -370,21 +373,32 @@
   color: var(--color-ink);
   text-shadow: none;
 }
-.viewer-notes {
+/* Camera controls keep one corner of the view in every state; notes sit below them. */
+.view-corner {
   position: absolute;
   top: var(--space-xs);
   right: var(--space-sm);
   max-width: calc(100% - 2 * var(--space-sm));
   display: grid;
   justify-items: end;
-  gap: var(--space-2xs);
+  gap: var(--space-xs);
   pointer-events: none;
 }
-.partner-status {
-  position: absolute;
-  top: var(--space-xs);
-  left: var(--space-sm);
+.camera {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-xs);
+  pointer-events: auto;
+}
+.viewer-notes {
+  display: grid;
+  justify-items: end;
+  gap: var(--space-2xs);
+}
+.partner-status {
+  display: flex;
+  pointer-events: auto;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-xs);

@@ -14,14 +14,13 @@ import {
   type Display,
   type EngineeringId,
   type FoldDomain,
-  type Numbering,
   type PartnerId,
   type Isoform,
   type Subclass,
 } from "../data/types";
 import { engineeringId, engineeringTarget } from "./engineering";
 import { partnerId, partnerPosition } from "./partners";
-import { foldTarget, isFoldDomain, numberingChoices } from "./numbering";
+import { foldTarget, isFoldDomain } from "./numbering";
 
 export interface SharedView {
   chain: ActiveChain;
@@ -33,7 +32,6 @@ export interface SharedView {
   arms: Arms;
   eng: EngineeringId | null;
   fold: FoldDomain | null;
-  num: Numbering;
   partner: PartnerId | null;
 }
 
@@ -79,8 +77,6 @@ export function decodeView(search: string): SharedView {
     eng,
     fold,
     partner,
-    num:
-      numberingChoices.find((value) => value === params.get("num")) ?? "imgt",
   };
   if (partner) {
     const savedFc = chain === "H" && found >= 0 && (list[found].eu ?? 0) >= 231;
@@ -121,8 +117,6 @@ export function encodeView(view: SharedView, search = "") {
   else params.set("fold", view.fold);
   if (view.partner === null) params.delete("partner");
   else params.set("partner", view.partner);
-  if (view.num === "imgt") params.delete("num");
-  else params.set("num", view.num);
   if (view.sel === null) params.delete("sel");
   else params.set("sel", view.sel);
   return params;

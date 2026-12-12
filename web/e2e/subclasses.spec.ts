@@ -44,7 +44,7 @@ test("keeps IgG2 schematic, chain ruler, residue cursor and card in sync", async
   ).toBeVisible();
   await expect(page.getByRole("slider", { name: "Residue" })).toHaveAttribute(
     "aria-valuetext",
-    "EU 340",
+    "EU 231",
   );
 
   const table = page.getByRole("navigation", { name: "Subclass" });

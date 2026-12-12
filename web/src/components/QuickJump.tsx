@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { chains, numberOf } from "../data/types";
+import { readoutNumber } from "../logic/numbering";
 import {
   cdrName,
   searchAction,
@@ -88,7 +89,7 @@ export function QuickJump() {
           to: residue.bond?.label,
         });
       case "residue":
-        return hit.kabat ? `Kabat ${residue.kabat}` : numberOf(residue);
+        return readoutNumber(residue);
     }
   }
 
