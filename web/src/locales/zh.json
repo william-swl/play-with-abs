@@ -458,5 +458,15 @@
       "title": "C1-set Ig 折叠",
       "body": "典型恒定域的夹层由 {{count}} 条命名 β 链构成。"
     }
+  },
+  "footer": {
+    "credits": "数据与致谢",
+    "structure": "结构",
+    "partners": "结合伙伴",
+    "sequences": "序列",
+    "renderer": "3D 渲染",
+    "refs": "文献",
+    "refsNote": "每张说明卡、每个位点和表格行都附有各自的来源链接。",
+    "code": "代码"
   }
 }

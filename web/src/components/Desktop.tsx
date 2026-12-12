@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import type { ImageSource } from "../logic/export";
 import type { Mode } from "../theme";
 import { DifferenceAlignment } from "./DifferenceAlignment";
+import { Footer } from "./Footer";
 import { ExportMenu } from "./ExportMenu";
 import { FunctionTable } from "./FunctionTable";
 import { NumberingCompare } from "./NumberingCompare";
@@ -106,6 +107,7 @@ export function Desktop({
           <FunctionTable />
         </div>
       </main>
+      <Footer />
     </div>
   );
 }

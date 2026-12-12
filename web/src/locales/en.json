@@ -458,5 +458,15 @@
       "title": "C1-set Ig fold",
       "body": "{{count}} named β strands form the canonical constant-domain sandwich."
     }
+  },
+  "footer": {
+    "credits": "Data and credits",
+    "structure": "Structure",
+    "partners": "binding partners",
+    "sequences": "Sequences",
+    "renderer": "3D rendering",
+    "refs": "Literature",
+    "refsNote": "Each card, site and table row links to its own source.",
+    "code": "Code"
   }
 }

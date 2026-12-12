@@ -37,7 +37,7 @@ Tests for mapping and windows are in `pipeline/tests/test_numbering_fold.py` and
 | C1q binding | 270, 322, 329, 331 | [Idusogie 2000](https://doi.org/10.4049/jimmunol.164.8.4178) |
 | N297 glycosylation | 297 | [Vidarsson 2014](https://pmc.ncbi.nlm.nih.gov/articles/PMC4202688/) |
 
-These are **representative sites, not complete contact interfaces**. Verification status: full-text pages for Shields 2001 and Idusogie 2000 could not be opened during curation; positions were cross-checked from abstracts and secondary citations and have not yet been verified line-by-line against the original papers. Positions are annotated for IgG1; relative binding across subclasses is shown in the site's function comparison table.
+These are **representative sites, not complete contact interfaces**. Verification status (checked 2026-12-12): the full texts of both papers are subscription-only and could not be read. The [Idusogie 2000 abstract](https://pubmed.ncbi.nlm.nih.gov/10754313/) names D270, K322, P329 and P331 as the alanine substitutions that significantly reduced C1q binding and complement activation, and reports that E318 and K320 had little or no effect; this matches the C1q set above. The Shields 2001 abstract names no individual residues, so the FcRn and Fcγ receptor positions rest on secondary citations (253/310/435 in PMC9568614) and have not been checked line-by-line against its tables. Per-residue magnitudes from either paper are not used on the site. Positions are annotated for IgG1; relative binding across subclasses is shown in the site's function comparison table.
 
 ## Disulfide Bonds
 

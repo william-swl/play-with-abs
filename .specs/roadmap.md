@@ -269,12 +269,12 @@ GitHub Actions 在 push 和 PR 上运行 lint、类型检查、测试和构建�
 
 ### M5 打磨与发布（规模：M）
 
-- [ ] 状态复查：验证结构加载失败后的“重新加载”和空选中状态。
-- [ ] 可访问性：键盘可达所有控件（示意图部件 Enter/Space 选中、方向键旋转 3D）、焦点可见、`aria-pressed` / `aria-live` 与原型一致；切换语言后排版不破（逐区检查中英文长度差）。
-- [ ] 页脚注明数据来源与许可：PDB 1HZH（CC0）、UniProt（CC BY 4.0）、Mol*（按其要求引用 Sehnal 2021）。
-- [ ] 来源核对：Shields 2001、Idusogie 2000 对照原文核对位点，结果写回 `docs/features.md` 的“核对状态”。
-- [ ] 浏览器验证：桌面 Chrome、Firefox、Safari 最新版，宽 1024 / 1440 / 1920。
-- [ ] 性能：2D 首屏不等待 Mol* 加载；记录 Mol* 代码块和 `igg1.cif` 的实际传输体积写入本文件。
+- [x] 状态复查：e2e 验证结构加载失败后“重新加载”确实恢复 3D，首屏为空选中说明卡。
+- [x] 可访问性：`e2e/a11y.spec.ts` 用 axe-core 扫描中英 × 浅深四种组合（WCAG 2.1 A/AA 零违规），逐个 Tab 走完全部控件并检查焦点指示，验证示意图 Enter/Space 选中和 3D 方向键旋转。修正差异位点按钮的可访问名称。中英文在 1024 / 1440 / 1920 下无裁切、无横向滚动。
+- [x] 页脚注明数据来源与许可：PDB 1HZH 及三个结合伙伴（CC0）、UniProt（CC BY 4.0）、Mol*（Sehnal 2021），代码 MIT、仓库链接和版本号；原型见 [页脚原型](prototype/footer.html)。
+- [x] 来源核对（2026-12-12）：两篇全文均需订阅、未能读到。Idusogie 2000 摘要明确给出 D270、K322、P329、P331，与站内 C1q 位点一致；Shields 2001 摘要未列残基，FcRn 与 Fcγ 受体位点仍依据二次引用，已如实写入 `docs/features.md`。
+- [x] 浏览器验证：Playwright 的 Chromium、Firefox、WebKit 引擎在 1024 / 1440 / 1920 下跑完整 e2e 与排版扫描。WebKit 仅 Tab 顺序用例不适用，因为 Safari 默认 Tab 只聚焦表单控件。
+- [x] 性能：e2e 扣住 Mol* 代码块时，示意图、标尺、差异位点和分享链接照常可用。GitHub Pages 实测传输体积：Mol* 代码块 0.85 MB（gzip，原始 3.06 MB），主入口 0.12 MB（gzip），`igg1.cif` 0.69 MB（Pages 对 .cif 不压缩，gzip 后可为 0.20 MB），伙伴坐标按需加载 0.15–0.30 MB。
 - [ ] **验收**：§1 完成定义的四条全部满足；打 `v1.0.0` 标签。
 
 ### v2 教学与科普增强
@@ -324,13 +324,15 @@ M6–M10 按序推进，每个里程碑单独开分支和 PR。先确认对应�
 | Mol* 体积大，拖慢首屏 | 只按需导入用到的 Mol* 模块（原型已如此）；动态 import 拆成独立代码块，2D 先可用 |
 | 原型的命令式渲染迁到 React 后行为细节走样（焦点保持、播放节奏、拉近时机） | 迁移前把 `act()`、`step()`、`play()` 的规则逐条写成 reducer / `walk` 测试，再实现 |
 | 拉近动画与 React 重渲染打架 | Mol* 相机只由 `Viewer3D` 内部的 effect 驱动，状态里只存“目标结构域”，不存相机参数 |
-| 科学内容有错 | 每条附来源；发现错误按“修 bug 先写复现用例”处理；M5 核对两篇未读原文的文献 |
+| 科学内容有错 | 每条附来源；发现错误按“修 bug 先写复现用例”处理；Shields 2001 全文需订阅，FcRn / Fcγ 受体位点待取得全文后逐表核对 |
 | GitHub Pages 子路径导致资源 404 | Vite `base` 设为 `/play-with-abs/`；e2e 用同一 `base` 跑 `vite preview` |
 | `.specs/` 是隐藏目录 | Finder 默认不显示；Hallmark 的 `sloplint` 从仓库根目录扫描时跳过点开头的目录，检查原型时直接给出 `.specs/prototype/`；Vite 默认的 `server.fs.deny` 不拦截隐藏目录，`web` 引用 `tokens.css` 不受影响 |
 
 ## 8. 待确认与已确认
 
-待推进：M5 打磨与发布。
+待推进：界面整理（`.specs/plans/ui-tidy.md`）完成后，将 M5 分支 `m5-polish-release` 变基其上，合并、线上复验，打 `v1.0.0` 并发布 GitHub Release。
+
+已确认（2026-12-12）：M5 页脚原型；页脚含代码 MIT 与仓库链接；版本号 `v1.0.0`，同时创建 GitHub Release。
 
 已确认（2026-12-10）：M6 原型，先推进 M6–M10，再处理 M5 发版。
 
