@@ -11,7 +11,7 @@ export function EngineeringBar() {
     dispatch,
   } = useWalk();
   const label = useId();
-  const [open, setOpen] = useState(eng !== null);
+  const [open, setOpen] = useState(true);
   return (
     <details
       className="engineering"

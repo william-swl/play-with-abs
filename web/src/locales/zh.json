@@ -32,6 +32,10 @@
   "displayChoice": "显示模式",
   "residue": "残基",
   "residueCount": "第 {{n}} / {{total}} 个残基",
+  "residueStep": "残基步进",
+  "prevResidue": "上一个残基",
+  "nextResidue": "下一个残基",
+  "sequenceStrip": "序列条",
   "sourceName": "来源 {{name}}",
   "separator": "，",
   "hint": {
@@ -57,7 +61,7 @@
     },
     "glycan": {
       "title": "N297 糖基化位点",
-      "body": "此处糖链是结合 Fcγ 受体所必需。"
+      "body": "Fcγ 受体和 C1q 的结合需要此处糖链；FcRn 结合与半衰期不依赖它。"
     },
     "diff": "本亚型此处不同",
     "absent": "无此残基",
@@ -138,7 +142,7 @@
   },
   "hingeAa": "铰链",
   "bonds": "H–H 键",
-  "viewNote": "结构为人 IgG1（1HZH）。可变区并列显示 IMGT 和 Kabat 编号，恒定区用 EU 编号。卡通模式中粉色细棍是 N297 糖链。拖动旋转，也可用方向键。",
+  "viewNote": "结构为人 IgG1（1HZH）。可变区并列显示 IMGT 和 Kabat 编号，恒定区用 EU 编号。1HZH 的 CDR-H3 长达 18 个残基、两条 Fab 臂姿态极不对称，因此其臂部姿态不代表常规人源 IgG1。卡通模式中粉色细棍是 N297 糖链。拖动旋转，也可用方向键。",
   "emptyCard": "点选一个结构域、一条键或一列位点查看说明。",
   "background": "背景",
   "sourceLabel": "来源：",
@@ -200,8 +204,8 @@
     },
     "glycan": {
       "name": "N297 糖链",
-      "body": "EU N297 的 N-连接糖基化有助于维持 Fc 与 Fcγ 受体结合的表面构象。",
-      "more": "正常结合 Fc 受体需要它。"
+      "body": "EU N297 的 N-连接糖基化有助于维持 Fc 与 Fcγ 受体及 C1q 结合的表面构象。",
+      "more": "去除糖链会大幅削弱 Fcγ 受体与 C1q 结合；FcRn 结合与半衰期基本不变。"
     },
     "ssHL": {
       "name": "重轻链二硫键",
@@ -250,15 +254,18 @@
     "placeholder": "查找位点、结构域、CDR、IMGT 或 Kabat 编号…",
     "groups": {
       "suggested": "推荐",
+      "engineering": "工程改造预设",
+      "partners": "结合伙伴",
       "sites": "功能位点",
       "regions": "结构域与 CDR",
       "bonds": "二硫键",
       "residues": "残基"
     },
-    "empty": "未找到匹配位点。试试 N297、IMGT 104、H100A 或 FcRn。",
+    "empty": "未找到匹配位点。试试 N297、IMGT 104、H100A、FcRn 或 LALA。",
     "count_one": "{{count}} 个结果",
     "count_other": "{{count}} 个结果",
     "context": "{{chain}} · {{position}}",
+    "partnerContext": "3D 复合物",
     "bondName": "{{from}} ↔ {{to}}",
     "residueBody": "IgG1 结构中 {{chain}} 链的 {{domain}} 位点。",
     "site": {
@@ -349,7 +356,7 @@
       "lala": {
         "label": "LALA",
         "title": "降低 Fc 效应受体结合",
-        "body": "L234A 和 L235A 减弱下铰链与 Fcγ 受体的相互作用，残余活性随受体与实验条件变化。",
+        "body": "L234A 和 L235A 减弱下铰链与 Fcγ 受体的相互作用，所引实验中未检出 C1q 结合；残余 FcγR 活性随受体与实验条件变化。",
         "caseNote": "Prolgolimab（Forteca）是采用 LALA 的 IgG1 实例。"
       },
       "lala-pg": {
@@ -373,7 +380,7 @@
       "afucosylation": {
         "label": "去岩藻糖基化",
         "title": "去除 N297 糖链核心岩藻糖",
-        "body": "去除 N297 糖链的核心岩藻糖可增强 FcγRIIIa 结合，并提高 ADCC 活性。",
+        "body": "去除 N297 糖链的核心岩藻糖可增强 FcγRIIIa 结合，并提高 ADCC 活性：此时 Fc 糖链可以与受体的 Asn162 糖链直接接触，而核心岩藻糖会挡住这一接触。",
         "caseNote": "奥妥珠单抗采用低核心岩藻糖含量的糖型。"
       }
     }
@@ -421,20 +428,20 @@
     "error": "伙伴加载失败。仍可查看抗体。",
     "fcrn": {
       "name": "FcRn",
-      "body": "FcRn 位于 CH2–CH3 交界。此处展示 Fc-YTE 复合物中的一份 FcRn 异二聚体。",
-      "limit": "来源结构还含白蛋白。叠加显示 FcRn 与 β2-微球蛋白。",
+      "body": "FcRn 位于 CH2–CH3 交界。天然 Fc 同源二聚体可对称结合 2 分子 FcRn（2:1）；此处展示 Fc-YTE 复合物中的一份 FcRn 异二聚体。",
+      "limit": "pH 依赖性来自 H310 与 H435，它们在内体 pH 约 6.0 时质子化。来源结构还含白蛋白，叠加显示 FcRn 与 β2-微球蛋白。",
       "contactsNote": "按 4N0U 的蛋白原子间距 ≤4.5 Å 筛选，EU 编号映射至 1HZH 链。"
     },
     "fcgr3a": {
       "name": "FcγRIIIa",
-      "body": "FcγRIIIa 跨越无核心岩藻糖 IgG1 Fc 参考结构的下铰链与 CH2 表面。",
-      "limit": "来源结构解析了糖链。叠加显示受体蛋白。",
+      "body": "FcγRIIIa 跨越无核心岩藻糖 IgG1 Fc 参考结构的下铰链与 CH2 表面，并以 1:1 的非对称方式同时结合两条重链。",
+      "limit": "叠加显示受体蛋白及其 Asn162 糖链。去掉核心岩藻糖后，Fc N297 糖链与受体糖链可以直接相互作用。",
       "contactsNote": "按 3SGJ 的蛋白原子间距 ≤4.5 Å 筛选，计算排除糖链原子。"
     },
     "c1q": {
       "name": "C1q",
-      "body": "C1q 球状头部贴近 CH2。来源结构是根据冷冻电镜密度拟合的模型。",
-      "limit": "模型用于查看球状头部的位置。侧链接触和补体活化需要各自的证据。",
+      "body": "C1q 球状头部贴近 CH2。来源结构是 IgG1 六聚体；单个游离 IgG 对 C1q 的亲和力很低，经典途径依赖抗原表面形成的 Fc 六聚体。",
+      "limit": "模型只显示一个头部在一个 Fc 上的位置。六聚体化涉及 E345、E430、S440 等 Fc–Fc 界面；侧链接触和补体活化需要各自的证据。",
       "contactsNote": "按 6FCZ 拟合模型的蛋白原子间距 ≤4.5 Å 筛选。D270 作为功能参考位点单独标出。"
     }
   },

@@ -32,6 +32,10 @@
   "displayChoice": "Display mode",
   "residue": "Residue",
   "residueCount": "residue {{n}} of {{total}}",
+  "residueStep": "Residue stepping",
+  "prevResidue": "Previous residue",
+  "nextResidue": "Next residue",
+  "sequenceStrip": "Sequence strip",
   "sourceName": "Source {{name}}",
   "separator": ", ",
   "hint": {
@@ -57,7 +61,7 @@
     },
     "glycan": {
       "title": "N297 glycosylation",
-      "body": "The sugar here is needed for Fcγ receptor binding."
+      "body": "Fcγ receptor and C1q binding need this sugar; FcRn binding and half-life do not."
     },
     "diff": "Differs in this subclass",
     "absent": "no residue",
@@ -138,7 +142,7 @@
   },
   "hingeAa": "hinge",
   "bonds": "H–H bonds",
-  "viewNote": "Structure: human IgG1 (1HZH). Variable domains show IMGT and Kabat numbers side by side, constant domains EU. Cartoon view shows the N297 glycan as pink sticks. Drag to rotate; arrow keys also work.",
+  "viewNote": "Structure: human IgG1 (1HZH). Variable domains show IMGT and Kabat numbers side by side, constant domains EU. 1HZH has an unusually long 18-residue CDR-H3 and strongly asymmetric Fab arms, so its arm pose is not typical of human IgG1. Cartoon view shows the N297 glycan as pink sticks. Drag to rotate; arrow keys also work.",
   "emptyCard": "Pick a domain, a bond or a column to read about it.",
   "background": "Background",
   "sourceLabel": "Source:",
@@ -200,8 +204,8 @@
     },
     "glycan": {
       "name": "N297 glycan",
-      "body": "N-linked glycosylation at EU N297 helps maintain the Fc surface that engages Fcγ receptors.",
-      "more": "It is needed for normal Fc receptor binding."
+      "body": "N-linked glycosylation at EU N297 helps maintain the Fc surface that engages Fcγ receptors and C1q.",
+      "more": "Removing the glycan strongly reduces Fcγ receptor and C1q binding; FcRn binding and half-life are largely unchanged."
     },
     "ssHL": {
       "name": "Heavy to light bond",
@@ -250,15 +254,18 @@
     "placeholder": "Jump to a site, domain, CDR, IMGT or Kabat number…",
     "groups": {
       "suggested": "Suggested",
+      "engineering": "Engineering presets",
+      "partners": "Binding partners",
       "sites": "Functional sites",
       "regions": "Domains and CDRs",
       "bonds": "Disulfide bonds",
       "residues": "Residues"
     },
-    "empty": "No matching sites. Try N297, IMGT 104, H100A, or FcRn.",
+    "empty": "No matching sites. Try N297, IMGT 104, H100A, FcRn or LALA.",
     "count_one": "{{count}} result",
     "count_other": "{{count}} results",
     "context": "{{chain}} · {{position}}",
+    "partnerContext": "3D complex",
     "bondName": "{{from}} ↔ {{to}}",
     "residueBody": "{{domain}}, chain {{chain}} in the IgG1 structure.",
     "site": {
@@ -349,7 +356,7 @@
       "lala": {
         "label": "LALA",
         "title": "Reduced Fc effector binding",
-        "body": "L234A and L235A attenuate Fcγ receptor interactions at the lower hinge. Residual activity depends on the receptor and assay.",
+        "body": "L234A and L235A attenuate Fcγ receptor interactions at the lower hinge, and C1q binding was undetectable in the cited assay. Residual FcγR activity depends on the receptor and assay.",
         "caseNote": "Prolgolimab (Forteca) is an IgG1 example carrying LALA."
       },
       "lala-pg": {
@@ -373,7 +380,7 @@
       "afucosylation": {
         "label": "Afucosylation",
         "title": "N297 core fucose removal",
-        "body": "Removing core fucose from the N297 glycan strengthens FcγRIIIa binding and can enhance ADCC.",
+        "body": "Removing core fucose from the N297 glycan strengthens FcγRIIIa binding and can enhance ADCC: the Fc glycan can then touch the receptor Asn162 glycan, which the fucose would block.",
         "caseNote": "Obinutuzumab (Gazyva) is produced with a reduced core fucose content."
       }
     }
@@ -421,20 +428,20 @@
     "error": "Partner could not load. The antibody is still available.",
     "fcrn": {
       "name": "FcRn",
-      "body": "FcRn sits at the CH2–CH3 junction. The overlay shows one FcRn heterodimer from the Fc-YTE complex.",
-      "limit": "The source also contains albumin. The overlay shows FcRn and β2-microglobulin.",
+      "body": "FcRn sits at the CH2–CH3 junction. A native Fc homodimer can bind two FcRn molecules symmetrically (2:1); the overlay shows one FcRn heterodimer from the Fc-YTE complex.",
+      "limit": "The pH dependence comes from H310 and H435, which are protonated in the endosome at about pH 6.0. The source also contains albumin; the overlay shows FcRn and β2-microglobulin.",
       "contactsNote": "Protein atoms within 4.5 Å in 4N0U. EU numbers are mapped to 1HZH chains."
     },
     "fcgr3a": {
       "name": "FcγRIIIa",
-      "body": "FcγRIIIa spans the lower hinge and CH2 surface of a core-afucosylated IgG1 Fc reference.",
-      "limit": "The source resolves glycans. This overlay shows the receptor protein.",
+      "body": "FcγRIIIa spans the lower hinge and CH2 surface of a core-afucosylated IgG1 Fc reference, and binds the two heavy chains asymmetrically (1:1).",
+      "limit": "The overlay shows the receptor protein and its Asn162 glycan. Without the core fucose, the Fc N297 glycan and the receptor glycan can interact directly.",
       "contactsNote": "Protein atoms within 4.5 Å in 3SGJ. The measurements exclude glycan atoms."
     },
     "c1q": {
       "name": "C1q",
-      "body": "The C1q globular head sits against CH2. The source model was fitted to cryo-EM density.",
-      "limit": "The model shows the position of the head. Fine side-chain contacts and complement activation require separate evidence.",
+      "body": "The C1q globular head sits against CH2. The source structure is an IgG1 hexamer, and a single free IgG binds C1q only weakly; the classical pathway needs an Fc hexamer on the antigen surface.",
+      "limit": "The model shows the position of one head on one Fc. Hexamerization involves Fc–Fc contacts such as E345, E430 and S440, and fine side-chain contacts and complement activation require separate evidence.",
       "contactsNote": "Protein atoms within 4.5 Å in the fitted 6FCZ model. D270 is a functional landmark outside this contact set."
     }
   },

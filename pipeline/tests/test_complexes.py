@@ -48,7 +48,7 @@ def test_reference_landmarks_follow_resolved_coordinates(partners):
     ("key", "expected_chains", "first_ca"),
     [
         ("fcrn", [("A1", 264), ("B1", 99)], (-4.437, -49.793, -60.920)),
-        ("fcgr3a", [("C", 169)], (13.719, 30.709, 16.598)),
+        ("fcgr3a", [("C", 169), ("F", 5)], (13.719, 30.709, 16.598)),
         ("c1q", [("A", 133), ("B", 132), ("C", 129)], (60.554, -13.194, -33.234)),
     ],
 )
@@ -58,6 +58,18 @@ def test_generated_partner_files(key, expected_chains, first_ca):
     assert len(gzip.compress(path.read_bytes(), mtime=0)) <= 150_000
     model = gemmi.read_structure(str(path))[0]
     assert [(chain.name, len(chain)) for chain in model] == expected_chains
-    assert all(len(chain.get_polymer()) == len(chain) for chain in model)
+    protein = (chain for chain in model if chain.name not in REFERENCES[key].glycans)
+    assert all(len(chain.get_polymer()) == len(chain) for chain in protein)
     observed = model[0][0].find_atom("CA", "*").pos
     assert tuple(observed) == pytest.approx(first_ca, abs=0.001)
+
+
+def test_receptor_glycan_is_exported_for_display_only(partners):
+    """3SGJ chain F is the FcγRIIIa Asn162 glycan; it never enters the contact list."""
+    assert [item["chain"] for item in partners["fcgr3a"]["sugars"]] == ["F"]
+    sugar = partners["fcgr3a"]["sugars"][0]
+    assert sugar["site"] == "N162"
+    assert len(sugar["at"]) == 3
+    assert partners["fcrn"].get("sugars") is None
+    assert partners["c1q"].get("sugars") is None
+    assert all(site["eu"] != 162 for site in partners["fcgr3a"]["contacts"])

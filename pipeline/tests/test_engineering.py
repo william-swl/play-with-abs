@@ -25,6 +25,7 @@ def test_exported_presets_use_reference_residues_and_curated_effects():
     assert data["hinge"]["IgG4"].endswith("CPSCP")
     assert next(r["aa"] for r in data["chains"]["H"] if r.get("eu") == 228) == "P"
     assert presets["s228p"]["effects"] == {}
+    assert presets["lala"]["effects"]["c1q"] == "down"
     assert presets["lala-pg"]["effects"]["c1q"] == "down"
     assert presets["lala-pg"]["effects"]["fcrn"] == "similar"
     for key in ("yte", "ls"):

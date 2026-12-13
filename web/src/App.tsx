@@ -1,7 +1,6 @@
 import { useState, useSyncExternalStore } from "react";
 import { Desktop } from "./components/Desktop";
 import { NarrowNotice } from "./components/NarrowNotice";
-import { TopBar } from "./components/TopBar";
 import { WalkProvider } from "./WalkProvider";
 import { setTheme, type Mode } from "./theme";
 
@@ -25,18 +24,16 @@ export function App({ initialMode }: { initialMode: Mode }) {
     setMode(next);
   }
 
-  if (narrow) {
-    return (
-      <>
-        <TopBar mode={mode} toggleMode={toggleMode} />
-        <NarrowNotice />
-      </>
-    );
-  }
-
+  // The desktop app stays mounted under the notice, so widening the window again
+  // restores the 3D scene, cursor and overlays instead of starting over.
   return (
-    <WalkProvider>
-      <Desktop mode={mode} toggleMode={toggleMode} />
-    </WalkProvider>
+    <>
+      <div inert={narrow}>
+        <WalkProvider>
+          <Desktop mode={mode} toggleMode={toggleMode} />
+        </WalkProvider>
+      </div>
+      {narrow && <NarrowNotice />}
+    </>
   );
 }

@@ -46,6 +46,31 @@ test("IgG2 A/B and B replace one or two direct arms and upper H–H connections"
   }
 });
 
+test("both arms of isoform B use the same hinge rows and mirror each other", () => {
+  const image = diagram("IgG2", "B", "own");
+  const arms = image.groups.map((group) =>
+    group.parts
+      .filter((part) => part.id === "ssB")
+      .flatMap((part) => part.shapes)
+      .filter((shape): shape is Bond => shape.type === "bond"),
+  );
+  const [left, right] = arms;
+  // Each arm: light chain to its own chain at the first row, CH1 to the other chain at the second.
+  expect(left.map(({ to }) => to)).toEqual([
+    [160, image.cysteineRows[1]],
+    [140, image.cysteineRows[0]],
+  ]);
+  expect(right.map(({ to }) => to)).toEqual([
+    [140, image.cysteineRows[1]],
+    [160, image.cysteineRows[0]],
+  ]);
+  // Every upper-hinge cysteine is used exactly once across the two arms.
+  const used = [...left, ...right].map(({ to }) => to[1]).sort();
+  expect(used).toEqual(
+    [image.cysteineRows[0], image.cysteineRows[1]].flatMap((row) => [row, row]),
+  );
+});
+
 test("IgG4 separates the halves and shows one intrachain loop per half", () => {
   const half = diagram("IgG4", "A", "half");
   expect(half.groups.map((group) => group.offset)).toEqual([-20, 20]);

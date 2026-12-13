@@ -27,7 +27,7 @@ v1 完成须同时满足：
 
 - 纯静态网站，部署到 GitHub Pages，无后端。
 - 用户可见文案中英双语，默认英文，可切换中文并持久化；缺失 key 由测试检出。
-- 只支持桌面浏览器，最小宽度 1024px，布局按 1024–1920px 设计；低于 1024px 只显示“请在更宽的窗口中打开”的提示。**这是对 AGENTS.md“适配窄屏”底线的明确例外。**
+- 只支持桌面浏览器，最小宽度 1024px，布局按 1024–1920px 设计；低于 1024px 时全屏提示覆盖在仍然挂载的桌面应用之上（底层设为 `inert`），把窗口拉宽后 3D 场景与浏览进度原样恢复。**这是对 AGENTS.md“适配窄屏”底线的明确例外。**
 - 视觉以 `.specs/prototype/` 中的原型为唯一依据。原型由 Claude 用静态 HTML 绘制，覆盖选中/空/加载/出错状态、浅色/深色、中英文；确认后提取配色、字体、间距为 design tokens。正文对比度达 WCAG AA。
 
 ### 2.2 页面与交互
@@ -185,6 +185,13 @@ data/ref/fc_functions.json (新增)
 | Kabat 编号、CDR 边界与 Ig 折叠拓扑 | `features.md`·编号对照与 Ig 折叠 | `test_numbering_fold.py`、`numbering.test.ts`、`search.test.ts`、`color.test.ts`、`url.test.ts`、`numbering-fold.spec.ts` | 已有 |
 | 参考复合物选型、RMSD、界面接触及按需加载 | `complexes.md` | `test_complexes.py`、`state.test.ts`、`url.test.ts`、`partners.spec.ts` | 已有 |
 | 演示布局、PNG 合成与独立 SVG 序列化 | `features.md`·演示与导出 | `export.test.ts`、`export.spec.ts` | 已有 |
+| 受体 Asn162 糖链的导出与显示 | `complexes.md`·3SGJ 的受体糖链 | `test_complexes.py::test_receptor_glycan_is_exported_for_display_only`、`partners.spec.ts` | 已有 |
+| 工程位点与伙伴位点在 H/K 双链上的对应 | `engineering.md`、`complexes.md` | `state.test.ts`、`engineering.spec.ts`、`partners.spec.ts` | 已有 |
+| LALA 的 C1q 方向 | `engineering.md` | `test_engineering.py` | 已有 |
+| IgG2-B 对称画法 | `features.md`·IgG2 二硫键异构体 | `diagram.test.ts` | 已有 |
+| 游标默认值、步进、可点序列条与焦点保持 | `features.md`·行进提示与匀速播放 | `state.test.ts`、`url.test.ts`、`walk.spec.ts` | 已有 |
+| 预设与伙伴的检索 | `features.md`·快速跳转 | `search.test.ts` | 已有 |
+| 窄屏覆盖与状态保留 | 本文件 §2.1 | `smoke.spec.ts` | 已有 |
 
 表中文档均在 `docs/`（英文）与 `docs/zh/`（中文）双语同步维护。
 
@@ -331,6 +338,11 @@ M6–M10 按序推进，每个里程碑单独开分支和 PR。先确认对应�
 ## 8. 待确认与已确认
 
 待推进：`m5-polish-release`（M5 + 界面整理）提 PR，CI 全绿后合并、线上复验，打 `v1.0.0` 并发布 GitHub Release。
+
+已完成（2026-12-13）：科学修正与交互修正，原型见 [修正原型](prototype/review-fixes.html)。
+
+- 科学：工程位点在 H/K 双链同步高亮，伙伴参考位点保留管线记录的链；FcγRIIIa 叠加受体 Asn162 糖链（接触列表仍只算蛋白原子）；IgG2-B 画成左右对称；LALA 补标 C1q；N297 糖链、C1q 六聚体前提、FcRn 2:1 与 H310/H435、1HZH 超长 CDR-H3 的表述改准。
+- 交互：说明卡在开启预设时始终两张卡、只换顺序；重置视角、切换表面、拖出结构域、切链和空闲时切换镜头跟随都不再静默重置；点 K/M 后拖滑块不再瞬移；卡通模式可点糖链；游标默认在 N 端，播放条增加残基步进与可点序列条；差异位点点击也滚回顶部；快速跳转可搜到工程预设与结合伙伴；预设栏默认展开；窄屏改为覆盖提示并保留应用状态。
 
 已完成（2026-12-12）：界面整理在 `m5-polish-release` 上完成。结构域跳到域起点，晕染前沿与游标同步，可变区固定并列 IMGT · Kabat（删除 `num` 分享参数），搜索支持带链前缀的 Kabat，去掉 50 倍数刻度、卡通/表面轮廓描边和独立 N→C 图例，位点合为一行，控件按语义重新分组。
 

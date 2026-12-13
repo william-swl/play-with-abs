@@ -1,0 +1,508 @@
+<!doctype html>
+<html lang="en" data-mode="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Science and interaction fixes</title>
+<link rel="stylesheet" href="app.css">
+<style>
+  main { max-width: 1440px; margin-inline: auto; padding: var(--space-lg) var(--space-lg) var(--space-2xl); display: grid; gap: var(--space-xl); }
+  section { display: grid; gap: var(--space-sm); }
+  section > header { display: grid; gap: var(--space-2xs); }
+  section h2 { font-size: var(--text-section); }
+  .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-md); align-items: start; }
+  .triple { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-md); align-items: start; }
+  .frame { border: var(--rule-hair) solid var(--color-rule); border-radius: var(--radius-card); background: var(--color-paper-2); padding: var(--space-sm); display: grid; gap: var(--space-xs); }
+  .frame figcaption { font-size: var(--text-xs); color: var(--color-muted); }
+  .frame svg { width: 100%; height: auto; }
+  .state { font-size: var(--text-xs); color: var(--color-muted); font-family: var(--font-outlier); }
+
+  /* walk bar: residue stepping and a clickable sequence strip */
+  .playback { display: grid; gap: var(--space-xs); align-content: start; }
+  .playback .seg button { flex: 1; }
+  .seg.speed button { min-height: 28px; padding-inline: var(--space-xs); font-family: var(--font-outlier); font-size: var(--text-xs); }
+  .site-key { display: flex; flex-wrap: wrap; gap: var(--space-2xs) var(--space-sm); font-size: var(--text-xs); color: var(--color-muted); white-space: nowrap; }
+  .site-key span::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-inline-end: var(--space-2xs); border-radius: 2px; background: var(--tick); vertical-align: -1px; }
+  .seg.step button { min-height: 28px; min-width: 34px; padding-inline: var(--space-xs); font-family: var(--font-outlier); }
+  .letters button { flex: 0 0 18px; padding: 0; border: 0; background: none; font: inherit; text-align: center; color: var(--color-muted); cursor: pointer; border-radius: var(--radius-pill); min-height: 24px; }
+  .letters button:not([data-kind=""]) { box-shadow: inset 0 -3px 0 var(--tick); }
+  .letters button:hover { background: var(--color-paper-3); color: var(--color-ink); }
+  .letters button:active { background: var(--color-rule); }
+  .letters button.cur { background: var(--color-accent-soft); color: var(--color-ink); }
+  .letters button:focus-visible { outline-offset: -2px; }
+
+  /* quick jump: two new groups */
+  .jump-panel { display: grid; gap: var(--space-xs); padding: var(--space-sm); }
+  .jump-group { display: grid; gap: 2px; }
+  .jump-label { font-size: var(--text-xs); color: var(--color-muted); padding-inline: var(--space-xs); }
+  .jump-option { display: flex; justify-content: space-between; gap: var(--space-sm); padding: var(--space-2xs) var(--space-xs); border-radius: var(--radius-pill); font-size: var(--text-sm); color: var(--color-ink); cursor: pointer; }
+  .jump-option small { color: var(--color-muted); font-size: var(--text-xs); }
+  .jump-option[aria-selected="true"] { background: var(--color-accent-soft); }
+  .jump-field { display: flex; align-items: center; gap: var(--space-xs); padding: 0 var(--space-sm); min-height: 32px; border: var(--rule-hair) solid var(--color-rule-2); border-radius: var(--radius-pill); background: var(--color-paper-2); font-size: var(--text-sm); color: var(--color-ink-2); }
+
+  /* narrow viewport: the app stays mounted underneath an inert overlay */
+  .narrow-overlay { position: fixed; inset: 0; z-index: var(--z-modal); display: grid; place-items: center; background: var(--color-paper); padding: var(--space-xl) var(--space-md); text-align: center; }
+  .narrow-overlay p { font-size: var(--text-lead); color: var(--color-ink); max-width: 40ch; }
+  .narrow-overlay span { color: var(--color-muted); }
+  .narrow-frame { position: relative; height: 220px; overflow: hidden; }
+  .narrow-frame .ghost { position: absolute; inset: 0; display: grid; grid-template-columns: 80px 1fr 90px; gap: var(--space-2xs); padding: var(--space-2xs); opacity: 0.35; }
+  .narrow-frame .ghost div { background: var(--color-paper-3); border-radius: var(--radius-pill); }
+  .narrow-frame .notice { position: absolute; inset: 0; display: grid; place-items: center; background: var(--color-paper); text-align: center; font-size: var(--text-sm); color: var(--color-ink); padding: var(--space-sm); }
+  .narrow-frame .notice span { color: var(--color-muted); }
+
+  /* receptor glycan in the partner view */
+  .sugar-schematic .fc { fill: var(--color-heavy); stroke: var(--color-rule-2); }
+  .sugar-schematic .receptor { fill: color-mix(in oklab, var(--color-fcrn) 55%, var(--color-paper-2)); stroke: var(--color-rule-2); }
+  .sugar-schematic .sugar { stroke: var(--color-3d-sugar); stroke-width: 5; stroke-linecap: round; fill: none; }
+  .sugar-schematic .fucose { stroke: var(--color-3d-sugar); stroke-width: 5; stroke-linecap: round; stroke-dasharray: 1 7; }
+  .sugar-schematic text { fill: var(--color-ink-2); font-family: var(--font-outlier); font-size: 11px; }
+  .sugar-schematic .mark-label { fill: var(--color-ink); }
+  .legend-row { display: flex; flex-wrap: wrap; gap: var(--space-xs) var(--space-md); font-size: var(--text-xs); color: var(--color-muted); }
+  .legend-row span { display: inline-flex; align-items: center; gap: var(--space-2xs); }
+  .legend-row i { width: 18px; height: 5px; border-radius: var(--radius-pill); background: var(--color-3d-sugar); }
+  .legend-row .partner-key i { background: var(--color-fcrn); }
+</style>
+</head>
+<body>
+<header class="bar">
+  <h1 data-text="title">Science and interaction fixes</h1>
+  <div class="seg" role="group" aria-label="Language">
+    <button type="button" data-lang="en" lang="en" aria-pressed="true">EN</button>
+    <button type="button" data-lang="zh" lang="zh-CN" aria-pressed="false">中文</button>
+  </div>
+  <button type="button" class="btn" id="theme" data-text="light">Light</button>
+  <button type="button" class="btn" id="narrow-preview" aria-pressed="false" data-text="narrowPreview">Narrow overlay</button>
+</header>
+
+<main id="page">
+  <section aria-labelledby="s1">
+    <header>
+      <h2 id="s1" data-text="s1Title">1 · IgG2 disulfide isoforms drawn symmetrically</h2>
+      <p class="hint" data-text="s1Note">Isoform B links both Fab arms to the upper hinge, so both arms use the same two hinge rows and each CH1 stays on its own side. Only the core hinge keeps inter-heavy bonds (2 left in B, 3 in A/B).</p>
+    </header>
+    <div class="triple" id="isoforms"></div>
+  </section>
+
+  <section aria-labelledby="s2">
+    <header>
+      <h2 id="s2" data-text="s2Title">2 · Walk bar: residue stepping and a clickable sequence strip</h2>
+      <p class="hint" data-text="s2Note">The cursor starts at the N terminus. Step buttons move one residue; every letter in the strip jumps to that residue and is reachable by keyboard.</p>
+    </header>
+    <div class="frame">
+      <div class="walk">
+        <div class="playback">
+          <button class="btn play" type="button" data-text="play">Play</button>
+          <div class="seg speed" role="group" aria-label="Speed">
+            <button type="button">0.5×</button><button type="button" aria-pressed="true">1×</button><button type="button">2×</button><button type="button">4×</button>
+          </div>
+          <button class="btn follow" type="button" aria-pressed="true" data-text="follow">Camera follow</button>
+          <div class="seg step" role="group" id="step-group">
+            <button type="button" id="prev" aria-label="Previous residue" data-label="prev">◀</button>
+            <button type="button" id="next" aria-label="Next residue" data-label="next">▶</button>
+          </div>
+        </div>
+        <div class="track">
+          <div class="ruler">
+            <button type="button" style="flex:120">VH</button>
+            <button type="button" style="flex:98">CH1</button>
+            <button type="button" style="flex:15" data-text="hinge">Hinge</button>
+            <button type="button" style="flex:110">CH2</button>
+            <button type="button" style="flex:107">CH3</button>
+          </div>
+          <input class="walk-range" id="range" type="range" min="0" max="449" value="0" aria-label="Residue">
+          <div class="walk-bottom">
+            <div class="letters" id="letters" role="group" aria-label="Sequence strip"></div>
+            <div class="site-key">
+              <span data-kind="cdr" data-text="laneCdr">CDR</span><span data-kind="ss" data-text="laneSs">Disulfide</span><span data-kind="fcrn" data-text="laneFcrn">FcRn</span><span data-kind="fx" data-text="laneFx">Effector</span><span data-kind="fr" data-text="laneFr">FR</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p class="state" id="walk-state"></p>
+    </div>
+  </section>
+
+  <section aria-labelledby="s3">
+    <header>
+      <h2 id="s3" data-text="s3Title">3 · Info card: the selection is never locked out by a preset</h2>
+      <p class="hint" data-text="s3Note">With a preset active the right column always shows two cards. Right after choosing the preset the engineering card is on top; any later selection moves its own card to the top.</p>
+    </header>
+    <div class="pair">
+      <figure class="frame">
+        <div class="panel card">
+          <h2 data-text="lalaTitle">Reduce Fc effector receptor binding</h2>
+          <p class="eng-subclass">IgG1</p>
+          <p class="seqline">EU · L234A / L235A</p>
+          <p data-text="lalaBody">L234A and L235A weaken the lower-hinge interaction with Fcγ receptors; residual activity varies by receptor and assay.</p>
+          <p data-text="lalaC1q">C1q binding is also lost in the cited experiment.</p>
+          <p class="hint" data-text="source">Source: Schlothauer et al. 2016</p>
+        </div>
+        <div class="panel card">
+          <h2 data-text="ch2Title">CH2</h2>
+          <p data-text="ch2Body">Binds Fc receptors and C1q near the lower hinge and carries the N297 glycan.</p>
+        </div>
+        <figcaption data-text="s3a">A · just after choosing LALA: engineering card first</figcaption>
+      </figure>
+      <figure class="frame">
+        <div class="panel card">
+          <h2 data-text="diffTitle">EU 409, CH3</h2>
+          <p data-text="differs">Differs between subclasses</p>
+          <p class="seqline">IgG1 K · IgG2 K · IgG3 K · IgG4 R · IgG1 REM K</p>
+          <p class="hint" data-text="source2">Source: UniProt P01857, P01859, P01860, P01861</p>
+        </div>
+        <div class="panel card">
+          <h2 data-text="lalaTitle2">Reduce Fc effector receptor binding</h2>
+          <p class="seqline">EU · L234A / L235A</p>
+          <p data-text="lalaBody2">L234A and L235A weaken the lower-hinge interaction with Fcγ receptors.</p>
+        </div>
+        <figcaption data-text="s3b">B · after clicking a difference site: selection card first, preset kept below</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section aria-labelledby="s4">
+    <header>
+      <h2 id="s4" data-text="s4Title">4 · Quick jump finds engineering presets and binding partners</h2>
+      <p class="hint" data-text="s4Note">Typing LALA, YTE, S228P, FcRn, FcγRIIIa or C1q offers the preset or the 3D partner complex, next to the existing residue and site hits.</p>
+    </header>
+    <div class="pair">
+      <div class="frame">
+        <div class="jump-field"><span data-text="queryA">LALA</span></div>
+        <div class="panel jump-panel">
+          <div class="jump-group">
+            <div class="jump-label" data-text="groupEng">Engineering presets</div>
+            <div class="jump-option" aria-selected="true"><span>LALA</span><small>IgG1 · L234A / L235A</small></div>
+            <div class="jump-option"><span>LALA-PG</span><small>IgG1 · L234A / L235A / P329G</small></div>
+          </div>
+          <div class="jump-group">
+            <div class="jump-label" data-text="groupRes">Residues</div>
+            <div class="jump-option"><span>EU 234</span><small>H · CH2</small></div>
+            <div class="jump-option"><span>EU 235</span><small>H · CH2</small></div>
+          </div>
+        </div>
+      </div>
+      <div class="frame">
+        <div class="jump-field"><span data-text="queryB">FcRn</span></div>
+        <div class="panel jump-panel">
+          <div class="jump-group">
+            <div class="jump-label" data-text="groupPartner">Binding partners</div>
+            <div class="jump-option" aria-selected="true"><span>FcRn</span><small>4N0U · 3D complex</small></div>
+          </div>
+          <div class="jump-group">
+            <div class="jump-label" data-text="groupSites">Functional sites</div>
+            <div class="jump-option"><span data-text="siteFcrn">FcRn binding</span><small>EU 310</small></div>
+          </div>
+          <div class="jump-group">
+            <div class="jump-label" data-text="groupRes2">Residues</div>
+            <div class="jump-option"><span>EU 310</span><small>H · CH2</small></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="s5">
+    <header>
+      <h2 id="s5" data-text="s5Title">5 · Narrow window: a notice on top, the app kept alive underneath</h2>
+      <p class="hint" data-text="s5Note">Below 1024 px the notice covers the page and the app underneath is inert, so widening the window again restores the 3D scene, cursor and partner overlay exactly as they were.</p>
+    </header>
+    <div class="frame narrow-frame">
+      <div class="ghost" aria-hidden="true"><div></div><div></div><div></div></div>
+      <div class="notice">
+        <p>Open this page in a window at least 1024 px wide.<br><span lang="zh">请在宽度不小于 1024 px 的窗口中打开。</span></p>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="s6">
+    <header>
+      <h2 id="s6" data-text="s6Title">6 · FcγRIIIa partner view keeps the receptor Asn162 glycan</h2>
+      <p class="hint" data-text="s6Note">The receptor glycan is drawn as pink sticks next to the Fc N297 glycan: without the core fucose the two glycans can touch, with it the fucose clashes. The contact list still counts protein atoms only.</p>
+    </header>
+    <div class="pair">
+      <figure class="frame">
+        <svg class="sugar-schematic" viewBox="0 0 320 220" role="img" aria-label="FcγRIIIa Asn162 glycan next to the Fc N297 glycan">
+          <rect class="fc" x="20" y="90" width="60" height="110" rx="6"/>
+          <rect class="fc" x="90" y="90" width="60" height="110" rx="6"/>
+          <ellipse class="receptor" cx="262" cy="52" rx="52" ry="40"/>
+          <path class="sugar" d="M120 90 l6 -18 l16 2 l8 -16"/>
+          <path class="fucose" d="M142 74 l20 -4"/>
+          <path class="sugar" d="M216 78 l-14 -6 l-12 8 l-10 -10"/>
+          <text x="20" y="214">Fc CH2</text>
+          <text x="224" y="56">FcγRIIIa</text>
+          <text class="mark-label" x="30" y="74">N297 glycan</text>
+          <text x="150" y="96">core fucose</text>
+          <text class="mark-label" x="176" y="116">Asn162 glycan</text>
+        </svg>
+        <figcaption data-text="s6a">Pink sticks: Fc N297 glycan, receptor Asn162 glycan, and the core fucose that would clash</figcaption>
+      </figure>
+      <div class="frame">
+        <div class="panel card">
+          <h2 data-text="partnerTitle">FcγRIIIa</h2>
+          <p data-text="partnerBody">FcγRIIIa spans the lower hinge and CH2 surface of a core-afucosylated IgG1 Fc reference.</p>
+          <p data-text="partnerLimit">The overlay shows the receptor protein and its Asn162 glycan. The contact list counts protein atoms only.</p>
+          <p class="hint" data-text="partnerNote">Removing the core fucose lets the Fc and receptor glycans interact directly (Ferrara et al. 2011).</p>
+        </div>
+        <div class="legend-row">
+          <span><i></i><span data-text="keySugar">glycan (ball-and-stick)</span></span>
+          <span class="partner-key"><i></i><span data-text="keyPartner">partner surface</span></span>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="narrow-overlay" id="narrow-overlay" hidden>
+  <p>Open this page in a window at least 1024 px wide.<br><span lang="zh">请在宽度不小于 1024 px 的窗口中打开。</span></p>
+</div>
+
+<script>
+const copy = {
+  en: {
+    title: "Science and interaction fixes", light: "Light", dark: "Dark", narrowPreview: "Narrow overlay",
+    s1Title: "1 · IgG2 disulfide isoforms drawn symmetrically",
+    s1Note: "In a shifted arm the light chain bonds to the first upper-hinge cysteine of its own heavy chain and CH1 to one on the opposite chain, so both arms of isoform B use the same two rows. Only the core hinge keeps inter-heavy bonds (2 left in B, 3 in A/B).",
+    isoA: "A · direct H–L bonds, 4 inter-heavy bonds",
+    isoAB: "A/B · one arm linked to the hinge, 3 inter-heavy bonds",
+    isoB: "B · both arms linked to the hinge, 2 inter-heavy bonds",
+    s2Title: "2 · Walk bar: residue stepping and a clickable sequence strip",
+    s2Note: "The cursor starts at the N terminus. Step buttons move one residue; every letter in the strip jumps to that residue and is reachable by keyboard.",
+    play: "Play", follow: "Camera follow", hinge: "Hinge", prev: "Previous residue", next: "Next residue",
+    laneCdr: "CDR", laneSs: "Disulfide", laneFcrn: "FcRn", laneFx: "Effector", laneFr: "FR",
+    strip: "Sequence strip", residue: "Residue", walkState: "Cursor at residue {{n}} of 450",
+    s3Title: "3 · Info card: the selection is never locked out by a preset",
+    s3Note: "With a preset active the right column always shows two cards. Right after choosing the preset the engineering card is on top; any later selection moves its own card to the top.",
+    lalaTitle: "Reduce Fc effector receptor binding", lalaTitle2: "Reduce Fc effector receptor binding",
+    lalaBody: "L234A and L235A weaken the lower-hinge interaction with Fcγ receptors; residual activity varies by receptor and assay.",
+    lalaBody2: "L234A and L235A weaken the lower-hinge interaction with Fcγ receptors.",
+    lalaC1q: "C1q binding is also lost in the cited experiment.",
+    source: "Source: Schlothauer et al. 2016", source2: "Source: UniProt P01857, P01859, P01860, P01861",
+    ch2Title: "CH2", ch2Body: "Binds Fc receptors and C1q near the lower hinge and carries the N297 glycan.",
+    diffTitle: "EU 409, CH3", differs: "Differs between subclasses",
+    s3a: "A · just after choosing LALA: engineering card first",
+    s3b: "B · after clicking a difference site: selection card first, preset kept below",
+    s4Title: "4 · Quick jump finds engineering presets and binding partners",
+    s4Note: "Typing LALA, YTE, S228P, FcRn, FcγRIIIa or C1q offers the preset or the 3D partner complex, next to the existing residue and site hits.",
+    queryA: "LALA", queryB: "FcRn", groupEng: "Engineering presets", groupPartner: "Binding partners",
+    groupSites: "Functional sites", groupRes: "Residues", groupRes2: "Residues", siteFcrn: "FcRn binding",
+    s5Title: "5 · Narrow window: a notice on top, the app kept alive underneath",
+    s5Note: "Below 1024 px the notice covers the page and the app underneath is inert, so widening the window again restores the 3D scene, cursor and partner overlay exactly as they were.",
+    narrow1: "Open this page in a window at least 1024 px wide.",
+    s6Title: "6 · FcγRIIIa partner view keeps the receptor Asn162 glycan",
+    s6Note: "The receptor glycan is drawn as pink sticks next to the Fc N297 glycan: without the core fucose the two glycans can touch, with it the fucose clashes. The contact list still counts protein atoms only.",
+    s6a: "Pink sticks: Fc N297 glycan, receptor Asn162 glycan, and the core fucose that would clash",
+    partnerTitle: "FcγRIIIa",
+    partnerBody: "FcγRIIIa spans the lower hinge and CH2 surface of a core-afucosylated IgG1 Fc reference.",
+    partnerLimit: "The overlay shows the receptor protein and its Asn162 glycan. The contact list counts protein atoms only.",
+    partnerNote: "Removing the core fucose lets the Fc and receptor glycans interact directly (Ferrara et al. 2011).",
+    keySugar: "glycan (ball-and-stick)", keyPartner: "partner surface",
+  },
+  zh: {
+    title: "科学修正与交互修正", light: "浅色", dark: "深色", narrowPreview: "窄屏覆盖",
+    s1Title: "1 · IgG2 二硫键异构体画成对称",
+    s1Note: "发生移位的臂中，轻链与本侧重链的上铰链第一个半胱氨酸成键，CH1 与对侧重链的上铰链半胱氨酸成键，所以 B 异构体两臂使用同一组铰链行。只有核心铰链保留重链间键（B 剩 2 条，A/B 剩 3 条）。",
+    isoA: "A · 重轻链直接成键，4 条重链间键",
+    isoAB: "A/B · 一条臂接到铰链，3 条重链间键",
+    isoB: "B · 两条臂都接到铰链，2 条重链间键",
+    s2Title: "2 · 播放条：残基步进与可点击序列条",
+    s2Note: "游标从 N 端开始。步进按钮每次移动一个残基；序列条每个字母都能点击跳到该残基，并可用键盘到达。",
+    play: "播放", follow: "镜头跟随", hinge: "铰链", prev: "上一个残基", next: "下一个残基",
+    laneCdr: "CDR", laneSs: "二硫键", laneFcrn: "FcRn", laneFx: "效应", laneFr: "FR",
+    strip: "序列条", residue: "残基", walkState: "游标在第 {{n}} / 450 个残基",
+    s3Title: "3 · 说明卡：选中内容不再被工程预设锁死",
+    s3Note: "开启预设后右栏始终显示两张卡。刚选完预设时工程卡在上；之后任何一次选中都会把选中卡放到上面。",
+    lalaTitle: "降低 Fc 效应受体结合", lalaTitle2: "降低 Fc 效应受体结合",
+    lalaBody: "L234A 和 L235A 减弱下铰链与 Fcγ 受体的相互作用，残余活性随受体与实验条件变化。",
+    lalaBody2: "L234A 和 L235A 减弱下铰链与 Fcγ 受体的相互作用。",
+    lalaC1q: "所引实验中 C1q 结合同样消失。",
+    source: "来源：Schlothauer 等，2016", source2: "来源：UniProt P01857、P01859、P01860、P01861",
+    ch2Title: "CH2", ch2Body: "在靠近下铰链处结合 Fc 受体和 C1q，并携带 N297 糖链。",
+    diffTitle: "EU 409，CH3", differs: "亚型间有差异",
+    s3a: "A · 刚选完 LALA：工程卡在上",
+    s3b: "B · 点击差异位点后：选中卡在上，预设卡保留在下方",
+    s4Title: "4 · 快速跳转可搜到工程预设与结合伙伴",
+    s4Note: "输入 LALA、YTE、S228P、FcRn、FcγRIIIa 或 C1q，会给出预设或 3D 伙伴复合物，同时保留原有的残基与位点结果。",
+    queryA: "LALA", queryB: "FcRn", groupEng: "工程改造预设", groupPartner: "结合伙伴",
+    groupSites: "功能位点", groupRes: "残基", groupRes2: "残基", siteFcrn: "FcRn 结合",
+    s5Title: "5 · 窄屏：提示盖在上面，应用在底下保持存活",
+    s5Note: "宽度低于 1024 px 时提示覆盖整页，底下的应用设为 inert；把窗口拉宽后 3D 场景、游标和伙伴叠加原样恢复。",
+    narrow1: "请在宽度不小于 1024 px 的窗口中打开。",
+    s6Title: "6 · FcγRIIIa 伙伴视图保留受体 Asn162 糖链",
+    s6Note: "受体糖链以粉色细棍画在 Fc N297 糖链旁：没有核心岩藻糖时两条糖链可以直接接触，有核心岩藻糖时会产生位阻。接触列表仍只统计蛋白原子。",
+    s6a: "粉色细棍：Fc N297 糖链、受体 Asn162 糖链，以及会产生位阻的核心岩藻糖",
+    partnerTitle: "FcγRIIIa",
+    partnerBody: "FcγRIIIa 跨越无核心岩藻糖 IgG1 Fc 参考结构的下铰链与 CH2 表面。",
+    partnerLimit: "叠加显示受体蛋白及其 Asn162 糖链。接触列表只统计蛋白原子。",
+    partnerNote: "去除核心岩藻糖后，Fc 与受体的糖链可直接相互作用（Ferrara 等，2011）。",
+    keySugar: "糖链（球棍）", keyPartner: "伙伴表面",
+  },
+};
+
+const root = document.documentElement;
+let locale = "en";
+const words = () => copy[locale];
+
+function applyCopy() {
+  document.documentElement.lang = locale === "zh" ? "zh-CN" : "en";
+  for (const node of document.querySelectorAll("[data-text]"))
+    node.textContent = words()[node.dataset.text] ?? node.textContent;
+  for (const node of document.querySelectorAll("[data-label]"))
+    node.setAttribute("aria-label", words()[node.dataset.label]);
+  document.getElementById("step-group").setAttribute("aria-label", words().residue);
+  document.getElementById("letters").setAttribute("aria-label", words().strip);
+  document.getElementById("range").setAttribute("aria-label", words().residue);
+  document.getElementById("theme").textContent = words()[root.dataset.mode === "light" ? "dark" : "light"];
+  renderWalk();
+}
+
+for (const button of document.querySelectorAll("[data-lang]"))
+  button.addEventListener("click", () => {
+    locale = button.dataset.lang;
+    for (const other of document.querySelectorAll("[data-lang]"))
+      other.setAttribute("aria-pressed", String(other === button));
+    applyCopy();
+  });
+
+document.getElementById("theme").addEventListener("click", () => {
+  root.dataset.mode = root.dataset.mode === "light" ? "dark" : "light";
+  applyCopy();
+});
+
+const overlay = document.getElementById("narrow-overlay");
+const page = document.getElementById("page");
+document.getElementById("narrow-preview").addEventListener("click", (event) => {
+  const on = overlay.hidden;
+  overlay.hidden = !on;
+  page.inert = on;
+  event.currentTarget.setAttribute("aria-pressed", String(on));
+});
+
+/* --- 1 · IgG2 schematic, ported from web/src/logic/diagram.ts with the symmetric rule --- */
+const hingeSequence = "ERKCCVECPPCP";
+const fabSides = { A: [], AB: [-1], B: [-1, 1] };
+const arm = (side, origin, top, u, v) => [
+  origin - side * Math.SQRT1_2 * (u + v),
+  top - 8 + Math.SQRT1_2 * (v - u),
+];
+
+function schematic(iso) {
+  const center = 150, fc = 262;
+  const hingeExtent = 14 + hingeSequence.length * 1.7;
+  const top = fc - hingeExtent;
+  const rows = [...hingeSequence].flatMap((aa, i) =>
+    aa === "C" ? [top + ((i + 0.5) * hingeExtent) / hingeSequence.length] : [],
+  );
+  const alternative = fabSides[iso];
+  const hhRows = rows.slice(alternative.length);
+  const shapes = [];
+  for (const side of [-1, 1]) {
+    const fx = center + (side < 0 ? -43 : 1);
+    const x = center + side * 10;
+    const origin = center + side * 18;
+    shapes.push(["rect", { x: fx, y: fc + 6, w: 42, h: 60 }]);
+    shapes.push(["rect", { x: fx, y: fc + 70, w: 42, h: 60 }]);
+    shapes.push(["strand", { d: `M${center + side * 22} ${fc + 8} L${x} ${fc - 2} L${x} ${top} L${origin} ${top - 8}` }]);
+    const fab = (u, v, light) => {
+      const [px, py] = arm(side, origin, top, u + 17, v + 29);
+      shapes.push(["rect", { x: px - 17, y: py - 29, w: 34, h: 58, transform: `rotate(${side * 45} ${px} ${py})`, light }]);
+    };
+    fab(-17, -62, false); fab(-17, -124, false); fab(-55, -62, true); fab(-55, -124, true);
+    const glyph = { x: center + side, y: fc + (side < 0 ? 24 : 40) };
+    shapes.push(["sugar", { d: `M${glyph.x - 6} ${glyph.y}l3-5h6l3 5-3 5h-6z` }]);
+    const lightTail = arm(side, origin, top, -38, -6);
+    if (alternative.includes(side)) {
+      // Light chain to its own chain at the first upper-hinge row, CH1 to the other chain at
+      // the last one, so both arms of isoform B are drawn alike.
+      shapes.push(["bond", { from: arm(side, origin, top, 0, -40), to: [center - side * 10, rows[alternative.length - 1]] }]);
+      shapes.push(["bond", { from: lightTail, to: [x, rows[0]] }]);
+    } else {
+      shapes.push(["bond", { from: lightTail, to: arm(side, origin, top, -4, -40) }]);
+    }
+  }
+  for (const row of hhRows) shapes.push(["bond", { from: [center - 10, row], to: [center + 10, row] }]);
+  return shapes;
+}
+
+function renderIsoforms() {
+  const host = document.getElementById("isoforms");
+  host.textContent = "";
+  for (const iso of ["A", "AB", "B"]) {
+    const figure = document.createElement("figure");
+    figure.className = "frame";
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", "-20 0 340 400");
+    svg.setAttribute("role", "img");
+    svg.setAttribute("aria-label", `IgG2 ${iso}`);
+    for (const [kind, s] of schematic(iso)) {
+      const group = document.createElementNS(svg.namespaceURI, "g");
+      let node;
+      if (kind === "rect") {
+        group.setAttribute("class", s.light ? "part is-light" : "part");
+        node = document.createElementNS(svg.namespaceURI, "rect");
+        node.setAttribute("x", s.x); node.setAttribute("y", s.y);
+        node.setAttribute("width", s.w); node.setAttribute("height", s.h);
+        node.setAttribute("rx", 12);
+        node.setAttribute("class", "shape");
+        if (s.transform) node.setAttribute("transform", s.transform);
+      } else if (kind === "strand") {
+        group.setAttribute("class", "part");
+        node = document.createElementNS(svg.namespaceURI, "path");
+        node.setAttribute("d", s.d);
+        node.setAttribute("class", "strand");
+      } else if (kind === "sugar") {
+        group.setAttribute("class", "part is-sugar");
+        node = document.createElementNS(svg.namespaceURI, "path");
+        node.setAttribute("d", s.d);
+        node.setAttribute("class", "shape");
+      } else {
+        group.setAttribute("class", "part");
+        node = document.createElementNS(svg.namespaceURI, "line");
+        node.setAttribute("x1", s.from[0]); node.setAttribute("y1", s.from[1]);
+        node.setAttribute("x2", s.to[0]); node.setAttribute("y2", s.to[1]);
+        node.setAttribute("class", "bond");
+      }
+      group.append(node);
+      svg.append(group);
+    }
+    const caption = document.createElement("figcaption");
+    caption.dataset.text = "iso" + iso;
+    figure.append(svg, caption);
+    host.append(figure);
+  }
+}
+
+/* --- 2 · walk bar --- */
+const letters = "QVQLVQSGAEVKKPGASVKVSCKASGYTFTNYGMNWVRQAPGQGLEWMGWINTYTGEPTYAADFKRRFTFSLDTSKSTAYLQMNSLRAEDTAVYYCARVGPYSWDDSPQDNYYMDVWGKGTTVTVSSASTKGPSVFPLAPSSKSTSGGTAALGCLVKDYFPEPVTVSWNSGALTSGVHTFPAVLQSSGLYSLSSVVTVPSSSLGTQTYICNVNHKPSNTKVDKKVEPKSCDKTHTCPPCPAPELLGGPSVFLFPPKPKDTLMISRTPEVTCVVVDVSHEDPEVKFNWYVDGVEVHNAKTKPREEQYNSTYRVVSVLTVLHQDWLNGKEYKCKVSNKALPAPIEKTISKAK";
+let cursor = 0;
+const range = document.getElementById("range");
+const strip = document.getElementById("letters");
+
+function renderWalk() {
+  range.value = String(cursor);
+  range.style.setProperty("--p", `${(cursor / 449) * 100}%`);
+  strip.textContent = "";
+  for (let i = 0; i < 49; i++) {
+    const at = cursor + i - 24;
+    const letter = letters[at] ?? "";
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = letter;
+    button.disabled = !letter;
+    button.setAttribute("aria-label", letter ? `EU ${at + 1} ${letter}` : "");
+    if (i === 24) { button.className = "cur"; button.setAttribute("aria-current", "true"); }
+    button.addEventListener("click", () => { cursor = at; renderWalk(); });
+    strip.append(button);
+  }
+  document.getElementById("prev").disabled = cursor === 0;
+  document.getElementById("next").disabled = cursor === 449;
+  document.getElementById("walk-state").textContent = words().walkState.replace("{{n}}", String(cursor + 1));
+}
+range.addEventListener("input", () => { cursor = range.valueAsNumber; renderWalk(); });
+document.getElementById("prev").addEventListener("click", () => { cursor = Math.max(0, cursor - 1); renderWalk(); });
+document.getElementById("next").addEventListener("click", () => { cursor = Math.min(449, cursor + 1); renderWalk(); });
+
+renderIsoforms();
+applyCopy();
+</script>
+</body>
+</html>

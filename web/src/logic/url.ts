@@ -46,7 +46,7 @@ export function decodeView(search: string): SharedView {
     : -1;
   const rawSelection = params.get("sel");
   const difference = selectedDifference(rawSelection);
-  const pos = found === -1 ? list.length - 1 : found;
+  const pos = found === -1 ? 0 : found;
   const eng = engineeringId(params.get("eng"));
   const sub = subclasses.find((item) => item === params.get("sub"));
   const target = eng ? engineeringTarget(eng) : null;
@@ -95,7 +95,6 @@ export function decodeView(search: string): SharedView {
     return {
       ...view,
       ...(sameDomain ? { sel: view.sel ?? fold } : defaults),
-      rep: view.rep === "surface" ? "cartoon" : view.rep,
     };
   }
   return target && (found < 0 || sub !== target.sub)

@@ -20,6 +20,7 @@ Why 1HZH: a widely cited crystal structure of an intact human IgG1 including the
 - Hinge disulfides: the deposition records only C226–C226; the second IgG1 inter-heavy disulfide (C229–C229) is shown from sequence knowledge with a note that 1HZH does not record it.
 - N297 glycans: one chain carries G1F, while the other lacks modeled fucose.
 - This is an IgG1 structure. When another subclass is selected, positions are mapped by EU numbering onto 1HZH rather than representing that subclass's native 3D conformation.
+- The antibody is unusual even for IgG1: its CDR-H3 is an 18-residue finger-like loop, and crystal packing leaves the two Fab arms in an extremely asymmetric pose. The interface notes this so that the arm geometry is not read as the typical human IgG1 arrangement.
 - The variable regions belong to a specific antibody. The UI hides the antibody name, 1HZH variable-region residue identities, and somatic mutations; the sequence strip and readout show independent human VH/Vκ framework reference letters only at designated IMGT positions. See [Framework conserved positions and boundary patterns](features.md#variable-region-framework-conserved-positions-and-boundary-patterns). Cartoon mode hides side chains; molecular surface geometry is computed from all atoms.
 - Coordinates loaded by the site are exported by the offline pipeline: waters and deposition metadata are stripped, and the model is rotated so that Fc sits at the bottom with the two Fab arms extending left and right.
 

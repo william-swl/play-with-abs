@@ -14,12 +14,12 @@ test("share links use residue numbers and preserve a light-chain cartoon", () =>
 test("invalid fields fall back independently", () => {
   expect(decodeView("?chain=X&pos=abc&rep=ribbon")).toMatchObject({
     chain: "H",
-    pos: chains.H.length - 1,
+    pos: 0,
     rep: "line",
   });
   expect(decodeView("?chain=L&pos=9999&rep=surface")).toMatchObject({
     chain: "L",
-    pos: chains.L.length - 1,
+    pos: 0,
     rep: "surface",
   });
 });
@@ -91,7 +91,7 @@ test("shares a domain fold and validates invalid or competing modes", () => {
     fold: "VL",
     chain: "L",
     sel: "VL",
-    rep: "cartoon",
+    rep: "surface",
   });
   expect(chains.L[fold.pos].kabat).toBe("35");
   expect(decodeView(encodeView(fold).toString())).toEqual(fold);

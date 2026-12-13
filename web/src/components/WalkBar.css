@@ -20,6 +20,13 @@
   font-family: var(--font-outlier);
   font-size: var(--text-xs);
 }
+.seg.step button {
+  min-height: 28px;
+  min-width: 34px;
+  padding-inline: var(--space-xs);
+  font-family: var(--font-outlier);
+  font-size: var(--text-xs);
+}
 .btn[aria-pressed="true"] {
   background: var(--color-accent-soft);
   color: var(--color-ink);
@@ -140,15 +147,37 @@
   font-size: var(--text-sm);
   min-height: 24px;
 }
-.letters span {
+.letters span,
+.letters button {
   flex: 0 0 18px;
   text-align: center;
   color: var(--color-muted);
 }
-.letters span:not([data-kind=""]) {
+.letters button {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  min-height: 24px;
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+}
+.letters span:not([data-kind=""]),
+.letters button:not([data-kind=""]) {
   box-shadow: inset 0 -3px 0 var(--tick);
 }
-.letters span.cur {
+.letters button:hover {
+  background: var(--color-paper-3);
+  color: var(--color-ink);
+}
+.letters button:active {
+  background: var(--color-rule);
+}
+.letters button:focus-visible {
+  outline-offset: -2px;
+}
+.letters span.cur,
+.letters button.cur {
   background: var(--color-accent-soft);
   color: var(--color-ink);
   border-radius: var(--radius-pill);

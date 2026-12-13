@@ -82,6 +82,7 @@ export async function createViewer(
   host: HTMLDivElement,
   cif: string,
   onPick: OnPick,
+  onGlycan: () => void,
 ) {
   const spec = DefaultPluginSpec();
   spec.behaviors = []; // no click-to-focus: it would draw side chains and move the camera
@@ -100,6 +101,7 @@ export async function createViewer(
       host,
       cif,
       onPick,
+      onGlycan,
       plugin,
       listeners.signal,
       resize,
@@ -115,6 +117,7 @@ async function initViewer(
   host: HTMLDivElement,
   cif: string,
   onPick: OnPick,
+  onGlycan: () => void,
   plugin: PluginContext,
   signal: AbortSignal,
   resize: ResizeObserver,
@@ -140,7 +143,7 @@ async function initViewer(
   }
   let state: ViewerState = {
     chain: "H",
-    pos: chains.H.length - 1,
+    pos: 0,
     domain: null,
     rep: "cartoon",
     mode: document.documentElement.dataset.mode === "light" ? "light" : "dark",
@@ -281,7 +284,8 @@ async function initViewer(
     paint = (chain, i) => {
       if (chain === null) return sugar;
       const eu = chains[chain][i].eu;
-      if (chain === "H" && eu !== undefined && sites.has(eu))
+      // An engineered Fc carries the substitution on both heavy chains.
+      if ((chain === "H" || chain === "K") && eu !== undefined && sites.has(eu))
         return colors.engineering;
       if (landmarks) {
         if (landmarks.has(chain + chains[chain][i].n)) return colors.partner;
@@ -376,7 +380,12 @@ async function initViewer(
     },
   });
 
-  const partnerLayer = createPartnerLayer(plugin, signal, () => colors.partner);
+  const partnerLayer = createPartnerLayer(
+    plugin,
+    signal,
+    () => colors.partner,
+    () => colors.sugar,
+  );
 
   // Refresh the visible mesh colors without updating the plugin state or rebuilding geometry.
   let rev = 0;
@@ -553,6 +562,9 @@ async function initViewer(
     const bond = cur.bond;
     const partner = bond && chains[bond.chain].find((r) => r.n === bond.n);
     const sites = state.eng ? engineering[state.eng].sites : [];
+    // Label the copy the partner actually touches when there is one.
+    const labelChain = (eu: number) =>
+      overlay.find(({ residue }) => residue.eu === eu)?.chain ?? "H";
     layer.innerHTML = [
       state.partner ? "" : mark(list[0], "N", "is-end"),
       state.partner ? "" : mark(list[list.length - 1], "C", "is-end"),
@@ -565,13 +577,20 @@ async function initViewer(
           "partner-site",
         ),
       ),
-      ...sites.map((site, i) =>
-        mark(
-          chains.H.find((r) => r.eu === site.eu)!,
-          i === 0 ? siteLabel(site) : "",
-          "eng-mark",
-        ),
+      ...sites.flatMap((site, i) =>
+        (["H", "K"] as const).map((id) => {
+          const residue = chains[id].find((r) => r.eu === site.eu);
+          if (!residue) return "";
+          const labelled = id === labelChain(site.eu) && i === 0;
+          return mark(residue, labelled ? siteLabel(site) : "", "eng-mark");
+        }),
       ),
+      ...(state.partner
+        ? (partners[state.partner].sugars ?? []).map(
+            ({ site, at }) =>
+              `<div class="mark partner-sugar" data-at="[${at}]" hidden><i></i><span>${site}</span></div>`,
+          )
+        : []),
     ].join("");
     canvas3d.requestDraw();
   }
@@ -579,7 +598,11 @@ async function initViewer(
   plugin.behaviors.interaction.click.subscribe(({ current }) => {
     if (state.rep === "line" || !StructureElement.Loci.is(current.loci)) return;
     const location = StructureElement.Loci.getFirstLocation(current.loci);
-    if (!location || P.entity.type(location) !== "polymer") return;
+    if (!location) return;
+    if (P.entity.type(location) !== "polymer") {
+      onGlycan(); // the N297 glycans are drawn as sticks, not as part of a chain
+      return;
+    }
     const chain = P.chain.auth_asym_id(location) as Chain;
     const i = index.get(chain)?.get(P.residue.label_seq_id(location));
     if (
@@ -976,9 +999,14 @@ async function initViewer(
     reset: () => {
       focused = null;
       depth = fullDepth;
-      fade(null);
       canvas3d.camera.transition.inTransition = false;
       canvas3d.camera.setState(home);
+      // Reset view restores the frame only; fold isolation and the partner stay.
+      fade(
+        state.fold ? folds[state.fold].chain : null,
+        state.fold,
+        state.partner !== null,
+      );
       if (state.partner)
         focus(state.chain, null, fullDepth, null, state.partner);
       canvas3d.requestDraw();

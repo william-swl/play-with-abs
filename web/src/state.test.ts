@@ -9,22 +9,46 @@ import {
 const initial = createWalkState("", true);
 const play = (state: WalkState) => reduce(state, { type: "play" });
 
-test("switching chains goes to the end; play restarts from N and stops at C", () => {
+test("switching chains starts at the N terminus; play stops at C", () => {
   const light = reduce(initial, { type: "chain", chain: "L" });
-  expect(light.pos).toBe(chains.L.length - 1);
+  expect(light).toMatchObject({
+    chain: "L",
+    pos: 0,
+    playing: false,
+    focus: null,
+    depth: 100,
+  });
   expect(play(light)).toMatchObject({
     pos: 0,
     playing: true,
     focus: { domain: "VL" },
     depth: 60,
   });
-  const nearEnd = { ...play(light), pos: light.pos - 1 };
-  expect(reduce(nearEnd, { type: "step", pos: light.pos })).toMatchObject({
-    pos: light.pos,
+  const nearEnd = { ...play(light), pos: chains.L.length - 2 };
+  expect(
+    reduce(nearEnd, { type: "step", pos: chains.L.length - 1 }),
+  ).toMatchObject({
+    pos: chains.L.length - 1,
     playing: false,
     focus: null,
     depth: 100,
   });
+});
+
+test("switching chains keeps the preset and the partner, and the fold only if it fits", () => {
+  const overlay = reduce(initial, { type: "partner", partner: "fcrn" });
+  const preset = reduce(overlay, { type: "engineering", eng: "yte" });
+  const light = reduce(preset, { type: "chain", chain: "L" });
+  expect(light).toMatchObject({
+    chain: "L",
+    pos: 0,
+    partner: "fcrn",
+    eng: "yte",
+    fold: null,
+  });
+  const folded = reduce(initial, { type: "fold", domain: "VH" });
+  expect(reduce(folded, { type: "chain", chain: "H" }).fold).toBe("VH");
+  expect(reduce(folded, { type: "chain", chain: "L" }).fold).toBeNull();
 });
 
 test("scrubbing and picking stop playback; K and M map by residue number", () => {
@@ -64,6 +88,32 @@ test("disabling follow and resetting exit the zoom without interrupting playback
     focus: null,
     depth: 100,
     playing: true,
+  });
+});
+
+test("toggling follow while idle keeps the current focus and depth", () => {
+  const focused = reduce(initial, { type: "select", domain: "CH2" });
+  expect(reduce(focused, { type: "follow" })).toMatchObject({
+    follow: false,
+    focus: { domain: "CH2" },
+    depth: 60,
+  });
+});
+
+test("reset view only restores the frame and leaves the modes alone", () => {
+  const folded = reduce(initial, { type: "fold", domain: "CH2" });
+  expect(reduce(folded, { type: "reset" })).toMatchObject({
+    fold: "CH2",
+    focus: null,
+    depth: 100,
+  });
+  const overlay = reduce(initial, { type: "partner", partner: "c1q" });
+  const preset = reduce(overlay, { type: "engineering", eng: "lala" });
+  expect(reduce(preset, { type: "reset" })).toMatchObject({
+    partner: "c1q",
+    eng: "lala",
+    focus: null,
+    depth: 100,
   });
 });
 
@@ -272,7 +322,14 @@ test("fold focus stays on its domain when a matching residue is picked", () => {
     focus: { domain: "VH" },
   });
   expect(reduce(picked, { type: "select", domain: "CH2" }).fold).toBe("CH2");
-  expect(reduce(picked, { type: "display", rep: "surface" }).fold).toBeNull();
+  // Surface display and scrubbing away from the domain no longer drop the fold.
+  expect(reduce(picked, { type: "display", rep: "surface" }).fold).toBe("VH");
+  expect(
+    reduce(picked, {
+      type: "scrub",
+      pos: chains.H.findIndex((r) => r.d === "CH2"),
+    }).fold,
+  ).toBe("VH");
   expect(reduce(picked, { type: "engineering", eng: "yte" }).fold).toBeNull();
   expect(
     reduce(picked, { type: "pick", chain: "L", index: 0 }).fold,
@@ -294,6 +351,13 @@ test("a partner selects the IgG1 Fc, keeps its landmarks in view and stacks with
   expect(chains.H[overlay.pos].eu).toBe(234);
   const marked = reduce(overlay, { type: "partner-site", eu: 297 });
   expect(chains.H[marked.pos].eu).toBe(297);
+  // P329 contacts FcγRIIIa through the K chain, so the cursor goes there.
+  const contact = reduce(overlay, { type: "partner-site", eu: 329 });
+  expect(chains.H[contact.pos].eu).toBe(329);
+  expect(contact.focus).toEqual({
+    chain: "K",
+    focusPos: chains.K.findIndex((r) => r.eu === 329),
+  });
   const engineered = reduce(marked, { type: "engineering", eng: "lala" });
   expect(engineered).toMatchObject({
     eng: "lala",
@@ -306,4 +370,26 @@ test("a partner selects the IgG1 Fc, keeps its landmarks in view and stacks with
   expect(
     reduce(engineered, { type: "select", sub: "IgG2" }).partner,
   ).toBeNull();
+});
+
+test("scrubbing after picking K or M keeps the cursor on that chain", () => {
+  const index = chains.K.findIndex((r) => r.d === "CH2");
+  const picked = reduce(initial, { type: "pick", chain: "K", index });
+  const moved = reduce(picked, { type: "scrub", pos: picked.pos + 3 });
+  expect(moved.focus).toMatchObject({ chain: "K" });
+  const focus = moved.focus as { chain: "K"; focusPos: number };
+  expect(chains.K[focus.focusPos].n).toBe(chains.H[moved.pos].n);
+});
+
+test("the engineering card leads only until the next selection", () => {
+  const preset = reduce(initial, { type: "engineering", eng: "lala" });
+  expect(preset.engCard).toBe(true);
+  expect(reduce(preset, { type: "select", domain: "CH3" }).engCard).toBe(false);
+  expect(reduce(preset, { type: "select", eu: 409 }).engCard).toBe(false);
+  expect(reduce(preset, { type: "scrub", pos: 10 }).engCard).toBe(false);
+  expect(reduce(preset, { type: "engineering", eng: "yte" }).engCard).toBe(
+    true,
+  );
+  expect(createWalkState("?eng=lala", true).engCard).toBe(true);
+  expect(createWalkState("", true).engCard).toBe(false);
 });

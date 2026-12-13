@@ -1,6 +1,7 @@
 import type { Dispatch } from "react";
 import {
   chains,
+  folds,
   partners,
   differenceId,
   selectedDifference,
@@ -40,6 +41,8 @@ export interface WalkState extends SharedView {
   speed: Speed;
   depth: number;
   focus: FocusTarget | null;
+  // True right after a preset is chosen; any later selection puts its own card first.
+  engCard: boolean;
 }
 
 export type Action =
@@ -57,7 +60,7 @@ export type Action =
     }
   | { type: "select"; domain: Domain }
   | { type: "select"; eu: number }
-  | { type: "select"; part: Part; sub: Subclass }
+  | { type: "select"; part: Part; sub?: Subclass }
   | { type: "select"; sub: Subclass }
   | { type: "iso"; iso: Isoform }
   | { type: "arms"; arms: Arms }
@@ -93,6 +96,7 @@ export function createWalkState(
     speed,
     depth: !focus ? fullDepth : "domain" in focus ? domainDepth : residueDepth,
     focus,
+    engCard: view.eng !== null,
   };
 }
 
@@ -114,42 +118,47 @@ export function walkReducer(state: WalkState, action: Action): WalkState {
         playing: false,
         focus: null,
         depth: fullDepth,
+        engCard: false,
       };
     }
     case "partner-site": {
+      const landmark = state.partner
+        ? partners[state.partner].landmarks.find(({ eu }) => eu === action.eu)
+        : undefined;
       const pos = partnerPosition(action.eu);
-      if (
-        !state.partner ||
-        pos < 0 ||
-        !partners[state.partner].landmarks.some(({ eu }) => eu === action.eu)
-      )
-        return state;
+      if (!state.partner || !landmark || pos < 0) return state;
+      // The landmark records which heavy chain touches the partner; keep the cursor there.
+      const focusPos = chains[landmark.chain].findIndex(
+        (r) => r.eu === action.eu,
+      );
       return {
         ...state,
         chain: "H",
         pos,
         sel: null,
         playing: false,
-        focus: null,
+        focus: focusPos < 0 ? null : { chain: landmark.chain, focusPos },
+        engCard: false,
       };
     }
     case "fold":
-      if (action.domain === null) return { ...state, fold: null };
+      if (action.domain === null)
+        return { ...state, fold: null, engCard: false };
       return {
         ...state,
         ...foldTarget(action.domain),
         eng: null,
         partner: null,
         fold: action.domain,
-        rep: state.rep === "surface" ? "cartoon" : state.rep,
         playing: false,
         focus: { domain: action.domain },
         depth: domainDepth,
+        engCard: false,
       };
     case "engineering": {
       const eng = action.eng;
       if (state.partner && (!eng || compatibleEngineering(eng, "IgG1"))) {
-        return { ...state, eng, playing: false };
+        return { ...state, eng, playing: false, engCard: eng !== null };
       }
       if (!eng) {
         if (!state.eng) return state;
@@ -160,6 +169,7 @@ export function walkReducer(state: WalkState, action: Action): WalkState {
           playing: false,
           focus: null,
           depth: fullDepth,
+          engCard: false,
         };
       }
       const target = engineeringTarget(eng);
@@ -176,26 +186,26 @@ export function walkReducer(state: WalkState, action: Action): WalkState {
             ? { chain: "H", focusPos: target.pos }
             : { domain: target.sel },
         depth: target.sel === "glycan" ? residueDepth : domainDepth,
+        engCard: true,
       };
     }
     case "chain":
       return {
         ...state,
         chain: action.chain,
-        partner: null,
-        fold: null,
-        pos: chains[action.chain].length - 1,
+        pos: 0,
+        fold:
+          state.fold && folds[state.fold].chain === action.chain
+            ? state.fold
+            : null,
         sel: state.sub,
         playing: false,
         focus: null,
         depth: fullDepth,
+        engCard: false,
       };
     case "display":
-      return {
-        ...state,
-        rep: action.rep,
-        fold: action.rep === "surface" ? null : state.fold,
-      };
+      return { ...state, rep: action.rep };
     case "speed":
       return { ...state, speed: action.speed };
     case "depth":
@@ -205,21 +215,31 @@ export function walkReducer(state: WalkState, action: Action): WalkState {
       };
     case "scrub": {
       const { focus, chain } = state;
-      if (action.pos === state.pos) return { ...state, playing: false };
+      if (action.pos === state.pos)
+        return { ...state, playing: false, engCard: false };
       const domain = chains[chain][action.pos].d;
+      // A residue focus stays on the chain it was picked on, so K and M do not jump back.
+      const physical =
+        focus && "focusPos" in focus && focus.chain !== chain
+          ? chains[focus.chain].findIndex(
+              (r) => r.n === chains[chain][action.pos].n,
+            )
+          : -1;
       const target = !focus
         ? null
         : "domain" in focus
           ? { domain }
-          : { chain, focusPos: action.pos };
+          : physical >= 0
+            ? { chain: focus.chain, focusPos: physical }
+            : { chain, focusPos: action.pos };
       return {
         ...state,
         pos: action.pos,
         partner:
           (chains[chain][action.pos].eu ?? 0) >= 231 ? state.partner : null,
-        fold: state.fold === domain ? state.fold : null,
         playing: false,
         focus: target,
+        engCard: false,
         sel:
           isDifferenceSelection(state.sel) ||
           isDomain(state.sel) ||
@@ -253,6 +273,7 @@ export function walkReducer(state: WalkState, action: Action): WalkState {
               ? { domain: fold }
               : { chain: action.chain, focusPos: action.index },
             depth: fold || partner ? state.depth : residueDepth,
+            engCard: false,
           };
     }
     case "select": {
@@ -271,9 +292,10 @@ export function walkReducer(state: WalkState, action: Action): WalkState {
           playing: false,
           focus: { chain: "H", focusPos: pos },
           depth: residueDepth,
+          engCard: false,
         };
       }
-      const sub = "sub" in action ? action.sub : state.sub;
+      const sub = "sub" in action ? (action.sub ?? state.sub) : state.sub;
       const eng = compatibleEngineering(state.eng, sub);
       const sel =
         "domain" in action
@@ -295,6 +317,7 @@ export function walkReducer(state: WalkState, action: Action): WalkState {
           playing: false,
           focus: { domain: sel },
           depth: domainDepth,
+          engCard: false,
         };
       }
       if (
@@ -322,6 +345,7 @@ export function walkReducer(state: WalkState, action: Action): WalkState {
           playing: false,
           focus: { chain: "H", focusPos: pos },
           depth: residueDepth,
+          engCard: false,
         };
       }
       return {
@@ -334,6 +358,7 @@ export function walkReducer(state: WalkState, action: Action): WalkState {
         playing: false,
         focus: null,
         depth: fullDepth,
+        engCard: false,
       };
     }
     case "iso":
@@ -348,6 +373,7 @@ export function walkReducer(state: WalkState, action: Action): WalkState {
         playing: false,
         focus: null,
         depth: fullDepth,
+        engCard: false,
       };
     case "arms":
       if (state.eng === "s228p") return state;
@@ -362,6 +388,7 @@ export function walkReducer(state: WalkState, action: Action): WalkState {
         playing: false,
         focus: null,
         depth: fullDepth,
+        engCard: false,
       };
     case "play": {
       if (state.playing) return { ...state, playing: false };
@@ -382,6 +409,7 @@ export function walkReducer(state: WalkState, action: Action): WalkState {
             : !state.follow && state.focus
               ? fullDepth
               : state.depth,
+        engCard: false,
       };
     }
     case "step": {
@@ -409,7 +437,8 @@ export function walkReducer(state: WalkState, action: Action): WalkState {
       };
     }
     case "follow":
-      if (state.fold || state.partner)
+      // Outside playback the switch only changes what playback will do later.
+      if (state.fold || state.partner || !state.playing)
         return { ...state, follow: !state.follow };
       return {
         ...state,
@@ -421,6 +450,7 @@ export function walkReducer(state: WalkState, action: Action): WalkState {
         depth: !state.follow && state.playing ? domainDepth : fullDepth,
       };
     case "reset":
-      return { ...state, fold: null, focus: null, depth: fullDepth };
+      // Reset view only restores the camera frame; modes stay as the user left them.
+      return { ...state, focus: null, depth: fullDepth };
   }
 }

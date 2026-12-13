@@ -118,12 +118,16 @@ export function diagram(
 
     const lightTail = arm(-38, -6);
     if (alternative.includes(side)) {
-      const row = cysteineRows[side < 0 ? 0 : 1];
+      // The light chain takes the first upper-hinge cysteine of its own heavy chain and
+      // CH1 takes one on the opposite chain, so both arms of isoform B are drawn alike.
       parts.push({
         id: "ssB",
         shapes: [
-          bond(arm(0, -40), [center - side * 10, row]),
-          bond(lightTail, [x, row]),
+          bond(arm(0, -40), [
+            center - side * 10,
+            cysteineRows[alternative.length - 1],
+          ]),
+          bond(lightTail, [x, cysteineRows[0]]),
         ],
       });
     } else {
