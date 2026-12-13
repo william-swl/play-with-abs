@@ -183,6 +183,26 @@
   color: var(--color-ink);
   text-shadow: none;
 }
+.mark.partner-sugar {
+  color: var(--color-3d-sugar);
+}
+.mark.partner-sugar i {
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--color-ink);
+  background: var(--color-3d-sugar);
+}
+.mark.partner-sugar span {
+  top: var(--space-2xs);
+  bottom: auto;
+  left: var(--space-xs);
+  padding-inline: var(--space-2xs);
+  border: var(--rule-hair) solid var(--color-3d-sugar);
+  border-radius: var(--radius-pill);
+  background: var(--color-paper);
+  color: var(--color-ink);
+  text-shadow: none;
+}
 .eng-marker-note {
   padding: var(--space-2xs) var(--space-xs);
   color: var(--color-ink-2);
@@ -206,6 +226,9 @@
   display: grid;
   gap: var(--space-2xs);
   pointer-events: auto;
+}
+.tips.is-idle {
+  pointer-events: none;
 }
 .tip,
 .readout {

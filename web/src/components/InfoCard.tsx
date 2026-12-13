@@ -108,7 +108,7 @@ function EngineeringInfo({ id }: { id: EngineeringId }) {
 export function InfoCard() {
   const { t } = useTranslation();
   const {
-    state: { sub, sel, chain, pos, eng, fold, partner },
+    state: { sub, sel, chain, pos, eng, fold, partner, engCard },
   } = useWalk();
   if (partner) {
     return (
@@ -135,78 +135,92 @@ export function InfoCard() {
   const [sourceName, sourceUrl] =
     card === "ssB" ? isoformSource : sources.glycan;
   const rows = [...subclasses, t("allotype")];
+  const selection = (
+    <>
+      {site && (
+        <>
+          <h2>
+            EU {site.eu}, {site.d}
+          </h2>
+          <p>{t("differs")}</p>
+          <p className="seqline">
+            {rows.map((label, index) => (
+              <span className="sequence-row" key={label}>
+                {label} {site.aa[index] === "-" ? "−" : (site.aa[index] ?? "−")}
+              </span>
+            ))}
+          </p>
+          <p>
+            {t("sourceLabel")} UniProt{" "}
+            {subclassReferences.map(({ accession, url }, i) => (
+              <span key={accession}>
+                {i > 0 && t("separator")}
+                <a href={url}>{accession}</a>
+              </span>
+            ))}
+          </p>
+        </>
+      )}
+      {card && (
+        <>
+          <h2>
+            {subclasses.some((id) => id === card) ? "" : sub + " "}
+            {t(`cards.${card}.name`)}
+          </h2>
+          <p>
+            <GlossaryText text={t(`cards.${card}.body`)} />
+          </p>
+          {card === "hinge" && <p className="seqline">{hinge[sub]}</p>}
+          {card === "CL" && (
+            <p className="seqline">
+              κ {cl.kappa}
+              <br />λ {cl.lambda}
+            </p>
+          )}
+          <details key={card}>
+            <summary>{t("background")}</summary>
+            <p>
+              <GlossaryText text={t(`cards.${card}.more`)} />
+            </p>
+          </details>
+          <p>
+            {t("sourceLabel")} <a href={sourceUrl}>{sourceName}</a>
+          </p>
+        </>
+      )}
+      {position && (
+        <PositionInfo selection={position} chain={chain} residue={residue} />
+      )}
+      {!site && !card && !position && <p>{t("emptyCard")}</p>}
+    </>
+  );
+  const hasSelection = Boolean(site || card || position);
   return (
     <aside className="details-rail">
-      <div className="panel card" aria-live="polite">
-        {fold ? (
+      {fold ? (
+        <div className="panel card" aria-live="polite">
           <FoldInfo domain={fold} />
-        ) : eng ? (
-          <EngineeringInfo id={eng} />
-        ) : (
-          <>
-            {site && (
-              <>
-                <h2>
-                  EU {site.eu}, {site.d}
-                </h2>
-                <p>{t("differs")}</p>
-                <p className="seqline">
-                  {rows.map((label, index) => (
-                    <span className="sequence-row" key={label}>
-                      {label}{" "}
-                      {site.aa[index] === "-" ? "−" : (site.aa[index] ?? "−")}
-                    </span>
-                  ))}
-                </p>
-                <p>
-                  {t("sourceLabel")} UniProt{" "}
-                  {subclassReferences.map(({ accession, url }, i) => (
-                    <span key={accession}>
-                      {i > 0 && t("separator")}
-                      <a href={url}>{accession}</a>
-                    </span>
-                  ))}
-                </p>
-              </>
-            )}
-            {card && (
-              <>
-                <h2>
-                  {subclasses.some((id) => id === card) ? "" : sub + " "}
-                  {t(`cards.${card}.name`)}
-                </h2>
-                <p>
-                  <GlossaryText text={t(`cards.${card}.body`)} />
-                </p>
-                {card === "hinge" && <p className="seqline">{hinge[sub]}</p>}
-                {card === "CL" && (
-                  <p className="seqline">
-                    κ {cl.kappa}
-                    <br />λ {cl.lambda}
-                  </p>
-                )}
-                <details key={card}>
-                  <summary>{t("background")}</summary>
-                  <p>
-                    <GlossaryText text={t(`cards.${card}.more`)} />
-                  </p>
-                </details>
-                <p>
-                  {t("sourceLabel")} <a href={sourceUrl}>{sourceName}</a>
-                </p>
-              </>
-            )}
-            {position && (
-              <PositionInfo
-                selection={position}
-                chain={chain}
-                residue={residue}
-              />
-            )}
-            {!site && !card && !position && <p>{t("emptyCard")}</p>}
-          </>
-        )}
-      </div>
+        </div>
+      ) : (
+        <>
+          {/* A preset never hides a later selection: both cards stay, only the order changes. */}
+          {eng && engCard && (
+            <div className="panel card" aria-live="polite">
+              <EngineeringInfo id={eng} />
+            </div>
+          )}
+          {(hasSelection || !eng) && (
+            <div className="panel card" aria-live="polite">
+              {selection}
+            </div>
+          )}
+          {eng && !engCard && (
+            <div className="panel card" aria-live="polite">
+              <EngineeringInfo id={eng} />
+            </div>
+          )}
+        </>
+      )}
       {!fold && (
         <p className="hint">
           {t(eng === "afucosylation" ? "engineering.glycanNote" : "viewNote")}

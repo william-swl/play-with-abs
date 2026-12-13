@@ -92,6 +92,24 @@ export function WalkBar({
         >
           {t("follow")}
         </button>
+        <div className="seg step" role="group" aria-label={t("residueStep")}>
+          <button
+            type="button"
+            aria-label={t("prevResidue")}
+            disabled={state.pos === 0}
+            onClick={() => dispatch({ type: "scrub", pos: state.pos - 1 })}
+          >
+            ◀
+          </button>
+          <button
+            type="button"
+            aria-label={t("nextResidue")}
+            disabled={state.pos === residues.length - 1}
+            onClick={() => dispatch({ type: "scrub", pos: state.pos + 1 })}
+          >
+            ▶
+          </button>
+        </div>
       </div>
       <div className="track">
         <div className="ruler">
@@ -122,23 +140,27 @@ export function WalkBar({
           }
         />
         <div className="walk-bottom">
-          <div className="letters" aria-hidden="true">
+          <div className="letters" role="group" aria-label={t("sequenceStrip")}>
             {Array.from({ length: 49 }, (_, i) => {
-              const r = residues[state.pos + i - 24];
+              const index = state.pos + i - 24;
+              const r = residues[index];
+              if (!r)
+                return <span key={i} className="gap" aria-hidden="true" />;
+              const kind = r.fr
+                ? "fr"
+                : (kinds(r).find((item) => item !== "fr") ?? "");
               return (
-                <span
+                <button
                   key={i}
+                  type="button"
                   className={i === 24 ? "cur" : ""}
-                  data-kind={
-                    r?.fr
-                      ? "fr"
-                      : r
-                        ? (kinds(r).find((kind) => kind !== "fr") ?? "")
-                        : ""
-                  }
+                  aria-current={i === 24 ? "true" : undefined}
+                  data-kind={kind}
+                  aria-label={`${readoutNumber(r)} ${r.aa ?? r.fr ?? ""}`}
+                  onClick={() => dispatch({ type: "scrub", pos: index })}
                 >
-                  {r ? (r.aa ?? r.fr ?? "") : ""}
-                </span>
+                  {r.aa ?? r.fr ?? ""}
+                </button>
               );
             })}
           </div>

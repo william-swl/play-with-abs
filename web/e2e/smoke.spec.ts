@@ -52,26 +52,29 @@ test("persists language and theme across reloads", async ({ page }) => {
   await expect(page.locator("html")).toHaveAttribute("data-mode", "dark");
 });
 
-test("shows both notices and omits the viewer and controls on a narrow screen", async ({
+test("covers a narrow window with a notice and keeps the app state underneath", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 1000, height: 800 });
+  await page.route("**/igg1.cif", (route) => route.fulfill({ status: 503 }));
   await page.goto("./");
-  await expect(
-    page.getByText("Open this page in a window at least 1024 px wide."),
-  ).toBeVisible();
+  await page.getByRole("button", { name: "IgG3", exact: true }).click();
+  await page.setViewportSize({ width: 1000, height: 800 });
+  const notice = page.getByText(
+    "Open this page in a window at least 1024 px wide.",
+  );
+  await expect(notice).toBeVisible();
   await expect(
     page.getByText("请在宽度不小于 1024 px 的窗口中打开。"),
   ).toBeVisible();
-  await expect(page.getByRole("main")).toHaveCount(0);
-  await expect(page.getByRole("button")).toHaveCount(0);
+  // The desktop app is still mounted, so widening the window restores the view.
+  await expect(page.locator("[inert]")).toHaveCount(1);
 
   await page.setViewportSize({ width: 1024, height: 800 });
-  await expect(page.getByRole("main")).toBeVisible();
-  await expect(page.getByRole("button", { name: "中文" })).toBeVisible();
+  await expect(notice).toHaveCount(0);
+  await expect(page.locator("[inert]")).toHaveCount(0);
   await expect(
-    page.getByText("请在宽度不小于 1024 px 的窗口中打开。"),
-  ).toHaveCount(0);
+    page.getByRole("button", { name: "IgG3", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
 });
 
 test("shows the loading state and retries a failed structure request", async ({

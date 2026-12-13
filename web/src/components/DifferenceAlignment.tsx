@@ -48,7 +48,10 @@ export function DifferenceAlignment() {
                       className="site"
                       aria-pressed={sel === id}
                       aria-describedby={`alignment-${id}`}
-                      onClick={() => dispatch({ type: "select", eu: site.eu })}
+                      onClick={() => {
+                        dispatch({ type: "select", eu: site.eu });
+                        window.scrollTo({ top: 0 });
+                      }}
                     >
                       <span className="eu">
                         <span className="visually-hidden">EU </span>

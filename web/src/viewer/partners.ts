@@ -2,20 +2,26 @@ import { setSubtreeVisibility } from "molstar/lib/mol-plugin/behavior/static/sta
 import type { PluginContext } from "molstar/lib/mol-plugin/context";
 import { SyncRuntimeContext } from "molstar/lib/mol-task/execution/synchronous";
 import { UniformColorTheme } from "molstar/lib/mol-theme/color/uniform";
+import { MolScriptBuilder as MS } from "molstar/lib/mol-script/language/builder";
 import type { Color } from "molstar/lib/mol-util/color";
-import type { PartnerId } from "../data/types";
+import { partners, type PartnerId } from "../data/types";
+
+type Representation = Awaited<
+  ReturnType<
+    PluginContext["builders"]["structure"]["representation"]["addRepresentation"]
+  >
+>;
+type Layer = { surface: Representation; sugar?: Representation };
 
 export function createPartnerLayer(
   plugin: PluginContext,
   signal: AbortSignal,
   color: () => Color,
+  sugar: () => Color,
 ) {
   const { builders } = plugin;
   const state = plugin.state.data;
-  type Representation = Awaited<
-    ReturnType<typeof builders.structure.representation.addRepresentation>
-  >;
-  const cache = new Map<PartnerId, Representation>();
+  const cache = new Map<PartnerId, Layer>();
   let request: AbortController | undefined;
   let updates = Promise.resolve();
 
@@ -27,7 +33,7 @@ export function createPartnerLayer(
     return result;
   }
 
-  async function build(cif: string) {
+  async function build(cif: string, id: PartnerId) {
     const data = await builders.data.rawData({ data: cif });
     try {
       const trajectory = await builders.structure.parseTrajectory(
@@ -38,7 +44,7 @@ export function createPartnerLayer(
       const model = await builders.structure.createModel(trajectory);
       const structure = await builders.structure.createStructure(model);
       if (signal.aborted) return;
-      const rep = await builders.structure.representation.addRepresentation(
+      const surface = await builders.structure.representation.addRepresentation(
         structure,
         {
           type: "molecular-surface",
@@ -48,19 +54,45 @@ export function createPartnerLayer(
         },
         { initialState: { isHidden: true } },
       );
-      if (!rep.obj) throw new Error("No partner representation");
-      rep.obj.data.repr.setState({ pickable: false });
-      return rep;
+      if (!surface.obj) throw new Error("No partner representation");
+      surface.obj.data.repr.setState({ pickable: false });
+      // The exported glycan chain is drawn as sticks; the file has no branch table.
+      const chain = partners[id].sugars?.[0]?.chain;
+      const component = chain
+        ? await builders.structure.tryCreateComponentFromExpression(
+            structure,
+            MS.struct.generator.atomGroups({
+              "chain-test": MS.core.rel.eq([
+                MS.struct.atomProperty.macromolecular.auth_asym_id(),
+                chain,
+              ]),
+            }),
+            "partner-sugar",
+          )
+        : undefined;
+      const sticks =
+        component &&
+        (await builders.structure.representation.addRepresentation(
+          component,
+          {
+            type: "ball-and-stick",
+            typeParams: { sizeFactor: 0.55 },
+            color: "uniform",
+            colorParams: { value: sugar() },
+          },
+          { initialState: { isHidden: true } },
+        ));
+      sticks?.obj?.data.repr.setState({ pickable: false });
+      return { surface, sugar: sticks };
     } catch (error) {
       if (!signal.aborted) await state.build().delete(data).commit();
       throw error;
     }
   }
 
-  async function applyColor(rep: Representation) {
-    const repr = rep.obj?.data.repr;
+  async function applyColor(rep: Representation | undefined, value: Color) {
+    const repr = rep?.obj?.data.repr;
     if (!repr || signal.aborted) return;
-    const value = color();
     if (repr.theme.color.props.value === value) return;
     repr.setTheme({
       ...repr.theme,
@@ -70,14 +102,18 @@ export function createPartnerLayer(
     if (!signal.aborted) plugin.canvas3d?.update(repr, true);
   }
 
+  function show(layer: Layer, visible: boolean) {
+    for (const rep of [layer.surface, layer.sugar])
+      if (rep) setSubtreeVisibility(state, rep.ref, !visible);
+  }
+
   return {
     async select(id: PartnerId | null) {
       request?.abort();
       if (signal.aborted) return;
       const controller = new AbortController();
       request = controller;
-      for (const rep of cache.values())
-        setSubtreeVisibility(state, rep.ref, true);
+      for (const layer of cache.values()) show(layer, false);
       if (!id) return;
       const { signal: requestSignal } = controller;
       const current = () => !signal.aborted && !requestSignal.aborted;
@@ -94,21 +130,24 @@ export function createPartnerLayer(
       }
       await enqueue(async () => {
         if (!current()) return;
-        let rep = cache.get(id);
-        if (!rep && cif) {
-          rep = await build(cif);
-          if (rep && !signal.aborted) cache.set(id, rep);
+        let layer = cache.get(id);
+        if (!layer && cif) {
+          layer = await build(cif, id);
+          if (layer && !signal.aborted) cache.set(id, layer);
         }
         if (!current()) return;
-        if (!rep) throw new Error("Missing partner coordinates");
-        await applyColor(rep);
-        if (current()) setSubtreeVisibility(state, rep.ref, false);
+        if (!layer) throw new Error("Missing partner coordinates");
+        await applyColor(layer.surface, color());
+        await applyColor(layer.sugar, sugar());
+        if (current()) show(layer, true);
       });
     },
     recolor(id: PartnerId) {
       return enqueue(async () => {
-        const rep = cache.get(id);
-        if (rep) await applyColor(rep);
+        const layer = cache.get(id);
+        if (!layer) return;
+        await applyColor(layer.surface, color());
+        await applyColor(layer.sugar, sugar());
       });
     },
   };

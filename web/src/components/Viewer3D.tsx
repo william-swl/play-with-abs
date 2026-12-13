@@ -83,8 +83,11 @@ export function Viewer3D({
         ]);
         if (controller.signal.aborted) return;
 
-        instance = await createViewer(container, cif, (chain, index) =>
-          dispatch({ type: "pick", chain, index }),
+        instance = await createViewer(
+          container,
+          cif,
+          (chain, index) => dispatch({ type: "pick", chain, index }),
+          () => dispatch({ type: "select", part: "glycan" }),
         );
         if (controller.signal.aborted) {
           instance.dispose();
@@ -263,7 +266,7 @@ export function Viewer3D({
             )}
           </div>
         )}
-        <Callout />
+        <Callout ready={Boolean(viewer)} />
         <div className="view-corner">
           <div className="camera">
             <div className="depth-ctl">

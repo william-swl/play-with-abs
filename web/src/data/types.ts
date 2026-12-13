@@ -35,6 +35,12 @@ export type Domain = (typeof domains)[ActiveChain][number];
 export type FoldDomain = keyof typeof igg.folds;
 export type PartnerId = keyof typeof igg.partners;
 export type PartnerLandmark = { chain: "H" | "K"; eu: number };
+export interface PartnerSugar {
+  chain: string;
+  site: string;
+  // JSON carries a plain array; the viewer only needs its three numbers.
+  at: number[];
+}
 export interface PartnerModel {
   pdb: string;
   paper: string;
@@ -45,6 +51,8 @@ export interface PartnerModel {
   anchor: number;
   center: Point;
   radius: number;
+  // Present only when the partner contributes a glycan to the display file.
+  sugars?: PartnerSugar[];
 }
 export type FoldFace = [number, number][];
 export interface FoldModel {

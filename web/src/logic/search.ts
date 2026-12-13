@@ -1,25 +1,34 @@
 import {
   chains,
   domains,
+  engineering,
   numberOf,
+  partners,
   type ActiveChain,
   type Cdr,
   type Domain,
+  type EngineeringId,
+  type PartnerId,
   type Site,
   type Subclass,
 } from "../data/types";
 import type { Action } from "../state";
+import { engineeringIds } from "./engineering";
+import { partnerIds } from "./partners";
 import { domainStart } from "./walk";
 
 type Location = { chain: ActiveChain; index: number };
-export type SearchHit = Location &
-  (
-    | { kind: "site"; site: Site }
-    | { kind: "domain"; domain: Domain }
-    | { kind: "cdr"; cdr: Cdr }
-    | { kind: "bond" }
-    | { kind: "residue" }
-  );
+export type SearchHit =
+  | (Location &
+      (
+        | { kind: "site"; site: Site }
+        | { kind: "domain"; domain: Domain }
+        | { kind: "cdr"; cdr: Cdr }
+        | { kind: "bond" }
+        | { kind: "residue" }
+      ))
+  | { kind: "engineering"; id: EngineeringId }
+  | { kind: "partner"; id: PartnerId };
 
 const representatives = {
   glycan: [
@@ -45,6 +54,30 @@ const representatives = {
   ],
   c1q: [322, "C1q", "C1q binding", "complement", "补体"],
 } as const satisfies Record<Site, readonly [number, ...string[]]>;
+
+// Names a reader is likely to type for a preset or a partner complex.
+const presetAliases: Record<EngineeringId, readonly string[]> = {
+  s228p: ["S228P", "IgG4 hinge", "铰链稳定"],
+  lala: ["LALA", "L234A", "L235A", "效应沉默"],
+  "lala-pg": ["LALA-PG", "P329G", "PG-LALA"],
+  yte: ["YTE", "half-life extension", "半衰期延长"],
+  ls: ["LS", "FcRn affinity", "FcRn 亲和力"],
+  afucosylation: [
+    "afucosylation",
+    "afucosylated",
+    "defucosylation",
+    "fucose",
+    "core fucose",
+    "去岩藻糖基化",
+    "岩藻糖",
+    "核心岩藻糖",
+  ],
+};
+const partnerAliases: Record<PartnerId, readonly string[]> = {
+  fcrn: ["FcRn", "neonatal Fc receptor", "新生儿 Fc 受体"],
+  fcgr3a: ["FcγRIIIa", "FcγRIII", "CD16", "ADCC"],
+  c1q: ["C1q", "complement", "补体"],
+};
 
 export const cdrName = (chain: ActiveChain, cdr: Cdr) =>
   `CDR-${chain}${cdr.slice(-1)}`;
@@ -126,10 +159,25 @@ const residues = activeChains.flatMap((chain) =>
   ),
 );
 const index = [...sites, ...bonds, ...regions, ...residues];
+const presets = engineeringIds.map((id) =>
+  entry({ kind: "engineering", id }, [
+    id,
+    ...engineering[id].sites.flatMap(({ from, to, eu }) => [
+      `${from}${eu}${to ?? ""}`,
+      `${from}${eu}`,
+    ]),
+    ...presetAliases[id],
+  ]),
+);
+const complexes = partnerIds.map((id) =>
+  entry({ kind: "partner", id }, [id, partners[id].pdb, ...partnerAliases[id]]),
+);
+const catalogue = [...presets, ...complexes, ...index];
 const suggested = [
   sites.find(({ hit }) => hit.kind === "site" && hit.site === "glycan"),
   residues.find(
-    ({ hit, keys }) => hit.chain === "H" && keys.includes("imgt104"),
+    ({ hit, keys }) =>
+      hit.kind === "residue" && hit.chain === "H" && keys.includes("imgt104"),
   ),
   regions.find(
     ({ hit }) => hit.kind === "cdr" && hit.chain === "H" && hit.cdr === "CDR3",
@@ -140,10 +188,12 @@ const suggested = [
 export function searchResidues(query: string): SearchHit[] {
   const key = normalize(query);
   if (!key) return suggested;
-  const exact = index.filter(({ keys }) => keys.includes(key));
+  const exact = catalogue.filter(({ keys }) => keys.includes(key));
   const matches = exact.length
     ? exact
-    : index.filter(({ keys }) => keys.some((alias) => alias.startsWith(key)));
+    : catalogue.filter(({ keys }) =>
+        keys.some((alias) => alias.startsWith(key)),
+      );
   if (key === "n297") {
     const glycan = matches.find(
       ({ hit }) => hit.kind === "site" && hit.site === "glycan",
@@ -154,6 +204,8 @@ export function searchResidues(query: string): SearchHit[] {
 }
 
 export function searchAction(hit: SearchHit, sub: Subclass): Action {
+  if (hit.kind === "engineering") return { type: "engineering", eng: hit.id };
+  if (hit.kind === "partner") return { type: "partner", partner: hit.id };
   const { chain, index } = hit;
   switch (hit.kind) {
     case "domain":

@@ -21,6 +21,8 @@ class Reference:
     landmarks: tuple[int, ...]
     anchor: int
     assembly: str | None = None
+    # Branched chains of the partner that carry the mechanism, exported for display only.
+    glycans: tuple[str, ...] = ()
 
 
 REFERENCES = {
@@ -40,6 +42,8 @@ REFERENCES = {
         ("C",),
         (234, 235, 236, 297, 329),
         234,
+        # Chain F is the receptor Asn162 glycan that meets the Fc N297 glycan.
+        glycans=("F",),
     ),
     "c1q": Reference(
         "6FCZ",
@@ -84,19 +88,39 @@ def fit_fc(
     return best
 
 
-def partner_structure(model: gemmi.Model, reference: Reference) -> gemmi.Structure:
-    """Only the named protein chains, with author IDs preserved."""
+def partner_structure(
+    model: gemmi.Model,
+    reference: Reference,
+    extra: tuple[str, ...] = (),
+) -> gemmi.Structure:
+    """The named protein chains, plus any listed glycan chains, with author IDs preserved."""
     st = gemmi.Structure()
     st.name = reference.pdb
     selected = gemmi.Model(1)
-    for name in reference.partner:
+    for name in (*reference.partner, *extra):
         chain = gemmi.Chain(name)
-        for residue in model[name].get_polymer():
+        residues = model[name].get_polymer() if name in reference.partner else model[name]
+        for residue in residues:
             chain.add_residue(residue.clone())
         selected.add_chain(chain)
     st.add_model(selected)
     st.setup_entities()
     return st
+
+
+def glycan_site(structure: gemmi.Structure, reference: Reference, chain: str) -> str:
+    """The partner residue covalently linked to a listed glycan chain."""
+    for connection in structure.connections:
+        if connection.type != gemmi.ConnectionType.Covale:
+            continue
+        for protein, sugar in (
+            (connection.partner1, connection.partner2),
+            (connection.partner2, connection.partner1),
+        ):
+            if sugar.chain_name == chain and protein.chain_name in reference.partner:
+                code = gemmi.find_tabulated_residue(protein.res_id.name).one_letter_code.upper()
+                return f"{code}{protein.res_id.seqid.num}"
+    raise ValueError(f"No partner residue is linked to glycan chain {chain}")
 
 
 def interface_contacts(
@@ -151,11 +175,12 @@ def overlay(
             }
         )
     fit = fit_fc(target, source)
-    partner = partner_structure(model, reference)
-    contacts = interface_contacts(target, source, fit, partner[0])
+    protein = partner_structure(model, reference)
+    contacts = interface_contacts(target, source, fit, protein[0])
+    partner = partner_structure(model, reference, reference.glycans)
     partner_ca = [
         gemmi.Position(*fit.transform.apply(ca(residue)))
-        for chain in partner[0]
+        for chain in protein[0]
         for residue in chain
         if residue.find_atom("CA", "*")
     ]
@@ -171,12 +196,30 @@ def overlay(
 
     points = [place(point) for point in partner_ca]
     points.extend(place(ca(r)) for fixed in target for eu, r in fixed.items() if eu >= 231)
+    points.extend(
+        place(gemmi.Position(*fit.transform.apply(atom.pos)))
+        for name in reference.glycans
+        for residue in model[name]
+        for atom in residue
+    )
     center = [round(sum(axis) / len(points), 3) for axis in zip(*points)]
     radius = max(gemmi.Position(*point).dist(gemmi.Position(*center)) for point in points)
     for chain in partner[0]:
         for residue in chain:
             for atom in residue:
                 atom.pos = gemmi.Position(*place(gemmi.Position(*fit.transform.apply(atom.pos))))
+    sugars = []
+    for name in reference.glycans:
+        atoms = [
+            (atom.pos.x, atom.pos.y, atom.pos.z) for residue in partner[0][name] for atom in residue
+        ]
+        sugars.append(
+            {
+                "chain": name,
+                "site": glycan_site(deposited, reference, name),
+                "at": [round(sum(axis) / len(atoms), 1) for axis in zip(*atoms)],
+            }
+        )
     return {
         "pdb": reference.pdb,
         "paper": f"https://doi.org/{reference.doi}",
@@ -187,4 +230,5 @@ def overlay(
         "anchor": reference.anchor,
         "center": center,
         "radius": round(radius + 4, 2),
+        **({"sugars": sugars} if sugars else {}),
     }, partner

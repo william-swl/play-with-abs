@@ -5,7 +5,7 @@ import { readoutNumber } from "../logic/numbering";
 import { sources } from "../logic/sources";
 import { useWalk } from "../WalkProvider";
 
-export function Callout() {
+export function Callout({ ready = true }: { ready?: boolean }) {
   const { t } = useTranslation();
   const {
     state: { chain, pos, sub },
@@ -17,7 +17,8 @@ export function Callout() {
 
   return (
     <div className="callout">
-      <div className="tips" aria-live="polite">
+      {/* While the structure is loading or failed, the tips must not cover its buttons. */}
+      <div className={ready ? "tips" : "tips is-idle"} aria-live="polite">
         {items.map((hint) => {
           const [name, url] = sources[hint.source];
           const title =

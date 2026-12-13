@@ -1,7 +1,8 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { chains, numberOf } from "../data/types";
+import { chains, engineering, numberOf, partners } from "../data/types";
 import { readoutNumber } from "../logic/numbering";
+import { siteLabel } from "../logic/engineering";
 import {
   cdrName,
   searchAction,
@@ -12,6 +13,8 @@ import { useWalk } from "../WalkProvider";
 import "./QuickJump.css";
 
 const groups = {
+  engineering: "engineering",
+  partner: "partners",
   site: "sites",
   domain: "regions",
   cdr: "regions",
@@ -75,6 +78,9 @@ export function QuickJump() {
   }
 
   function label(hit: SearchHit) {
+    if (hit.kind === "engineering")
+      return t(`engineering.presets.${hit.id}.label`);
+    if (hit.kind === "partner") return t(`partners.${hit.id}.name`);
     const residue = chains[hit.chain][hit.index];
     switch (hit.kind) {
       case "site":
@@ -91,6 +97,29 @@ export function QuickJump() {
       case "residue":
         return readoutNumber(residue);
     }
+  }
+
+  function context(hit: SearchHit) {
+    if (hit.kind === "engineering")
+      return t("search.context", {
+        chain: engineering[hit.id].sub,
+        position: engineering[hit.id].sites.map(siteLabel).join(" / "),
+      });
+    if (hit.kind === "partner")
+      return t("search.context", {
+        chain: partners[hit.id].pdb,
+        position: t("search.partnerContext"),
+      });
+    const residue = chains[hit.chain][hit.index];
+    return t("search.context", {
+      chain: hit.chain,
+      position:
+        hit.kind === "residue"
+          ? t(`cards.${residue.d}.name`)
+          : hit.kind === "bond"
+            ? residue.bond?.chain
+            : numberOf(residue),
+    });
   }
 
   return (
@@ -176,13 +205,6 @@ export function QuickJump() {
                 {t(`search.groups.${group}`)}
               </div>
               {items.map(([index, hit]) => {
-                const residue = chains[hit.chain][hit.index];
-                const context =
-                  hit.kind === "residue"
-                    ? t(`cards.${residue.d}.name`)
-                    : hit.kind === "bond"
-                      ? residue.bond?.chain
-                      : numberOf(residue);
                 return (
                   <div
                     className="jump-option"
@@ -195,12 +217,7 @@ export function QuickJump() {
                     onClick={() => choose(hit)}
                   >
                     {label(hit)}
-                    <small>
-                      {t("search.context", {
-                        chain: hit.chain,
-                        position: context,
-                      })}
-                    </small>
+                    <small>{context(hit)}</small>
                   </div>
                 );
               })}

@@ -1,3 +1,16 @@
 .narrow {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal);
+  display: grid;
+  place-items: center;
+  margin: 0;
   padding: var(--space-xl) var(--space-md);
+  background: var(--color-paper);
+  text-align: center;
+  font-size: var(--text-lead);
+  color: var(--color-ink);
+}
+.narrow span[lang="zh-CN"] {
+  color: var(--color-muted);
 }

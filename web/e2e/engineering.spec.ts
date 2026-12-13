@@ -8,7 +8,6 @@ test("S228P selects IgG4, renders the engineered hinge and restores its share li
   await page.goto("./?sub=IgG4&arms=half");
   const half = page.getByRole("button", { name: "Half", exact: true });
   await expect(half).toHaveAttribute("aria-pressed", "true");
-  await page.getByText("Engineering", { exact: true }).click();
   const preset = page.getByRole("button", { name: "S228P", exact: true });
   await preset.click();
 
@@ -29,12 +28,13 @@ test("S228P selects IgG4, renders the engineered hinge and restores its share li
     page.getByRole("img", { name: /Rotatable IgG1 structure/ }),
   ).toBeVisible({ timeout: 45_000 });
   await expect(page.locator(".eng-mark span")).toHaveText("S228P");
-  await expect(page.locator(".eng-mark i")).toBeVisible();
+  await expect(page.locator(".eng-mark i")).toHaveCount(2);
 
   await page.getByRole("button", { name: "LALA", exact: true }).click();
-  await expect(page.locator(".eng-mark")).toHaveCount(2);
+  // Each site is marked on both heavy chains.
+  await expect(page.locator(".eng-mark")).toHaveCount(4);
   await page.getByRole("button", { name: "LALA-PG", exact: true }).click();
-  await expect(page.locator(".eng-mark")).toHaveCount(3);
+  await expect(page.locator(".eng-mark")).toHaveCount(6);
   await expect(page.locator(".eng-mark span")).toHaveText("L234A");
   await preset.click();
   await expect(page).toHaveURL(/eng=s228p/);
@@ -43,7 +43,9 @@ test("S228P selects IgG4, renders the engineered hinge and restores its share li
   await page.reload();
   await expect(preset).toHaveAttribute("aria-pressed", "true");
   await expect(half).toBeDisabled();
-  await expect(page.locator(".card h2")).toHaveText("Stabilized IgG4 hinge");
+  await expect(page.locator(".card h2").first()).toHaveText(
+    "Stabilized IgG4 hinge",
+  );
   await page.getByRole("button", { name: "Natural", exact: true }).click();
   await expect(half).toBeEnabled();
   await expect(page).not.toHaveURL(/eng=/);
@@ -71,7 +73,7 @@ test("effects and clinical sources follow the preset while the natural values st
     "L234A / L235A / P329G",
   );
 
-  await page.getByText("Background", { exact: true }).click();
+  await page.locator(".card").first().getByText("Background").click();
   await expect(page.getByText(/Glofitamab \(Columvi\)/)).toBeVisible();
   await expect(
     page.getByRole("link", { name: "WHO INN List 83" }),
@@ -87,7 +89,9 @@ test("effects and clinical sources follow the preset while the natural values st
   await expect(table.locator(".eng-effect")).toHaveCount(2);
   await expect(table.locator(".eng-effect[data-effect=up]")).toHaveCount(2);
   await page.getByRole("button", { name: "中文", exact: true }).click();
-  await expect(page.locator(".card h2")).toHaveText("去除 N297 糖链核心岩藻糖");
+  await expect(page.locator(".card h2").first()).toHaveText(
+    "去除 N297 糖链核心岩藻糖",
+  );
   await expect(
     page.getByRole("button", { name: "去岩藻糖基化", exact: true }),
   ).toHaveAttribute("aria-pressed", "true");
